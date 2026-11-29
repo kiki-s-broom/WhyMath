@@ -1,0 +1,23 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: GOLD-46
+title: "GOLD-P2 수정주 — 야간 스모크 M1 경계(되짚기·부호 오탐) · 반복 회차 go+수정주 · Kiki 결정 대기"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: todo
+priority: 1
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① Kiki가 야간 스모크 M1 정의(되짚기 ⓑ·부호 오탐 ⓒ를 치명 실패로 셀지)를 정한다 — 공유 계약 변경이라 Kiki 결정 ② 결정대로 src/backend/golden/sim/metrics.py M1 경계를 고치고 특성화·뮤테이션 테스트 · 1회차·반복 회차 기록은 고치지 않는다 ③ 2단계 S40(연립방정식 AI 회귀) 전에 끝낸다 ④ tests/golden 초록 · 가짜 스모크 120 exit 0"
+artifacts: []
+paths:
+  - "src/backend/golden/sim/**"
+  - "tests/golden/**"
+  - "golden/**"
+session: null
+notes: "반복 회차 판정 go+수정주(GOLD-44 · golden/reports_phase1r/GATE.md 재판정 절) · 수정 대상 근거 FINDINGS_v2 9-5 · S36 검토 권고 L6로 등재(2026-11-29)"
+updated: 2026-11-29

@@ -1,0 +1,28 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: GOLD-45
+title: "GOLD-P2 2단계 두 번째 단원 — 연립일차방정식 파이프라인 + 단원 스위치 + 분기 장부 · S36~S55"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: in_progress
+priority: 1
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① 2단계 묶음(golden/prompts_phase2 · S36~S55) 완료 — 연립일차방정식 30문항을 파이프라인(golden.content.pipeline)으로만 생성 ② 단원 스위치(unit)와 분기 장부 golden/CONTRACT.md로 F-Q1(코드 분기 수) 판정 ③ 메트릭 8줄로 F-Q2 판정 ④ VALIDATION_FINAL.md(S54)·게이트(S55) — 각 세션 tests/golden 초록(S41 예외)"
+artifacts:
+  - "PR #2023 (S36)"
+paths:
+  - "golden/**"
+  - "src/backend/golden/**"
+  - "tests/golden/**"
+  - "src/mobile/lib/golden/**"
+session: claude/dazzling-ramanujan-ypbouv
+notes: |-
+  S36 등재(2026-11-29) · 반복 회차 판정 go+수정주(GOLD-44) 뒤 2단계 개시
+
+  [정정 2026-11-29] S36 완료 — 스펙·오개념 9건·분기 장부 머리·F-Q1/F-Q2 · 다음 S37
+updated: 2026-11-29
