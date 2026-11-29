@@ -1,0 +1,45 @@
+# 2단계 문항 스펙 — 중2 연립일차방정식 (S36 · 2026-11-29 · 하네스 GOLD-45)
+# 생성기(S37)와 검증기(S38)가 이 파일 하나를 함께 읽는다. 문항 예시는 넣지 않는다(지시문 공통 규칙 6).
+# 바꾸면 spec_version을 올린다 — 후보마다 spec_version이 기록되므로 판이 섞이지 않는다.
+spec_version: 1
+unit: sys_eq
+unit_name_ko: 연립일차방정식
+grade: 중2
+
+# 성취기준(2022 개정 · data/corpus/standards_v1/standards.json에서 원문 확인 · S36)
+standards:
+  - code: "[9수02-13]"
+    statement: "미지수가 2개인 연립일차방정식을 풀 수 있고, 이를 활용하여 문제를 해결할 수 있다."
+  - code: "[9수02-18]"
+    statement: "두 일차함수의 그래프와 연립일차방정식의 관계를 설명할 수 있다."
+
+answer_type: pair            # 답은 순서쌍 (x, y) — 판정 분기 B2(S42)
+count: 30
+difficulty:                  # 1 기본 · 2 표준 · 3 응용
+  1: 8
+  2: 14
+  3: 8
+solution_domain: integer_or_simple_rational   # 해는 정수 또는 분모 5 이하의 유리수
+solution_max_denominator: 5
+misconception_coverage: 1    # 문항당 연계 오개념 최소 1개(golden/data/misconceptions_sys_eq.json의 mis_id)
+misconceptions_path: golden/data/misconceptions_sys_eq.json
+
+style:
+  max_chars: 180             # 본문 길이 상한(V1)
+  situations: original_only  # 상황 설정은 창작만
+  numbers: randomized        # 계수·상수는 난수 — 기출·교재와 같은 조합을 피한다
+
+# 저작권 레일 — 문항 텍스트에 걸리는 것만 5줄(docs/data/licensing_safety.md 「절대 금지 목록」·「저작권 가이드 v2.0」)
+# 생성기·검토기 프롬프트에 그대로 들어간다.
+forbidden:
+  - "실존 인물·학교·상표·지명 같은 고유명사를 쓰지 않는다"
+  - "검정 교과서·EBS·평가원 기출·학원/인강 교재의 예제 문장과 상황문을 재현하거나 변형하지 않는다(\"다음 연립방정식을 푸시오\" 같은 정형 지시문은 허용)"
+  - "특정 출판사 교재·문제은행의 계수·상수 조합을 쓰지 않는다"
+  - "그림·그래프가 있어야 풀리는 문항은 내지 않는다(텍스트와 LaTeX만)"
+  - "문항 하나에 소문항을 둘 이상 두지 않는다"
+
+# 출처 기록(공통 규칙 10 · 옛 ContentProvenance 어휘)
+provenance:
+  license: WHYMATH_GENERATED
+  source_type: 자체생성
+  generation_type: FULLY_GENERATED

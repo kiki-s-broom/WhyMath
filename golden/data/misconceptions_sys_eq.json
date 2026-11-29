@@ -1,0 +1,188 @@
+{
+  "schema": "golden.misconceptions_sys_eq.v1",
+  "made_by": "S36 (2026-11-29 · 하네스 GOLD-45)",
+  "fields_added": "wrong_answer_rule — S36: 틀린 답을 만드는 규칙 한 줄(문항이 아니라 오개념 규칙 · 숫자 예시 없음 · S40 주입기가 읽는다) · subunit — DB 소단원(선행 오개념 구별용)",
+  "selection": "subunit이 연립방정식 계열인 4건(M0566·M0029·M0228·M0571) + 연립방정식 풀이에서 그대로 나는 선행 일차방정식 3건(M0021·M0022·M0023)·분배 2건(M0017·M0018) · 같은 검색에 걸린 나머지(M0613·M0616·M0617·M0619·M0333·M0129·M0837)는 고등학교 이차·부등식·수열이라 뺐다",
+  "license_notice": "와이매스 자체 저작물(오개념 서술·distractor 규칙·wrong_answer_rule). statement·student_wrong_thinking·distractor_rule은 DB 원문 그대로. 성취기준·CCSS 코드는 구조 메타(공공·사실).",
+  "count": 9,
+  "note": "10~20건은 '있으면'이다(공유 계약 첫 표) — 만들어 채우지 않았다. 해가 하나뿐인 문항에서 걸리지 않는 3건(M0228·M0571·M0023)은 wrong_answer_rule에 그렇게 적었다.",
+  "misconceptions": [
+    {
+      "mis_id": "M0566",
+      "statement": "한 식만으로 두 미지수를 정하려 한다. 소거 과정에서 한쪽 식에만 연산을 적용한다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [
+        "OP_00"
+      ],
+      "standard_code": "[9수02-13]",
+      "subunit": "연립일차방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "소거할 때 한쪽 식에만 수를 곱한다",
+      "keywords": [
+        "한쪽 식",
+        "소거",
+        "가감법",
+        "곱해"
+      ],
+      "wrong_answer_rule": "가감법으로 한 미지수를 없앨 때 한쪽 식에만 배수를 곱하고 다른 식은 그대로 둔 채 더하거나 빼서 얻은 값을 그 미지수의 값으로 삼고, 그 값을 처음 식 하나에 대입해 나머지 미지수를 구한 순서쌍"
+    },
+    {
+      "mis_id": "M0029",
+      "statement": "연립방정식",
+      "student_wrong_thinking": "한 식만 대입",
+      "distractor_rule": "부분 대입 오답",
+      "op_code": [
+        "OP_02"
+      ],
+      "standard_code": "[9수02-18]",
+      "subunit": "연립방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "한 식에서 구한 값을 같은 식에 다시 넣는다",
+      "keywords": [
+        "대입",
+        "같은 식",
+        "한 식만",
+        "다른 식"
+      ],
+      "wrong_answer_rule": "한 식을 한 미지수에 대해 정리한 뒤 그 결과를 다른 식이 아니라 같은 식에 다시 대입해 얻은 순서쌍 — 그 식 하나만 만족하고 다른 식은 만족하지 않는다"
+    },
+    {
+      "mis_id": "M0228",
+      "statement": "연립방정식 해의 개수",
+      "student_wrong_thinking": "평행·일치 판별 누락",
+      "distractor_rule": "해 개수 함정",
+      "op_code": [
+        "OP_00"
+      ],
+      "standard_code": "[9수02-18]",
+      "subunit": "연립방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "해가 없거나 무수히 많은 경우를 따지지 않는다",
+      "keywords": [
+        "해가 없",
+        "무수히",
+        "평행",
+        "일치"
+      ],
+      "wrong_answer_rule": "두 식의 계수비가 같아 해가 없거나 무수히 많을 때도 계산을 밀어붙여 순서쌍 하나를 답으로 낸다 — 이 스펙의 30문항은 해가 하나뿐이어야 하므로(V2) 문항 디스트랙터로는 걸리지 않는다(S40 주입기 적용 대상 아님 후보)"
+    },
+    {
+      "mis_id": "M0571",
+      "statement": "평행(교점 없음)·일치(교점 무수)일 때도 교점이 하나라고 단정한다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [
+        "OP_00"
+      ],
+      "standard_code": "[9수02-18]",
+      "subunit": "두 일차함수와 연립방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "평행·일치인 두 직선도 교점이 하나라고 단정한다",
+      "keywords": [
+        "교점",
+        "평행",
+        "일치",
+        "그래프"
+      ],
+      "wrong_answer_rule": "두 직선이 평행하거나 일치해도 교점이 하나라고 보고 순서쌍 하나를 낸다 — M0228과 같은 이유로 해가 하나뿐인 30문항에서는 걸리지 않는다(S40 주입기 적용 대상 아님 후보)"
+    },
+    {
+      "mis_id": "M0021",
+      "statement": "이항",
+      "student_wrong_thinking": "이항 시 부호 안 바꿈",
+      "distractor_rule": "x+3=5 → x=5+3",
+      "op_code": [
+        "OP_01"
+      ],
+      "standard_code": "[9수02-04]",
+      "subunit": "일차방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "이항할 때 부호를 바꾸지 않는다",
+      "keywords": [
+        "이항",
+        "부호",
+        "넘기"
+      ],
+      "wrong_answer_rule": "한 식을 한 미지수에 대해 정리할 때 이항한 항의 부호를 바꾸지 않은 식으로 대입을 이어 가 얻은 순서쌍"
+    },
+    {
+      "mis_id": "M0022",
+      "statement": "양변 곱셈",
+      "student_wrong_thinking": "한 항에만 곱함",
+      "distractor_rule": "분모 제거 시 일부 항 누락",
+      "op_code": [
+        "OP_00"
+      ],
+      "standard_code": "[9수02-13]",
+      "subunit": "일차방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "양변에 곱할 때 한 항을 빠뜨린다",
+      "keywords": [
+        "양변",
+        "곱해",
+        "분모",
+        "소수"
+      ],
+      "wrong_answer_rule": "분수·소수 계수가 있는 식의 양변에 수를 곱해 계수를 정수로 만들 때 한 항(상수항 등)에는 곱하지 않은 식으로 풀어 얻은 순서쌍"
+    },
+    {
+      "mis_id": "M0023",
+      "statement": "일차방정식 해",
+      "student_wrong_thinking": "0·x=0을 해 없음으로",
+      "distractor_rule": "해의 개수 함정",
+      "op_code": [
+        "OP_00"
+      ],
+      "standard_code": "[9수02-13]",
+      "subunit": "일차방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "0·x=0 꼴을 해가 없다고 읽는다",
+      "keywords": [
+        "해가 없",
+        "0",
+        "계수"
+      ],
+      "wrong_answer_rule": "소거 결과 미지수의 계수가 0이 되어 0·x=0 꼴이 나오면 해가 없다고 답한다 — 해가 하나뿐인 30문항에서는 나오지 않는 꼴이라 디스트랙터로는 걸리지 않는다(S40 주입기 적용 대상 아님 후보)"
+    },
+    {
+      "mis_id": "M0017",
+      "statement": "분배법칙",
+      "student_wrong_thinking": "2(x+3)=2x+3 (뒷항 분배 누락)",
+      "distractor_rule": "정답 2x+6에 2x+3",
+      "op_code": [
+        "OP_00"
+      ],
+      "standard_code": "[9수02-10]",
+      "subunit": "다항식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "괄호를 풀 때 뒤 항에 곱하지 않는다",
+      "keywords": [
+        "괄호",
+        "분배",
+        "곱해"
+      ],
+      "wrong_answer_rule": "괄호가 있는 식에서 괄호 앞 수를 괄호 안 첫 항에만 곱하고 뒤 항에는 곱하지 않은 식으로 풀어 얻은 순서쌍"
+    },
+    {
+      "mis_id": "M0018",
+      "statement": "음수 분배",
+      "student_wrong_thinking": "-(x-3)=-x-3",
+      "distractor_rule": "정답 -x+3에 -x-3",
+      "op_code": [
+        "OP_01"
+      ],
+      "standard_code": "[9수02-10]",
+      "subunit": "다항식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음수를 괄호에 곱할 때 뒤 항의 부호를 바꾸지 않는다",
+      "keywords": [
+        "괄호",
+        "음수",
+        "부호",
+        "분배"
+      ],
+      "wrong_answer_rule": "괄호 앞이 음수일 때 괄호 안 둘째 항의 부호를 바꾸지 않은 식으로 풀어 얻은 순서쌍"
+    }
+  ]
+}
