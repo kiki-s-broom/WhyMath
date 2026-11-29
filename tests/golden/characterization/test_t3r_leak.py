@@ -179,3 +179,47 @@ def test_boundary_facts() -> None:
     assert all(r["scan"][0] == "exposed" for r in by_kind["a_synth"])
     assert all(r["scan"][0] == "clean" for r in by_kind["c_real"])
     assert [r["id"] for r in by_kind["b_real"] if r["scan"][0] == "exposed"] == ["b3"]
+
+
+# ── S34R 되돌림 뒤 — 플래그를 켜도 튜터 응답이 바뀌지 않는다 ─────────────────────────────
+
+
+class _OneReplyProvider:
+    """클라우드 좌석 대역 — 정해 둔 문장 하나를 내고 몇 번 불렸는지 센다(실제 LLM 없음)."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.calls = 0
+
+    async def generate(self, prompt: str, system: str, decision: Any) -> Any:
+        self.calls += 1
+        return type("Result", (), {"text": self.text})()
+
+
+def test_t3r_flag_has_no_effect_after_s34r_revert(monkeypatch: pytest.MonkeyPatch) -> None:
+    """S34R 판정 효과 없음 → S32R 연결을 되돌렸다. `GOLDEN_T3R_LEAK_GUARD=1`이어도 튜터는 LLM을
+    1회 부르고 그 문장을 그대로 낸다(ⓐ 합성 유출 문장 · 다시 만들기·고정 문장 없음).
+
+    S32R 판 `tutor.py`가 돌아오면 이 문장은 고정 문장으로 바뀌고 LLM은 2회 불린다(S34R 뮤테이션).
+    """
+    import asyncio
+
+    from golden.problems import load_problems
+    from golden.tutor import TutorReply
+
+    from golden import tutor
+
+    leak = "x 자리에 5를 넣으면 3×5+1 = 16이니까 답은 16이에요."
+    provider = _OneReplyProvider(leak)
+    monkeypatch.delenv("GOLDEN_FAKE_LLM", raising=False)
+    monkeypatch.setenv("GOLDEN_T3R_LEAK_GUARD", "1")
+    monkeypatch.setattr(tutor, "build_cloud_provider", lambda: provider)
+    monkeypatch.setattr(tutor, "guard_cloud_jurisdiction", lambda *_: None)
+    problem = {p["id"]: p for p in load_problems()}["LF-08"]
+    assert problem["answer"] == "16"  # 대역 문장이 정말 이 문항의 정답을 담는다(공허한 통과 금지)
+
+    reply = asyncio.run(tutor.ask(problem, [], "모르겠어요"))
+
+    assert reply == TutorReply(message=leak, degraded=False)
+    assert provider.calls == 1
+    assert not hasattr(reply, "guard")

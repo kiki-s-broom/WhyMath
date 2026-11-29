@@ -564,3 +564,17 @@ GP-4 튜터 응답에서 정답 노출을 잡는 옛 함수 — 함수 이름 �
 | 가져온 것 | 버린 것 | 이유 | 세션 |
 | --- | --- | --- | --- |
 | `l3/verify_solution.py::scan_value_exposure` 외 7함수 → `golden/eval/value_exposure.py` | `same_value`의 `verify_final_answer` 위임 · LaTeX 평문화(`latex_to_plain`) | 복사: 의존 과다(옛 모듈 56개 · LEGACY_MANIFEST). 대신 `safe_sympify` 수 비교를 넣었다. 골든 정답은 평문이다. 옛 판과 같은 출력을 테스트로 고정했다 | S32R |
+
+## 반복 슬롯 T3R 판정·되돌림 (S34R · 1단계 반복 회차 · 2026-11-29 · 기준 main `3c50d720` · 인용 F-07)
+
+- **판정:** 효과 없음(잠정 · AI 대체 · M1 유출 세션 9 → 14 · ⓐ 0 → 0 · FINDINGS 「T3R 판정 (S34R)」).
+- **되돌림(S30R 선례):**
+  - `src/backend/golden/tutor.py`·`api.py`·`eval/__init__.py`를 S32R 이전 판(`d919fdeb^`)으로 되돌렸다(바이트 동일).
+  - `src/backend/golden/eval/leak_guard.py`·`eval/value_exposure.py`·`tests/golden/test_t3r_guard.py`를 지웠다. 연결이 없으면 쓰는 곳이 없다.
+  - 허용 목록 줄 번호를 S32R 이전 값으로 되돌렸다(`golden/tutor.py` 217 → 128 · `golden/api.py` 209 → 206). 같은 줄(Kiki 승인 목록)의 위치이고 새 허용은 없다.
+- **남긴 것:** 고정 입력 표 `golden/data/t3r_leak_turns_lf.json`(S31R 실제 29턴) · 특성화 테스트 `tests/golden/characterization/test_t3r_leak.py`(S31R 판 + "플래그 1이어도 튜터 응답이 같다" 1개).
+- 보고 폴더의 S33R 추출기(`extract_s33r.txt`)는 `golden.eval.leak_guard`를 불러 S33R 실행 당시 코드에서만 돈다. S33R 런북 블록 A가 `HAS_T3R`를 먼저 검사하므로, 이제 main에서 다시 돌리면 실행 전에 거부된다. 다시 재려면 커밋 `a56d3241`을 고정해서 돌린다.
+
+| 가져온 것 | 버린 것 | 이유 | 세션 |
+| --- | --- | --- | --- |
+| 없음 | `golden/eval/value_exposure.py`(S32R이 복사한 옛 `l3/verify_solution.py::scan_value_exposure` 외 7함수) · `golden/eval/leak_guard.py`(S32R이 새로 씀) | 효과 없음 — 연결 되돌림(실제 LLM 1,670턴에서 한 번도 발동 안 함) | S34R |

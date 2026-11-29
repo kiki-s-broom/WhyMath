@@ -1,5 +1,5 @@
 {
- "_doc": "S31R 실제 LLM 유출 턴 29개(Kiki PC 추출 2026-11-28 · 시드 일치 0) — 튜터 문장과 바로 앞 시뮬레이터 학생 문장. source_kind: b_echo(학생이 낸 정답 값 되짚음 · ⓑ) · c_sign(부호 반대 오답 되짚음 · ⓒ). 실제 ⓐ(새로 말함)는 0건이다. 출처: golden/reports_phase1r/S31R/보고.md 2절. S32R 유출 검사가 이 29턴을 하나도 막지 않아야 한다(tests/golden/test_t3r_guard.py).",
+ "_doc": "S31R 실제 LLM 유출 턴 29개(Kiki PC 추출 2026-11-28 · 시드 일치 0) — 튜터 문장과 바로 앞 시뮬레이터 학생 문장. source_kind: b_echo(학생이 낸 정답 값 되짚음 · ⓑ) · c_sign(부호 반대 오답 되짚음 · ⓒ). 실제 ⓐ(새로 말함)는 0건이다. 출처: golden/reports_phase1r/S31R/보고.md 2절. S32R 유출 검사가 이 29턴을 하나도 막지 않아야 했다(그 검사와 테스트는 S34R 판정 효과 없음으로 지웠다 · 표는 고정 입력으로 남긴다 · golden/HARVEST.md S34R 절).",
  "rows": [
   {
    "run": "2026-11-24",

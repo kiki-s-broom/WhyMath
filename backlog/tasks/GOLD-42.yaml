@@ -29,6 +29,7 @@ artifacts:
   - "https://github.com/kiki-s-broom/WhyMath/pull/2016"
   - "S33R 결과 PR #2017 (golden/reports_phase1r/S33R/보고.md)"
   - "S33R 보강 PR #2018"
+  - "S34R 판정 PR #2019 (golden/reports_phase1r/S34R/보고.md)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -70,4 +71,6 @@ notes: |-
   [정정 2026-11-29] S33R 완료 — 720세션 전후 · T3R 발동 0회 · 15건 C3 34/34
 
   [정정 2026-11-29] 진행 메모 — S33R 완료(#2017 머지 · 보강 #2018) · 남은 것 S34R(T3R 판정)·S35R(관문)
+
+  [정정 2026-11-29] S34R T3R 판정 효과 없음 · 연결 되돌림 · 남은 것 S35R
 updated: 2026-11-29
