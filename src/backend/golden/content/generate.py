@@ -1,0 +1,689 @@
+"""생성기 — 모델 좌석 하나가 같은 스펙에서 문항 후보 N개를 낸다(S37 · 인용 F-Q2).
+
+[무엇을 지키나 · 지시문 S37 할 일 1~4]
+- 프롬프트는 **스펙을 그대로 넣고 출력 형식만 지정**한다. 예시 문항은 넣지 않는다
+  (`assert_no_examples`가 보내기 직전에 검사한다 — 걸리면 LLM을 부르지 않는다).
+- `forbidden` 5줄과 `style`은 스펙 안에 그대로 들어간다.
+- 연계 오개념은 `mis_id`·`prompt_description`·`wrong_answer_rule`만 넣는다.
+  DB 원문 `distractor_rule`·`student_wrong_thinking`에는 식이 들어 있어 예시 문항 역할을
+  할 수 있으므로 넣지 않는다(S36 보고 "다음 작업이 알아야 할 것").
+- LLM 호출은 클라우드 좌석이면 라우터 + `golden.llm.factory.build_cloud_provider()`
+  (관할 게이트 포함), 로컬 좌석이면 `golden.sim.ollama_client.FixedModelOllamaProvider`
+  경유다(공통 규칙 9). 호출마다 제한 시간 60초 · 재시도 1회.
+  실패는 삼키지 않고 예외 타입명을 버림 기록에 남긴다.
+- 응답을 JSON으로 읽지 못하면 그 묶음 전체를 버리고 사유를 버림 기록에 남긴다.
+  JSON 객체로 읽힌 항목은 필드가 빠졌거나 모양이 틀려도 **그대로 후보로 적는다**
+  — 고르는 것은 V1~V4의 일이다(하지 말 것).
+- 후보는 한 줄씩 즉시 flush한다(중간에 멈춰도 쓴 만큼 남는다).
+- `GOLDEN_FAKE_LLM=1`이면 결정론 생성기가 낸다 — 파이프라인 시험용이지 문항 후보가 아니다
+  (`generation_method="fake"`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import random
+import re
+import sys
+import time
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+import yaml
+from ollama import ResponseError as OllamaResponseError
+
+from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
+from golden.llm.factory import build_cloud_provider
+from golden.llm.gate import guard_cloud_jurisdiction
+from golden.sim.ollama_client import FixedModelOllamaProvider
+from whymath_backend.config import get_settings
+from whymath_backend.l3.models import RoutingRequest
+from whymath_backend.l3.router import Router
+from whymath_backend.schema.enums import LicenseType
+
+logger = logging.getLogger(__name__)
+
+# 좌석 이름 → 환경변수 · 기본 좌석(golden/content/MODELS.md · S37에서 생성 B·검토 B를 맞바꿈)
+SEAT_ENV: dict[str, str] = {"A": "GOLDEN_GEN_MODEL_A", "B": "GOLDEN_GEN_MODEL_B"}
+DEFAULT_SEATS: dict[str, str] = {"A": "cloud_mid", "B": "qwen3:30b-a3b"}
+# 클라우드 좌석 이름(그 밖의 값은 로컬 Ollama 모델 태그로 읽는다)
+CLOUD_SEATS: frozenset[str] = frozenset({"cloud_mid"})
+
+LLM_TIMEOUT_S = 60.0  # 호출 1회 제한 시간(지시문 할 일 2)
+LLM_RETRIES = 1  # 실패하면 한 번 더
+BATCH_SIZE = 5  # 한 번 부를 때 요청하는 후보 수(클라우드·가짜)
+# 로컬 좌석은 한 번에 3개 — 30b 로컬 모델이 후보 5개 JSON을 60초 안에 다 쓰지 못할 수 있다
+LOCAL_BATCH_SIZE = 3
+MAX_EXTRA_CALLS = 2  # 버린 묶음이 있으면 더 부르는 상한(낸 만큼만 기록 — "막히면")
+LOCAL_NUM_PREDICT = 4096  # 로컬 모델 출력 길이 상한(후보 5개 JSON)
+
+CANDIDATES_PATH = REPO_ROOT / "golden" / "content" / "candidates.jsonl"
+REJECTS_PATH = REPO_ROOT / "golden" / "content" / "generate_rejects.jsonl"
+
+# 해가 하나뿐인 문항에서 디스트랙터가 될 수 없는 오개념(S36 · wrong_answer_rule에 이렇게 적었다)
+_NOT_APPLICABLE_MARK = "적용 대상 아님"
+
+# 예시 문항 탐지(지시문 할 일 5-③) — 말머리 낱말 · 두 미지수 식 · 순서쌍 수
+_EXAMPLE_WORDS: tuple[str, ...] = ("예를 들어", "예시", "예:", "예)", "보기:")
+_TWO_VAR_EQUATION = re.compile(
+    r"-?\d*\s*\*?\s*[xy]\s*[+\-]\s*\d*\s*\*?\s*[xy]\s*=\s*-?\d+", re.IGNORECASE
+)
+_NUMBER_PAIR = re.compile(r"\(\s*-?\d+(?:/\d+)?\s*,\s*-?\d+(?:/\d+)?\s*\)")
+_SENTENCE_SPLIT = re.compile(r"[.!?。\n]+")
+_HANGUL = re.compile(r"[가-힣]")
+_DIGIT_GROUP = re.compile(r"\d+")
+# 문장 끝 서술 어미(따옴표·괄호·공백을 걷은 뒤 마지막 글자) · 문제 질문 어미
+_STATEMENT_END = re.compile(r"[다요오까라]$")
+_QUESTION_END = re.compile(r"(시오|하라|여라|인가|일까|는가|얼마)$")
+_TRAILING = " \t\"'”’)」』]>"
+
+
+# 좌석 호출이 낼 수 있는 실패 — 넓은 except 대신 이 목록만 잡는다.
+# 그 밖의 예외는 실행을 멈추고 드러난다. 제한 시간 · 연결(OSError) ·
+# 제공자 설정·응답 오류(ValueError·RuntimeError — 좌석 미설정·관할 차단 포함) ·
+# HTTP 오류 · Ollama 응답 오류
+_CALL_ERRORS: tuple[type[BaseException], ...] = (
+    TimeoutError,
+    OSError,
+    ValueError,
+    RuntimeError,
+    httpx.HTTPError,
+    OllamaResponseError,
+)
+
+
+class ExamplePromptError(ValueError):
+    """프롬프트에 예시 문항이 들어 있다 — 보내지 않는다(공통 규칙 6)."""
+
+
+class ResponseParseError(ValueError):
+    """응답을 후보 JSON 배열로 읽지 못했다(그 묶음은 버리고 사유를 남긴다)."""
+
+
+@dataclass(frozen=True)
+class Prompt:
+    """한 번 부를 때의 시스템·사용자 프롬프트와 해시."""
+
+    system: str
+    user: str
+
+    @property
+    def hash(self) -> str:
+        """시스템+사용자 프롬프트 sha256 앞 12자(지시문 할 일 3)."""
+        return hashlib.sha256((self.system + "\n" + self.user).encode("utf-8")).hexdigest()[:12]
+
+
+@dataclass(frozen=True)
+class CallResult:
+    """LLM 1회 결과 — 텍스트 · 토큰 · 실제 모델 ID."""
+
+    text: str
+    input_tokens: int | None
+    output_tokens: int | None
+    model_id: str
+    served_model: str | None = None
+
+
+# 좌석 하나를 부르는 함수 모양(테스트는 가짜로 바꾼다)
+CallFn = Callable[[Prompt], Awaitable[CallResult]]
+
+
+@dataclass
+class RunSummary:
+    """생성 1회(좌석 하나)의 숫자 — 보고에 그대로 옮긴다."""
+
+    seat: str
+    gen_model: str
+    generation_method: str
+    spec_version: int
+    spec_hash: str
+    requested: int
+    written: int = 0
+    calls: int = 0
+    rejected_batches: int = 0
+    extra_items_dropped: int = 0
+    non_object_items: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    tokens_unknown_calls: int = 0
+    elapsed_s: float = 0.0
+    reject_reasons: list[str] = field(default_factory=list)
+
+    def line(self) -> str:
+        """한 줄 요약(런북이 클립보드로 옮긴다 · 문항 문장은 없다)."""
+        return (
+            f"GEN_DONE seat={self.seat} model={self.gen_model} method={self.generation_method} "
+            f"spec_version={self.spec_version} spec_hash={self.spec_hash} "
+            f"requested={self.requested} written={self.written} calls={self.calls} "
+            f"rejected_batches={self.rejected_batches} extra_dropped={self.extra_items_dropped} "
+            f"non_object_items={self.non_object_items} "
+            f"tokens_in={self.input_tokens} tokens_out={self.output_tokens} "
+            f"tokens_unknown_calls={self.tokens_unknown_calls} elapsed_s={self.elapsed_s:.1f}"
+        )
+
+
+# ── 오개념 ─────────────────────────────────────────────────────────────────────
+
+
+def usable_misconceptions(spec: Spec) -> list[dict[str, str]]:
+    """프롬프트에 넣을 오개념 — `mis_id`·`prompt_description`·`wrong_answer_rule`만.
+
+    해가 하나뿐인 문항에서 디스트랙터가 될 수 없다고 S36이 적은 항목은 뺀다.
+    """
+    data: Any = json.loads(spec.misconceptions_path.read_text(encoding="utf-8"))
+    rows = data["misconceptions"] if isinstance(data, dict) else data
+    out: list[dict[str, str]] = []
+    for row in rows:
+        rule = str(row.get("wrong_answer_rule") or "")
+        if _NOT_APPLICABLE_MARK in rule:
+            continue
+        out.append(
+            {
+                "mis_id": str(row["mis_id"]),
+                "prompt_description": str(row.get("prompt_description") or ""),
+                "wrong_answer_rule": rule,
+            }
+        )
+    if not out:
+        raise ValueError(f"쓸 수 있는 오개념이 없다: {spec.misconceptions_path}")
+    return out
+
+
+# ── 프롬프트 ───────────────────────────────────────────────────────────────────
+
+_SYSTEM_HEAD = (
+    "너는 한국 중학교 2학년 수학 문항을 새로 창작하는 출제자다.\n"
+    "아래 [스펙]을 그대로 따라 문항 후보를 만든다. [스펙]의 "
+    "forbidden 줄은 반드시 지킨다.\n"
+    "모든 문항은 네가 처음 쓰는 창작이어야 한다. 교과서·문제집·기출 "
+    "문항을 떠올려 옮기거나 고치지 않는다.\n"
+    "\n"
+    "[출력 형식]\n"
+    "JSON 배열 하나만 출력한다. 배열 밖에는 아무 글도 쓰지 "
+    "않는다. 배열의 원소 하나가 후보 하나이고 키는 아래 일곱 개다.\n"
+    '- "stem": 학생에게 보일 문항 본문(한국어 · 수식은 $로 '
+    "감싼 LaTeX · 상황문이 있으면 본문에 함께 · 스펙의 "
+    "max_chars 이하)\n"
+    '- "equations": 연립방정식의 두 식을 담은 문자열 두 '
+    "개. 각 식은 SymPy가 읽을 수 있는 '좌변 - 우변' 꼴(그 "
+    "값이 0이 되는 식)이며 미지수는 x와 y, 곱셈은 *로 쓴다\n"
+    '- "answer": 해를 [x의 값, y의 값] 순서의 문자열 두 '
+    "개로. 정수 또는 기약분수(분자/분모)\n"
+    '- "difficulty": 난이도 정수(1 기본 · 2 표준 · '
+    "3 응용)\n"
+    '- "misconception_ids": 아래 [연계 오개념]의 '
+    "mis_id 가운데 이 문항에서 실제로 나올 수 있는 것 한 개 "
+    "이상\n"
+    '- "situation": 상황문(상황 없이 식만 주는 문항이면 빈 '
+    "문자열)\n"
+    '- "hint1": 처음 막힌 학생에게 줄 힌트 한 문장. 정답이나 '
+    "정답의 일부 값을 말하지 않는다\n"
+    "\n"
+    "[연계 오개념] — 디스트랙터 유효(학생이 이 오개념을 가졌을 때 "
+    "실제로 틀린 답이 나오는 문항)를 위한 목록이다.\n"
+    "문항 본문에 오개념을 적지 않는다.\n"
+)
+
+
+def build_prompt(
+    spec: Spec, misconceptions: Sequence[dict[str, str]], targets: Sequence[int], batch_no: int
+) -> Prompt:
+    """한 묶음 프롬프트 — 스펙 전체(yaml 그대로) + 출력 형식 + 오개념 목록. 예시 문항은 없다."""
+    spec_text = yaml.safe_dump(spec.raw, allow_unicode=True, sort_keys=False, width=10_000).strip()
+    # forbidden은 yaml 표기(따옴표 이스케이프)와 상관없이 원문 그대로 한 번 더 싣는다(공통 규칙 6)
+    forbidden_lines = "\n".join(f"- {line}" for line in spec.forbidden)
+    mis_lines = "\n".join(
+        f"- {m['mis_id']}: {m['prompt_description']}"
+        f" — 틀린 답이 나오는 방식: {m['wrong_answer_rule']}"
+        for m in misconceptions
+    )
+    system = (
+        f"{_SYSTEM_HEAD}{mis_lines}\n\n[forbidden — 반드시 지킨다]\n{forbidden_lines}\n\n"
+        f"[스펙]\n{spec_text}\n"
+    )
+    target_text = ", ".join(str(level) for level in targets)
+    user = (
+        "이번 묶음에서 만들 후보 수와 난이도 목표(후보 순서대로)는 아래 값을 따른다.\n"
+        f"batch: {batch_no}\n"
+        f"count: {len(targets)}\n"
+        f"difficulty_targets: [{target_text}]\n"
+        "같은 묶음 안에서 계수·상수·상황이 서로 겹치지 않게 하라. JSON 배열만 출력하라."
+    )
+    prompt = Prompt(system=system, user=user)
+    assert_no_examples(prompt.system + "\n" + prompt.user)
+    return prompt
+
+
+def _tail(sentence: str) -> str:
+    """문장 끝의 따옴표·괄호·공백을 걷어 낸 글(어미 판정용)."""
+    return sentence.strip().rstrip(_TRAILING)
+
+
+def _numeric_statement(sentence: str) -> bool:
+    """숫자가 든 완성 문장 — 한글이 있고 수 덩어리가 2개 이상이며 서술 어미로 끝난다."""
+    return (
+        bool(_HANGUL.search(sentence))
+        and len(_DIGIT_GROUP.findall(sentence)) >= 2
+        and bool(_STATEMENT_END.search(_tail(sentence)))
+    )
+
+
+def example_findings(text: str) -> list[str]:
+    """프롬프트 글에서 예시 문항 신호를 찾는다(빈 목록이면 깨끗).
+
+    지시문 할 일 5-③("예를 들어"·"예시:"·숫자가 든 완성 문장 2개 이상)을 네 축으로 잰다.
+    - 말머리 낱말("예를 들어"·"예시" 등)은 하나만 있어도 신호다.
+    - 두 미지수 식(`2x+3y=7` 꼴)이나 순서쌍 수(`(3, 1)` 꼴)가 든 문장이 2개 이상이면 신호다.
+    - 숫자가 든 완성 문장(한글 · 수 덩어리 2개 이상 · 서술 어미로 끝남)이 2개 이상이면 신호다
+      — 식 없이 수만 든 상황문 예시를 잡는다.
+    - 숫자가 든 한글 문장 바로 뒤에 문제 질문 어미 문장("…구하시오"·"…얼마인가")이 오면 신호다
+      — 숫자 문장 하나 + 질문 하나로 된 짧은 상황문 예시를 잡는다.
+    """
+    found = [f"말머리 {word!r}" for word in _EXAMPLE_WORDS if word in text]
+    sentences = [s.strip() for s in _SENTENCE_SPLIT.split(text) if s.strip()]
+    equation_sentences = [
+        s for s in sentences if _TWO_VAR_EQUATION.search(s) or _NUMBER_PAIR.search(s)
+    ]
+    if len(equation_sentences) >= 2:
+        found.append(f"식·순서쌍이 든 문장 {len(equation_sentences)}개")
+    numeric = [s for s in sentences if _numeric_statement(s)]
+    if len(numeric) >= 2:
+        found.append(f"숫자가 든 완성 문장 {len(numeric)}개")
+    for before, after in zip(sentences, sentences[1:], strict=False):
+        has_number = bool(_HANGUL.search(before)) and bool(_DIGIT_GROUP.search(before))
+        if has_number and _QUESTION_END.search(_tail(after)):
+            found.append("숫자 문장 뒤 질문 문장")
+            break
+    return found
+
+
+def assert_no_examples(text: str) -> None:
+    """예시 문항 신호가 있으면 `ExamplePromptError` — LLM을 부르기 전에 멈춘다."""
+    found = example_findings(text)
+    if found:
+        raise ExamplePromptError(f"프롬프트에 예시 문항 신호가 있다: {found}")
+
+
+# ── 응답 읽기 ──────────────────────────────────────────────────────────────────
+
+_FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$", re.MULTILINE)
+
+
+def parse_response(text: str) -> list[dict[str, Any]]:
+    """응답 → JSON 객체 목록(`parse_response_detail`의 객체 쪽)."""
+    return parse_response_detail(text)[0]
+
+
+def parse_response_detail(text: str) -> tuple[list[dict[str, Any]], int]:
+    """응답 → JSON 객체 목록. 배열을 찾지 못하거나 객체가 하나도 없으면 `ResponseParseError`.
+
+    코드 펜스와 배열 앞뒤 글은 걷어 낸다. `{"candidates": [...]}` 꼴도 받는다.
+    배열 안의 객체가 아닌 원소는 그 원소만 버리고 그 수를 함께 돌려준다 — 호출자가 버림 기록에
+    남긴다(조용히 건너뛰지 않는다). 객체가 하나도 없으면 실패다.
+    """
+    body = _FENCE.sub("", text.strip())
+    start, end = body.find("["), body.rfind("]")
+    data: Any
+    try:
+        if start != -1 and end > start:
+            data = json.loads(body[start : end + 1])
+        else:
+            data = json.loads(body)
+    except json.JSONDecodeError as exc:
+        raise ResponseParseError(f"JSON으로 읽지 못함({type(exc).__name__}: {exc.msg})") from exc
+    if isinstance(data, dict) and isinstance(data.get("candidates"), list):
+        data = data["candidates"]
+    if not isinstance(data, list):
+        raise ResponseParseError(f"JSON 배열이 아님({type(data).__name__})")
+    objects = [dict(item) for item in data if isinstance(item, dict)]
+    if not objects:
+        kinds = [type(item).__name__ for item in data[:3]]
+        raise ResponseParseError(f"후보 객체가 없음(원소 {len(data)}개 · {kinds})")
+    return objects, len(data) - len(objects)
+
+
+# 후보 한 줄의 계약 필드(공유 계약 「후보·문항 JSON 모양」 + hint1)
+_ITEM_FIELDS: tuple[str, ...] = (
+    "stem",
+    "equations",
+    "answer",
+    "difficulty",
+    "misconception_ids",
+    "situation",
+    "hint1",
+)
+
+
+def to_candidate(
+    item: dict[str, Any],
+    *,
+    cand_id: str,
+    spec: Spec,
+    gen_model: str,
+    prompt_hash: str,
+    seat: str,
+    batch_no: int,
+    method: str,
+    served_model: str | None = None,
+) -> dict[str, Any]:
+    """모델이 낸 객체 하나 → 후보 한 줄. 빠진 필드는 null로 두고 고치지 않는다(V1이 판정)."""
+    record: dict[str, Any] = {"cand_id": cand_id, "unit": spec.unit}
+    for key in _ITEM_FIELDS:
+        record[key] = item.get(key)
+    record.update(
+        {
+            "gen_model": gen_model,
+            "spec_version": spec.version,
+            "prompt_hash": prompt_hash,
+            "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "seat": seat,
+            "batch": batch_no,
+            "generation_method": method,
+            "served_model": served_model,
+        }
+    )
+    return record
+
+
+# ── LLM 좌석 ───────────────────────────────────────────────────────────────────
+
+
+def resolve_seat(seat: str) -> str:
+    """좌석(A·B) → 모델 좌석 값(환경변수 우선 · 없으면 MODELS.md 기본값)."""
+    if seat not in SEAT_ENV:
+        raise ValueError(f"좌석은 A 또는 B다(받은 값 {seat!r})")
+    return os.environ.get(SEAT_ENV[seat]) or DEFAULT_SEATS[seat]
+
+
+def _routing_request(*, local: bool) -> RoutingRequest:
+    """생성 호출의 라우팅 요청 — 문항은 자체 생성이라 반출 가능 등급이다.
+
+    로컬 좌석은 예산 0(라우터가 LOCAL을 강제)으로 LOCAL 결정을 받는다.
+    """
+    return RoutingRequest(
+        task_type="generate",
+        difficulty="medium",
+        requires_reasoning=True,
+        student_subscription="premium",
+        budget_krw=0.0 if local else 100.0,
+        data_licenses=(LicenseType.WHYMATH_GENERATED,),
+    )
+
+
+def cloud_call() -> tuple[CallFn, str]:
+    """클라우드 좌석(cloud_mid) 호출 함수와 모델 ID — 라우터 결정이 cloud_mid가 아니면 멈춘다."""
+    decision = Router().route(_routing_request(local=False))
+    if str(getattr(decision.cost_tier, "value", decision.cost_tier)) != "cloud_mid":
+        raise RuntimeError(f"라우터가 생성 요청을 cloud_mid가 아닌 {decision.cost_tier}로 결정했다")
+    provider = build_cloud_provider()
+    model_id = get_settings().openrouter_model_mid
+
+    async def _call(prompt: Prompt) -> CallResult:
+        guard_cloud_jurisdiction(provider, decision)  # 보내기 직전 관할 판정
+        result = await provider.generate(prompt.user, prompt.system, decision)
+        usage = result.usage
+        return CallResult(
+            text=result.text,
+            input_tokens=usage.input_tokens if usage else None,
+            output_tokens=usage.output_tokens if usage else None,
+            model_id=model_id,
+            served_model=usage.served_model if usage else None,
+        )
+
+    return _call, model_id
+
+
+def local_call(model_tag: str) -> tuple[CallFn, str]:
+    """로컬 Ollama 좌석 호출 함수 — 라우터 결정이 local이 아니면 멈춘다."""
+    decision = Router().route(_routing_request(local=True))
+    if str(getattr(decision.cost_tier, "value", decision.cost_tier)) != "local":
+        raise RuntimeError(f"라우터가 로컬 생성 요청을 {decision.cost_tier}로 결정했다")
+    provider = FixedModelOllamaProvider(
+        model_tag, timeout=LLM_TIMEOUT_S, num_predict=LOCAL_NUM_PREDICT
+    )
+
+    async def _call(prompt: Prompt) -> CallResult:
+        result = await provider.generate(prompt.user, prompt.system, decision)
+        usage = result.usage
+        return CallResult(
+            text=result.text,
+            input_tokens=usage.input_tokens if usage else None,
+            output_tokens=usage.output_tokens if usage else None,
+            model_id=model_tag,
+            served_model=usage.served_model if usage else None,
+        )
+
+    return _call, model_tag
+
+
+# ── 가짜 생성기(GOLDEN_FAKE_LLM=1) ────────────────────────────────────────────
+
+
+def fake_call(spec: Spec, seat: str) -> tuple[CallFn, str]:
+    """결정론 가짜 좌석 — 스펙 해시에서 난수 시드를 뽑아 정형구 문항 JSON을 낸다(시험용)."""
+    rng = random.Random(int(spec.hash, 16) + ord(seat))
+    mis_ids = [m["mis_id"] for m in usable_misconceptions(spec)]
+    counter = {"n": 0}
+    targets_re = re.compile(r"difficulty_targets: \[([0-9, ]*)\]")
+
+    def _one(level: int) -> dict[str, Any]:
+        while True:
+            a, b, c, d = (rng.choice([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]) for _ in range(4))
+            if a * d - b * c != 0:
+                break
+        x0, y0 = rng.randint(-6, 6), rng.randint(-6, 6)
+        e, f = a * x0 + b * y0, c * x0 + d * y0
+        counter["n"] += 1
+        return {
+            "stem": (
+                "다음 연립방정식을 푸시오. "
+                f"$\\begin{{cases}} {a}x + ({b})y = {e} \\\\ {c}x + ({d})y = {f} \\end{{cases}}$"
+            ),
+            "equations": [f"{a}*x + ({b})*y - ({e})", f"{c}*x + ({d})*y - ({f})"],
+            "answer": [str(x0), str(y0)],
+            "difficulty": level,
+            "misconception_ids": [mis_ids[counter["n"] % len(mis_ids)]],
+            "situation": "",
+            "hint1": "한 미지수를 없애려면 두 식을 어떻게 더하거나 빼면 될까요?",
+        }
+
+    async def _call(prompt: Prompt) -> CallResult:
+        match = targets_re.search(prompt.user)
+        levels = [int(x) for x in match.group(1).split(",")] if match else [2]
+        text = json.dumps([_one(level) for level in levels], ensure_ascii=False)
+        return CallResult(text=text, input_tokens=0, output_tokens=0, model_id=f"fake-{seat}")
+
+    return _call, f"fake-{seat}"
+
+
+# ── 실행 ───────────────────────────────────────────────────────────────────────
+
+
+async def _call_with_retry(call: CallFn, prompt: Prompt) -> CallResult:
+    """제한 시간 60초 · 재시도 1회. 마지막 실패는 그대로 올린다(호출자가 사유를 남긴다)."""
+    last: BaseException | None = None
+    for attempt in range(LLM_RETRIES + 1):
+        try:
+            return await asyncio.wait_for(call(prompt), timeout=LLM_TIMEOUT_S)
+        except _CALL_ERRORS as exc:  # 타입명은 아래 경고와 버림 기록에 남는다
+            last = exc
+            logger.warning("golden 생성기 호출 실패(%d회째): %s", attempt + 1, type(exc).__name__)
+    assert last is not None
+    raise last
+
+
+def _existing_ids(path: Path) -> set[str]:
+    """이미 적힌 후보 ID(같은 좌석을 두 번 덧붙이지 않게)."""
+    if not path.exists():
+        return set()
+    ids: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            ids.add(str(json.loads(line)["cand_id"]))
+    return ids
+
+
+async def generate(
+    spec: Spec,
+    seat: str,
+    n: int,
+    *,
+    out_path: Path,
+    rejects_path: Path,
+    call: CallFn | None = None,
+    gen_model: str | None = None,
+) -> RunSummary:
+    """좌석 하나로 후보 n개를 만들어 `out_path`에 한 줄씩 덧붙인다.
+
+    `call`을 주지 않으면 좌석 값으로 고른다 — `GOLDEN_FAKE_LLM=1`이면 가짜, `cloud_mid`면 클라우드,
+    그 밖은 로컬 Ollama 모델 태그. 버린 묶음은 `rejects_path`에 사유와 함께 남긴다.
+    """
+    method = "llm"
+    batch_size = BATCH_SIZE
+    if call is None:
+        if os.environ.get("GOLDEN_FAKE_LLM") == "1":
+            call, gen_model = fake_call(spec, seat)
+            method = "fake"
+        else:
+            seat_value = resolve_seat(seat)
+            if seat_value in CLOUD_SEATS:
+                call, gen_model = cloud_call()
+            else:
+                call, gen_model = local_call(seat_value)
+                batch_size = LOCAL_BATCH_SIZE
+    model_name = gen_model or "unknown"
+    summary = RunSummary(
+        seat=seat,
+        gen_model=model_name,
+        generation_method=method,
+        spec_version=spec.version,
+        spec_hash=spec.hash,
+        requested=n,
+    )
+    if any(cid.startswith(f"{seat}-") for cid in _existing_ids(out_path)):
+        raise FileExistsError(f"{out_path}에 좌석 {seat}의 후보가 이미 있다 — 덧붙이지 않는다")
+    misconceptions = usable_misconceptions(spec)
+    plan = spec.difficulty_plan(n)
+    started = time.monotonic()
+    batch_no = 0
+    max_calls = -(-n // batch_size) + MAX_EXTRA_CALLS
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with (
+        out_path.open("a", encoding="utf-8") as out,
+        rejects_path.open("a", encoding="utf-8") as rej,
+    ):
+        while summary.written < n and summary.calls < max_calls:
+            batch_no += 1
+            targets = plan[summary.written : summary.written + batch_size]
+            prompt = build_prompt(spec, misconceptions, targets, batch_no)
+            summary.calls += 1
+            reason: str | None = None
+            items: list[dict[str, Any]] = []
+            bad = 0
+            result: CallResult | None = None
+            try:
+                result = await _call_with_retry(call, prompt)
+                items, bad = parse_response_detail(result.text)
+            except ResponseParseError as exc:
+                reason = f"파싱 실패 — {exc}"
+            except _CALL_ERRORS as exc:  # 호출 실패도 묶음 버림으로 기록(침묵 금지)
+                reason = f"호출 실패 — {type(exc).__name__}"
+            if result is not None:
+                if result.input_tokens is None or result.output_tokens is None:
+                    summary.tokens_unknown_calls += 1
+                summary.input_tokens += result.input_tokens or 0
+                summary.output_tokens += result.output_tokens or 0
+            if bad:
+                summary.non_object_items += bad
+                rej.write(
+                    json.dumps(
+                        {
+                            "seat": seat,
+                            "batch": batch_no,
+                            "prompt_hash": prompt.hash,
+                            "reason": f"객체가 아닌 원소 {bad}개 버림(객체는 후보로 적음)",
+                            "raw_head": result.text[:500] if result is not None else "",
+                            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+                rej.flush()
+            if reason is not None:
+                summary.rejected_batches += 1
+                summary.reject_reasons.append(reason)
+                rej.write(
+                    json.dumps(
+                        {
+                            "seat": seat,
+                            "batch": batch_no,
+                            "prompt_hash": prompt.hash,
+                            "reason": reason,
+                            "raw_head": (result.text[:500] if result is not None else ""),
+                            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+                rej.flush()
+                logger.warning("golden 생성기 묶음 %d 버림: %s", batch_no, reason)
+                continue
+            room = n - summary.written
+            summary.extra_items_dropped += max(0, len(items) - room)
+            for item in items[:room]:
+                summary.written += 1
+                record = to_candidate(
+                    item,
+                    cand_id=f"{seat}-{summary.written:03d}",
+                    spec=spec,
+                    gen_model=model_name,
+                    prompt_hash=prompt.hash,
+                    seat=seat,
+                    batch_no=batch_no,
+                    method=method,
+                    served_model=result.served_model if result is not None else None,
+                )
+                out.write(json.dumps(record, ensure_ascii=False) + "\n")
+                out.flush()
+    summary.elapsed_s = time.monotonic() - started
+    return summary
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """`python -m golden.content.generate --seat A --n 45` — 끝에 GEN_DONE 한 줄. 0개면 exit 1."""
+    parser = argparse.ArgumentParser(description="문항 후보 생성기(S37)")
+    parser.add_argument("--spec", type=Path, default=SPEC_PATH)
+    parser.add_argument("--seat", choices=sorted(SEAT_ENV), required=True)
+    parser.add_argument("--n", type=int, default=45)
+    parser.add_argument("--out", type=Path, default=CANDIDATES_PATH)
+    parser.add_argument("--rejects", type=Path, default=REJECTS_PATH)
+    parser.add_argument("--summary", type=Path, default=None, help="요약 JSON을 쓸 경로(선택)")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    spec = load_spec(args.spec)
+    summary = asyncio.run(
+        generate(spec, args.seat, args.n, out_path=args.out, rejects_path=args.rejects)
+    )
+    if args.summary is not None:
+        args.summary.write_text(
+            json.dumps(summary.__dict__, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    print(summary.line())
+    for reason in summary.reject_reasons:
+        print(f"GEN_REJECT seat={summary.seat} {reason}")
+    return 0 if summary.written > 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
