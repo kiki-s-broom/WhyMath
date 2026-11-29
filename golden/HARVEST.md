@@ -573,6 +573,7 @@ GP-4 튜터 응답에서 정답 노출을 잡는 옛 함수 — 함수 이름 �
   - `src/backend/golden/eval/leak_guard.py`·`eval/value_exposure.py`·`tests/golden/test_t3r_guard.py`를 지웠다. 연결이 없으면 쓰는 곳이 없다.
   - 허용 목록 줄 번호를 S32R 이전 값으로 되돌렸다(`golden/tutor.py` 217 → 128 · `golden/api.py` 209 → 206). 같은 줄(Kiki 승인 목록)의 위치이고 새 허용은 없다.
 - **남긴 것:** 고정 입력 표 `golden/data/t3r_leak_turns_lf.json`(S31R 실제 29턴) · 특성화 테스트 `tests/golden/characterization/test_t3r_leak.py`(S31R 판 + "플래그 1이어도 튜터 응답이 같다" 1개).
+  - 이 표는 이제 어떤 테스트·코드도 읽지 않는다(읽던 `test_t3r_guard.py`를 지웠다). S30R의 `grade_prefix_tail_lf.json`이 특성화 테스트에 묶여 남은 것과 다르다. F-07을 다시 잴 때의 고정 입력으로만 둔다.
 - 보고 폴더의 S33R 추출기(`extract_s33r.txt`)는 `golden.eval.leak_guard`를 불러 S33R 실행 당시 코드에서만 돈다. S33R 런북 블록 A가 `HAS_T3R`를 먼저 검사하므로, 이제 main에서 다시 돌리면 실행 전에 거부된다. 다시 재려면 커밋 `a56d3241`을 고정해서 돌린다.
 
 | 가져온 것 | 버린 것 | 이유 | 세션 |
