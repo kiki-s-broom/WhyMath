@@ -30,6 +30,7 @@ artifacts:
   - "S33R 결과 PR #2017 (golden/reports_phase1r/S33R/보고.md)"
   - "S33R 보강 PR #2018"
   - "S34R 판정 PR #2019 (golden/reports_phase1r/S34R/보고.md)"
+  - "PR #2020 (S35R 자리 잡기·판정)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -73,4 +74,6 @@ notes: |-
   [정정 2026-11-29] 진행 메모 — S33R 완료(#2017 머지 · 보강 #2018) · 남은 것 S34R(T3R 판정)·S35R(관문)
 
   [정정 2026-11-29] S34R T3R 판정 효과 없음 · 연결 되돌림 · 남은 것 S35R
+
+  [정정 2026-11-29] S35R 게이트 재판정 진행 — 판정 중단(③ 1/3) · ⑤만 Kiki 머신 대기(golden/reports_phase1r/S35R/런북.md 블록 G) · 반복 회차 완료는 ⑤ 기입 뒤
 updated: 2026-11-29
