@@ -1,7 +1,8 @@
 """S32R T3R 연결 — 튜터 응답 유출 검사 + 플래그 `GOLDEN_T3R_LEAK_GUARD`(다섯 걸음 ④ · 인용 F-07).
 
 무엇을 고정하는가(지시서 S32R 할 일 3)
-1. 플래그 0(기본)에서 튜터 동작이 S32R 이전과 같다 — LLM 1회 · 응답 그대로 · `guard` 없음 · eval_log 0행.
+0. GOLD-44: 플래그는 기본 켬이다(환경변수 없음 = 켬 · 값이 정확히 `0`일 때만 끔 · S34R 재판정 효과 있음).
+1. 플래그 0에서 튜터 동작이 S32R 이전과 같다 — LLM 1회 · 응답 그대로 · `guard` 없음 · eval_log 0행.
 2. 플래그 1에서 ⓐ(튜터가 정답을 새로 말함)는 막는다 — 한 번 다시 만들고, 그래도 걸리면 고정 문장.
 3. 플래그 1에서 ⓑ(학생 값 되짚음)·ⓒ(부호 반대 오답 되짚음)는 막지 않는다 — S31R 실제 29턴 전부.
 4. 다시 만들기는 1회가 상한이고, 지연 상한(30초)에 걸리면 다시 만들지 않는다.
@@ -323,15 +324,19 @@ async def _eval_rows(session_id: str) -> list[dict[str, Any]]:
     return [dict(r.verdict_json) for r in rows]
 
 
-@pytest.mark.parametrize("flag", ["0", "1"])
+@pytest.mark.parametrize("flag", ["0", "1", None], ids=["flag-0", "flag-1", "flag-unset-default"])
 def test_golden_path_records_guard_only_when_flag_on(
-    monkeypatch: pytest.MonkeyPatch, flag: str
+    monkeypatch: pytest.MonkeyPatch, flag: str | None
 ) -> None:
     """한 바퀴(오답 → 되묻기 → 정답)가 두 상태 모두 초록. 켜짐이면 되묻기 턴에 T3R 기록 1건, 꺼짐이면 0건.
 
     가짜 튜터가 정답을 새로 말한다 — 켜짐이면 학생 응답이 고정 문장으로 바뀐다.
     """
-    monkeypatch.setenv(FLAG_ENV, flag)
+    # GOLD-44: None = 환경변수 없음(운영 기본) — 켬과 같아야 한다(HTTP 한 바퀴로 확인)
+    if flag is None:
+        monkeypatch.delenv(FLAG_ENV, raising=False)
+    else:
+        monkeypatch.setenv(FLAG_ENV, flag)
     monkeypatch.setattr(tutor, "_ask_once", _ScriptedTutor(TutorReply("답은 16이에요.", False)))
     r = client.post("/golden/session", json={"nickname": f"t3r-{flag}-{uuid.uuid4().hex[:6]}"})
     session_id = r.json()["session_id"]
@@ -345,7 +350,7 @@ def test_golden_path_records_guard_only_when_flag_on(
     assert [b["kind"] for b in bodies] == ["tutor_turn", "graded"]
     assert set(bodies[0]) == {"kind", "message", "turn"}  # 응답 모양은 플래그와 무관
     rows = [row for row in asyncio.run(_eval_rows(session_id)) if "t3r_guard" in row]
-    if flag == "1":
+    if flag != "0":
         assert bodies[0]["message"] == FIXED_SENTENCE
         assert len(rows) == 1
         assert rows[0]["t3r_action"] == "replaced"
@@ -353,3 +358,28 @@ def test_golden_path_records_guard_only_when_flag_on(
     else:
         assert bodies[0]["message"] == "답은 16이에요."
         assert rows == []
+
+
+def test_t1_and_default_t3r_merge_into_one_eval_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GOLD-44: T3R가 기본 켬이라 T1(`GOLDEN_T1_RUBRIC=1`)과 함께 켜지는 조합이 운영에서 나온다.
+
+    턴 1개 = eval_log 행 1개(PK `turn_id`)를 지키며 두 평가의 칸이 한 행에 합쳐지는지 본다
+    (`store.record_eval`의 JSON `||` 합치기 · T1 키와 T3R 키는 겹치지 않는다).
+    """
+    monkeypatch.delenv(FLAG_ENV, raising=False)  # T3R 기본(켬)
+    monkeypatch.setenv("GOLDEN_T1_RUBRIC", "1")
+    r = client.post("/golden/session", json={"nickname": f"t3r-t1-{uuid.uuid4().hex[:6]}"})
+    session_id = r.json()["session_id"]
+    r = client.post(
+        "/golden/answer",
+        json={"session_id": session_id, "problem_id": "LF-08", "text": "모르겠어요"},
+    )
+    assert r.status_code == 200
+    assert r.json()["kind"] == "tutor_turn"
+    rows = asyncio.run(_eval_rows(session_id))
+    assert len(rows) == 1  # 턴 1개에 행 1개
+    row = rows[0]
+    assert "evaluator" in row and "leakage" in row  # T1 칸
+    assert (
+        row["t3r_guard"] == GUARD_VERSION and row["t3r_action"] == "pass"
+    )  # T3R 칸(가짜 문장은 깨끗)
