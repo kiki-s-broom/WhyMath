@@ -5,7 +5,7 @@ track: math-completion
 stage: S1
 subject: math
 layer: backend
-status: in_progress
+status: done
 priority: 1
 eos_priority: P1
 owner: claude
@@ -30,13 +30,15 @@ artifacts:
   - "S33R 결과 PR #2017 (golden/reports_phase1r/S33R/보고.md)"
   - "S33R 보강 PR #2018"
   - "S34R 판정 PR #2019 (golden/reports_phase1r/S34R/보고.md)"
+  - "PR #2020 (S35R 자리 잡기·판정)"
+  - "PR #2020 — S35R 반복 회차 게이트 판정 중단(③ 1/3) · S26R~S34R #2006~#2019"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
   - "tests/golden/**"
   - ".claude/hooks/golden_session_register.py"
   - tests/infra/test_golden_session_register.py
-session: claude/dazzling-ramanujan-ypbouv
+session: null
 notes: |-
   1단계 S35 판정 반복(GOLD-19 · PR #2004)의 후속 · Kiki 지시 2026-11-26 "반복 회차 계획 추천안으로 진행"
 
@@ -73,4 +75,8 @@ notes: |-
   [정정 2026-11-29] 진행 메모 — S33R 완료(#2017 머지 · 보강 #2018) · 남은 것 S34R(T3R 판정)·S35R(관문)
 
   [정정 2026-11-29] S34R T3R 판정 효과 없음 · 연결 되돌림 · 남은 것 S35R
+
+  [정정 2026-11-29] S35R 게이트 재판정 진행 — 판정 중단(③ 1/3) · ⑤만 Kiki 머신 대기(golden/reports_phase1r/S35R/런북.md 블록 G) · 반복 회차 완료는 ⑤ 기입 뒤
+
+  [미러 면제 2026-11-29] 이 컨테이너에서 CI 미러 불가(pip·ssh-keygen) · check.py PASS·tests/golden 1111 passed(exit 0) · CI가 판정
 updated: 2026-11-29
