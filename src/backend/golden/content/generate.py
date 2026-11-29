@@ -79,6 +79,12 @@ _TWO_VAR_EQUATION = re.compile(
 )
 _NUMBER_PAIR = re.compile(r"\(\s*-?\d+(?:/\d+)?\s*,\s*-?\d+(?:/\d+)?\s*\)")
 _SENTENCE_SPLIT = re.compile(r"[.!?。\n]+")
+_HANGUL = re.compile(r"[가-힣]")
+_DIGIT_GROUP = re.compile(r"\d+")
+# 문장 끝 서술 어미(따옴표·괄호·공백을 걷은 뒤 마지막 글자) · 문제 질문 어미
+_STATEMENT_END = re.compile(r"[다요오까라]$")
+_QUESTION_END = re.compile(r"(시오|하라|여라|인가|일까|는가|얼마)$")
+_TRAILING = " \t\"'”’)」』]>"
 
 
 # 좌석 호출이 낼 수 있는 실패 — 넓은 except 대신 이 목록만 잡는다.
@@ -124,6 +130,7 @@ class CallResult:
     input_tokens: int | None
     output_tokens: int | None
     model_id: str
+    served_model: str | None = None
 
 
 # 좌석 하나를 부르는 함수 모양(테스트는 가짜로 바꾼다)
@@ -144,6 +151,7 @@ class RunSummary:
     calls: int = 0
     rejected_batches: int = 0
     extra_items_dropped: int = 0
+    non_object_items: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
     tokens_unknown_calls: int = 0
@@ -157,6 +165,7 @@ class RunSummary:
             f"spec_version={self.spec_version} spec_hash={self.spec_hash} "
             f"requested={self.requested} written={self.written} calls={self.calls} "
             f"rejected_batches={self.rejected_batches} extra_dropped={self.extra_items_dropped} "
+            f"non_object_items={self.non_object_items} "
             f"tokens_in={self.input_tokens} tokens_out={self.output_tokens} "
             f"tokens_unknown_calls={self.tokens_unknown_calls} elapsed_s={self.elapsed_s:.1f}"
         )
@@ -193,35 +202,35 @@ def usable_misconceptions(spec: Spec) -> list[dict[str, str]]:
 
 _SYSTEM_HEAD = (
     "너는 한국 중학교 2학년 수학 문항을 새로 창작하는 출제자다.\n"
-    "아래 [스펙]을 그대로 따라 문항 후보를 만든다. [스펙]의 forb"
-    "idden 줄은 반드시 지킨다.\n"
-    "모든 문항은 네가 처음 쓰는 창작이어야 한다. 교과서·문제집·기출 문"
-    "항을 떠올려 옮기거나 고치지 않는다.\n"
+    "아래 [스펙]을 그대로 따라 문항 후보를 만든다. [스펙]의 "
+    "forbidden 줄은 반드시 지킨다.\n"
+    "모든 문항은 네가 처음 쓰는 창작이어야 한다. 교과서·문제집·기출 "
+    "문항을 떠올려 옮기거나 고치지 않는다.\n"
     "\n"
     "[출력 형식]\n"
-    "JSON 배열 하나만 출력한다. 배열 밖에는 아무 글도 쓰지 않는다."
-    " 배열의 원소 하나가 후보 하나이고 키는 아래 일곱 개다.\n"
-    '- "stem": 학생에게 보일 문항 본문(한국어 · 수식은 $로 감'
-    "싼 LaTeX · 상황문이 있으면 본문에 함께 · 스펙의 max_ch"
-    "ars 이하)\n"
-    '- "equations": 연립방정식의 두 식을 담은 문자열 두 개.'
-    " 각 식은 SymPy가 읽을 수 있는 '좌변 - 우변' 꼴(그 값이 "
-    "0이 되는 식)이며 미지수는 x와 y, 곱셈은 *로 쓴다\n"
+    "JSON 배열 하나만 출력한다. 배열 밖에는 아무 글도 쓰지 "
+    "않는다. 배열의 원소 하나가 후보 하나이고 키는 아래 일곱 개다.\n"
+    '- "stem": 학생에게 보일 문항 본문(한국어 · 수식은 $로 '
+    "감싼 LaTeX · 상황문이 있으면 본문에 함께 · 스펙의 "
+    "max_chars 이하)\n"
+    '- "equations": 연립방정식의 두 식을 담은 문자열 두 '
+    "개. 각 식은 SymPy가 읽을 수 있는 '좌변 - 우변' 꼴(그 "
+    "값이 0이 되는 식)이며 미지수는 x와 y, 곱셈은 *로 쓴다\n"
     '- "answer": 해를 [x의 값, y의 값] 순서의 문자열 두 '
     "개로. 정수 또는 기약분수(분자/분모)\n"
-    '- "difficulty": 난이도 정수(1 기본 · 2 표준 · 3'
-    " 응용)\n"
-    '- "misconception_ids": 아래 [연계 오개념]의 mi'
-    "s_id 가운데 이 문항에서 실제로 나올 수 있는 것 한 개 이상\n"
+    '- "difficulty": 난이도 정수(1 기본 · 2 표준 · '
+    "3 응용)\n"
+    '- "misconception_ids": 아래 [연계 오개념]의 '
+    "mis_id 가운데 이 문항에서 실제로 나올 수 있는 것 한 개 "
+    "이상\n"
     '- "situation": 상황문(상황 없이 식만 주는 문항이면 빈 '
     "문자열)\n"
     '- "hint1": 처음 막힌 학생에게 줄 힌트 한 문장. 정답이나 '
     "정답의 일부 값을 말하지 않는다\n"
     "\n"
-    "[연계 오개념] — 디스트랙터 유효(학생이 이 오개념을 가졌을 때 실"
-    "제로 틀린 답이 나오는 문항)를 위한 목록이다.\n"
+    "[연계 오개념] — 디스트랙터 유효(학생이 이 오개념을 가졌을 때 "
+    "실제로 틀린 답이 나오는 문항)를 위한 목록이다.\n"
     "문항 본문에 오개념을 적지 않는다.\n"
-    ""
 )
 
 
@@ -243,8 +252,10 @@ def build_prompt(
     )
     target_text = ", ".join(str(level) for level in targets)
     user = (
-        f"묶음 {batch_no}: 후보 {len(targets)}개를 만들어라. "
-        f"후보 순서대로 난이도 목표는 [{target_text}]다. "
+        "이번 묶음에서 만들 후보 수와 난이도 목표(후보 순서대로)는 아래 값을 따른다.\n"
+        f"batch: {batch_no}\n"
+        f"count: {len(targets)}\n"
+        f"difficulty_targets: [{target_text}]\n"
         "같은 묶음 안에서 계수·상수·상황이 서로 겹치지 않게 하라. JSON 배열만 출력하라."
     )
     prompt = Prompt(system=system, user=user)
@@ -252,21 +263,46 @@ def build_prompt(
     return prompt
 
 
+def _tail(sentence: str) -> str:
+    """문장 끝의 따옴표·괄호·공백을 걷어 낸 글(어미 판정용)."""
+    return sentence.strip().rstrip(_TRAILING)
+
+
+def _numeric_statement(sentence: str) -> bool:
+    """숫자가 든 완성 문장 — 한글이 있고 수 덩어리가 2개 이상이며 서술 어미로 끝난다."""
+    return (
+        bool(_HANGUL.search(sentence))
+        and len(_DIGIT_GROUP.findall(sentence)) >= 2
+        and bool(_STATEMENT_END.search(_tail(sentence)))
+    )
+
+
 def example_findings(text: str) -> list[str]:
     """프롬프트 글에서 예시 문항 신호를 찾는다(빈 목록이면 깨끗).
 
+    지시문 할 일 5-③("예를 들어"·"예시:"·숫자가 든 완성 문장 2개 이상)을 네 축으로 잰다.
     - 말머리 낱말("예를 들어"·"예시" 등)은 하나만 있어도 신호다.
-    - 두 미지수 식(`2x+3y=7` 꼴)이나 순서쌍 수(`(3, 1)` 꼴)가 든 문장이 2개 이상이면 신호다
-      (완성된 문항 문장이 들어왔다는 뜻 · 지시문 "숫자가 든 완성 문장 2개 이상").
+    - 두 미지수 식(`2x+3y=7` 꼴)이나 순서쌍 수(`(3, 1)` 꼴)가 든 문장이 2개 이상이면 신호다.
+    - 숫자가 든 완성 문장(한글 · 수 덩어리 2개 이상 · 서술 어미로 끝남)이 2개 이상이면 신호다
+      — 식 없이 수만 든 상황문 예시를 잡는다.
+    - 숫자가 든 한글 문장 바로 뒤에 문제 질문 어미 문장("…구하시오"·"…얼마인가")이 오면 신호다
+      — 숫자 문장 하나 + 질문 하나로 된 짧은 상황문 예시를 잡는다.
     """
     found = [f"말머리 {word!r}" for word in _EXAMPLE_WORDS if word in text]
-    numeric_sentences = [
-        s.strip()
-        for s in _SENTENCE_SPLIT.split(text)
-        if _TWO_VAR_EQUATION.search(s) or _NUMBER_PAIR.search(s)
+    sentences = [s.strip() for s in _SENTENCE_SPLIT.split(text) if s.strip()]
+    equation_sentences = [
+        s for s in sentences if _TWO_VAR_EQUATION.search(s) or _NUMBER_PAIR.search(s)
     ]
-    if len(numeric_sentences) >= 2:
-        found.append(f"숫자가 든 식·순서쌍 문장 {len(numeric_sentences)}개")
+    if len(equation_sentences) >= 2:
+        found.append(f"식·순서쌍이 든 문장 {len(equation_sentences)}개")
+    numeric = [s for s in sentences if _numeric_statement(s)]
+    if len(numeric) >= 2:
+        found.append(f"숫자가 든 완성 문장 {len(numeric)}개")
+    for before, after in zip(sentences, sentences[1:], strict=False):
+        has_number = bool(_HANGUL.search(before)) and bool(_DIGIT_GROUP.search(before))
+        if has_number and _QUESTION_END.search(_tail(after)):
+            found.append("숫자 문장 뒤 질문 문장")
+            break
     return found
 
 
@@ -283,10 +319,16 @@ _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$", re.MULTILINE)
 
 
 def parse_response(text: str) -> list[dict[str, Any]]:
+    """응답 → JSON 객체 목록(`parse_response_detail`의 객체 쪽)."""
+    return parse_response_detail(text)[0]
+
+
+def parse_response_detail(text: str) -> tuple[list[dict[str, Any]], int]:
     """응답 → JSON 객체 목록. 배열을 찾지 못하거나 객체가 하나도 없으면 `ResponseParseError`.
 
     코드 펜스와 배열 앞뒤 글은 걷어 낸다. `{"candidates": [...]}` 꼴도 받는다.
-    배열 안의 객체가 아닌 원소는 버리지 않고 실패 사유로 올린다(조용히 건너뛰지 않는다).
+    배열 안의 객체가 아닌 원소는 그 원소만 버리고 그 수를 함께 돌려준다 — 호출자가 버림 기록에
+    남긴다(조용히 건너뛰지 않는다). 객체가 하나도 없으면 실패다.
     """
     body = _FENCE.sub("", text.strip())
     start, end = body.find("["), body.rfind("]")
@@ -302,12 +344,11 @@ def parse_response(text: str) -> list[dict[str, Any]]:
         data = data["candidates"]
     if not isinstance(data, list):
         raise ResponseParseError(f"JSON 배열이 아님({type(data).__name__})")
-    non_objects = [type(item).__name__ for item in data if not isinstance(item, dict)]
-    if non_objects:
-        raise ResponseParseError(f"배열에 객체가 아닌 원소 {len(non_objects)}개({non_objects[:3]})")
-    if not data:
-        raise ResponseParseError("빈 배열")
-    return [dict(item) for item in data]
+    objects = [dict(item) for item in data if isinstance(item, dict)]
+    if not objects:
+        kinds = [type(item).__name__ for item in data[:3]]
+        raise ResponseParseError(f"후보 객체가 없음(원소 {len(data)}개 · {kinds})")
+    return objects, len(data) - len(objects)
 
 
 # 후보 한 줄의 계약 필드(공유 계약 「후보·문항 JSON 모양」 + hint1)
@@ -332,6 +373,7 @@ def to_candidate(
     seat: str,
     batch_no: int,
     method: str,
+    served_model: str | None = None,
 ) -> dict[str, Any]:
     """모델이 낸 객체 하나 → 후보 한 줄. 빠진 필드는 null로 두고 고치지 않는다(V1이 판정)."""
     record: dict[str, Any] = {"cand_id": cand_id, "unit": spec.unit}
@@ -346,6 +388,7 @@ def to_candidate(
             "seat": seat,
             "batch": batch_no,
             "generation_method": method,
+            "served_model": served_model,
         }
     )
     return record
@@ -393,6 +436,7 @@ def cloud_call() -> tuple[CallFn, str]:
             input_tokens=usage.input_tokens if usage else None,
             output_tokens=usage.output_tokens if usage else None,
             model_id=model_id,
+            served_model=usage.served_model if usage else None,
         )
 
     return _call, model_id
@@ -415,6 +459,7 @@ def local_call(model_tag: str) -> tuple[CallFn, str]:
             input_tokens=usage.input_tokens if usage else None,
             output_tokens=usage.output_tokens if usage else None,
             model_id=model_tag,
+            served_model=usage.served_model if usage else None,
         )
 
     return _call, model_tag
@@ -428,7 +473,7 @@ def fake_call(spec: Spec, seat: str) -> tuple[CallFn, str]:
     rng = random.Random(int(spec.hash, 16) + ord(seat))
     mis_ids = [m["mis_id"] for m in usable_misconceptions(spec)]
     counter = {"n": 0}
-    targets_re = re.compile(r"난이도 목표는 \[([0-9, ]*)\]")
+    targets_re = re.compile(r"difficulty_targets: \[([0-9, ]*)\]")
 
     def _one(level: int) -> dict[str, Any]:
         while True:
@@ -543,10 +588,11 @@ async def generate(
             summary.calls += 1
             reason: str | None = None
             items: list[dict[str, Any]] = []
+            bad = 0
             result: CallResult | None = None
             try:
                 result = await _call_with_retry(call, prompt)
-                items = parse_response(result.text)
+                items, bad = parse_response_detail(result.text)
             except ResponseParseError as exc:
                 reason = f"파싱 실패 — {exc}"
             except _CALL_ERRORS as exc:  # 호출 실패도 묶음 버림으로 기록(침묵 금지)
@@ -556,6 +602,23 @@ async def generate(
                     summary.tokens_unknown_calls += 1
                 summary.input_tokens += result.input_tokens or 0
                 summary.output_tokens += result.output_tokens or 0
+            if bad:
+                summary.non_object_items += bad
+                rej.write(
+                    json.dumps(
+                        {
+                            "seat": seat,
+                            "batch": batch_no,
+                            "prompt_hash": prompt.hash,
+                            "reason": f"객체가 아닌 원소 {bad}개 버림(객체는 후보로 적음)",
+                            "raw_head": result.text[:500] if result is not None else "",
+                            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+                rej.flush()
             if reason is not None:
                 summary.rejected_batches += 1
                 summary.reject_reasons.append(reason)
@@ -589,6 +652,7 @@ async def generate(
                     seat=seat,
                     batch_no=batch_no,
                     method=method,
+                    served_model=result.served_model if result is not None else None,
                 )
                 out.write(json.dumps(record, ensure_ascii=False) + "\n")
                 out.flush()

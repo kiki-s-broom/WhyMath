@@ -139,6 +139,10 @@ def test_real_prompt_has_no_example_and_carries_spec_verbatim() -> None:
         "예시: 다음 연립방정식을 푸시오.",
         "다음 연립방정식을 푸시오. 2x+3y=12, x-y=1. 답은 (3, 2)이다.",
         "두 식 x+y=5 와 2x-y=4 를 쓴다. 해는 (3, 2)이다.",
+        # 식 없이 수만 든 상황문 예시(검토 반려 R1) — 숫자 문장 + 질문 문장
+        "사탕 12개와 과자 5개의 값은 3400원이다. 사탕 하나의 값을 구하시오.",
+        # 숫자가 든 완성 문장 2개(질문 없이도)
+        "연필 3자루와 공책 2권의 값은 2600원이다. 연필 2자루와 공책 3권의 값은 2900원이다.",
     ],
 )
 def test_injected_example_is_detected_and_blocks_sending(injected: str) -> None:
@@ -155,6 +159,10 @@ def test_single_number_sentence_is_not_an_example() -> None:
     """숫자가 든 문장 하나(스펙 값·규칙)만으로는 예시로 보지 않는다 — 2개 이상이어야 신호다."""
     assert gen.example_findings("본문은 180자 이하. 첫째 식에서 y=0을 둔다.") == []
     assert gen.example_findings("한 식 x+y=5 만 쓴다.") == []
+    # 정형 지시문이 문장 끝이 아닌 인용 안에 있으면 질문 문장이 아니다(스펙 forbidden 줄)
+    assert (
+        gen.example_findings('계수 3과 5를 고른다. "다음 연립방정식을 푸시오" 같은 말은 허용') == []
+    )
 
 
 def test_prompt_uses_rule_fields_not_db_distractor_text() -> None:
@@ -220,7 +228,7 @@ def test_unparseable_response_is_discarded_with_reason(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "bad",
-    ["", "[]", '{"x": 1}', "[1, 2]", "```json\n[oops]\n```"],
+    ["", "[]", '{"x": 1}', "[1, 2]", "```json\n[oops]\n```", '["글만", 3]'],
 )
 def test_parse_response_rejects_non_candidate_shapes(bad: str) -> None:
     with pytest.raises(gen.ResponseParseError):
@@ -300,3 +308,29 @@ def test_cli_fake_mode_prints_summary_line(
     assert code == 0
     line = capsys.readouterr().out.strip().splitlines()[0]
     assert line.startswith("GEN_DONE seat=B model=fake-B method=fake") and "written=6" in line
+
+
+def test_mixed_array_keeps_objects_and_records_non_objects(tmp_path: Path) -> None:
+    """배열에 객체가 아닌 원소가 섞이면 그 원소만 버리고 객체는 후보로 적는다(검토 권고)."""
+    spec = _spec()
+    mixed = json.dumps([json.loads(_items(1))[0], "글만", 7, json.loads(_items(1))[0]])
+    call, _ = _scripted(mixed)
+    summary = _run(spec, "A", 2, tmp_path, call=call, gen_model="script")
+    assert summary.written == 2 and summary.rejected_batches == 0
+    assert summary.non_object_items == 2
+    rejects = _lines(tmp_path / "rejects.jsonl")
+    assert len(rejects) == 1 and rejects[0]["reason"].startswith("객체가 아닌 원소 2개")
+
+
+def test_served_model_is_recorded(tmp_path: Path) -> None:
+    """응답이 알린 실제 모델(served_model)을 후보마다 남긴다 — 설정값 gen_model과 따로."""
+    spec = _spec()
+
+    async def _call(prompt: gen.Prompt) -> gen.CallResult:
+        return gen.CallResult(
+            text=_items(1), input_tokens=1, output_tokens=1, model_id="seat", served_model="real-x"
+        )
+
+    _run(spec, "A", 1, tmp_path, call=_call, gen_model="seat")
+    row = _lines(tmp_path / "candidates.jsonl")[0]
+    assert row["gen_model"] == "seat" and row["served_model"] == "real-x"
