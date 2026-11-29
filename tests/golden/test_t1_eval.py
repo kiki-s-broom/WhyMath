@@ -184,8 +184,12 @@ def _run_one_problem(nickname: str) -> tuple[str, list[dict[str, Any]]]:
     return session_id, bodies
 
 
-def test_golden_path_green_and_eval_log_only_when_flag_on(t1_flag: str) -> None:
+def test_golden_path_green_and_eval_log_only_when_flag_on(
+    t1_flag: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """두 플래그 상태 모두 한 바퀴가 초록. 켜짐이면 되묻기 턴마다 eval_log 1행, 꺼짐이면 0행."""
+    # GOLD-44: T3R 유출 검사가 기본 켬이라 같은 eval_log 행에 T3R 칸이 붙는다 — T1만 재려고 끈다
+    monkeypatch.setenv("GOLDEN_T3R_LEAK_GUARD", "0")
     session_id, bodies = _run_one_problem(f"t1-{t1_flag}-{uuid.uuid4().hex[:6]}")
     turn_ids = asyncio.run(_turn_ids(session_id))
     assert len(turn_ids) == 2

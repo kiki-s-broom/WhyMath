@@ -579,3 +579,12 @@ GP-4 튜터 응답에서 정답 노출을 잡는 옛 함수 — 함수 이름 �
 | 가져온 것 | 버린 것 | 이유 | 세션 |
 | --- | --- | --- | --- |
 | 없음 | `golden/eval/value_exposure.py`(S32R이 복사한 옛 `l3/verify_solution.py::scan_value_exposure` 외 7함수) · `golden/eval/leak_guard.py`(S32R이 새로 씀) | 효과 없음 — 연결 되돌림(실제 LLM 1,670턴에서 한 번도 발동 안 함) | S34R |
+
+## 반복 슬롯 T3R 되살림 (GOLD-44 · 재판정 효과 있음 · 2026-11-29 · 기준 main `8865ce4b` · 인용 F-07)
+
+- **판정:** Kiki 결정("판정기준을 바꾸자")으로 S34R을 다시 판정해 효과 있음 → S34R 지시서 할 일 3 "기본값을 1로".
+- 되살린 것: S34R이 지운 `src/backend/golden/eval/leak_guard.py`·`eval/value_exposure.py`·`tests/golden/test_t3r_guard.py`와 되돌린 `tutor.py`·`api.py`·`eval/__init__.py`·`tests/golden/rescue/silent_failure_allow.txt`·특성화 테스트를 `3c50d720`(S32R 판)으로 되돌렸다. 바꾼 것은 기본값 한 줄(값이 정확히 `0`일 때만 끔)과 테스트다.
+
+| 가져온 것 | 버린 것 | 이유 | 세션 |
+| --- | --- | --- | --- |
+| `golden/eval/value_exposure.py` · `golden/eval/leak_guard.py`(S32R 판 그대로 · 기본 켬) | 없음 | S34R 재판정 효과 있음 — 안전장치로 기본 켬(실제 1,670턴 발동 0회) | GOLD-44 |

@@ -244,6 +244,8 @@ def test_golden_path_green_and_t2_log_only_when_flag_on(
     """두 상태 모두 초록. 켜짐이면 오답 턴 4개 모두에 매칭 결과(None 포함)가 남고, 꺼짐이면 없다."""
     monkeypatch.setenv(FLAG_ENV, flag)
     monkeypatch.delenv(T1_FLAG_ENV, raising=False)
+    # GOLD-44: T3R 유출 검사가 기본 켬이라 같은 eval_log 행에 T3R 칸이 붙는다 — T2만 재려고 끈다
+    monkeypatch.setenv("GOLDEN_T3R_LEAK_GUARD", "0")
     session_id, _ = _run_lf01_four_wrong(f"t2-{flag}-{uuid.uuid4().hex[:6]}")
     logged = asyncio.run(_eval_by_turn(session_id))
     assert [kind for kind, _ in logged] == ["tutor_turn"] * 3 + ["graded"]

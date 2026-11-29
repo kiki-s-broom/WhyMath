@@ -1,0 +1,23 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: GOLD-44
+title: "GOLD-P1R T3R 판정 기준 재정의(Kiki 결정) — S34R 재판정 · T3R 기본값 켬 · S35R 게이트 재판정"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: in_progress
+priority: 1
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① Kiki 결정(2026-11-29 \"판정기준을 바꾸자\")으로 S34R 판정 숫자를 다시 읽는다 — 플래그 0의 ⓐ가 0건이면 ⓐ 줄었나 대신 ⓐ 늘지 않음 + 15건 C3 전부 통과 + M2 조건으로 판정 · 재판정 절을 S34R 보고와 FINDINGS에 덧붙인다 ② 효과 있음이면 S34R 지시문 할 일 3대로 T3R 연결을 S32R 판(main 3c50d720)으로 되살리고 GOLDEN_T3R_LEAK_GUARD 기본값을 1로 바꾸며 e2e·테스트를 갱신한다 ③ S35R 게이트 ③과 판정을 다시 쓴다(③ 2/3이면 ⑤ 아니오라 go+수정주) · go+수정주면 NEXT_PHASE2 첫 줄 · FINDINGS_v2 9절 · AUTO_RUN 참고 줄 · DECISIONS_AUTO ④ check.py·tests/golden exit 0 · 가짜 스모크 120 exit 0"
+artifacts: []
+paths:
+  - "golden/**"
+  - "src/backend/golden/**"
+  - "tests/golden/**"
+session: claude/dazzling-ramanujan-ypbouv
+notes: Kiki 지시 2026-11-29 판정기준을 바꾸자 · GOLD-42·GOLD-43 후속
+updated: 2026-11-29
