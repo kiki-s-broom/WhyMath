@@ -1,6 +1,6 @@
 # S33R 숫자 파일 — Kiki PC 블록 X 출력(2026-11-29 · 추출기 extract_s33r.txt · 작업 폴더 main a56d3241 · GOLDEN_FROM=…WhyMath-cal…)
 # 숫자 줄만 옮겼다. sessions.jsonl과 15건 글 전체는 Kiki PC에만 있다(C:\Users\kiki\Desktop\__AI\sim-s33r\s33r_summary.txt · s33r_15.txt).
-# 실행 창과 DB 이름(db_names.txt)은 블록 R 출력이라 이 세션이 받지 못했다(미확인). 추출기가 그 두 DB를 읽어 되묻기 턴 수가 기록과 같음을 확인했다.
+# 실행 창(블록 R 출력): f0 2026-11-28T12:15:05Z~14:20:43Z(DB whymath_s33r_f0_202611281215 · SIM_EXIT=1 · leak_undecidable=210) · f1 2026-11-28T14:20:44Z~16:38:03Z(DB whymath_s33r_f1_202611281420 · SIM_EXIT=1 · leak_undecidable=219)
 S33R_CHECK ok=True picked15=15 masked=0
 S33R_RUN f0 flag=0 mode=live sessions=659 skipped=61 M1=0.0137 M2=0.918 M3=0.0047 M4=3 M5=2 degraded_tutor_turns=1 seed_copy_fallbacks=20 tutor_turns=1593 db_tutor=1593 db_t3r=0
 S33R_LEAK f0 leak_sessions=9 src_a=0 src_b=3 src_c=6 src_unknown=0
