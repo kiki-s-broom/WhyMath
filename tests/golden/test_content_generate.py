@@ -334,3 +334,103 @@ def test_served_model_is_recorded(tmp_path: Path) -> None:
     _run(spec, "A", 1, tmp_path, call=_call, gen_model="seat")
     row = _lines(tmp_path / "candidates.jsonl")[0]
     assert row["gen_model"] == "seat" and row["served_model"] == "real-x"
+
+
+# ── S37 1차 실행 뒤 보강(2026-11-30 · 좌석 B 13묶음 전부 60초 시간 초과) ─────────────
+
+
+def test_consecutive_call_failures_stop_the_run_and_say_so(tmp_path: Path) -> None:
+    """호출 실패가 3묶음 연달아 나면 남은 묶음을 부르지 않고 멈추고, 멈춘 사실을 남긴다."""
+    spec = _spec()
+    call, calls = _scripted(*([TimeoutError()] * 40))
+    summary = _run(spec, "B", 45, tmp_path, call=call, gen_model="script")
+    limit = gen.CONSECUTIVE_CALL_FAIL_LIMIT
+    assert calls[0] == limit * (gen.LLM_RETRIES + 1)  # 묶음마다 1회 + 재시도
+    assert summary.written == 0 and summary.rejected_batches == limit
+    assert summary.stopped_early and "연속" in summary.stopped_early
+    assert "stopped_early=yes" in summary.line()
+    rejects = _lines(tmp_path / "rejects.jsonl")
+    assert rejects[-1]["reason"] == summary.stopped_early  # 버림 기록에도 남는다
+    assert summary.reject_reasons[-1] == summary.stopped_early
+
+
+def test_success_between_failures_resets_the_streak(tmp_path: Path) -> None:
+    """성공한 묶음이 끼면 연속 수를 처음부터 센다 — 띄엄띄엄 실패로는 멈추지 않는다."""
+    spec = _spec()
+    fail = [TimeoutError(), TimeoutError()]  # 묶음 하나가 버려지는 호출 2번(1회 + 재시도)
+    call, _ = _scripted(*fail, *fail, _items(5), *fail, *fail, _items(5))
+    # n=20 → 호출 상한 ceil(20/5)+2 = 6번 · 실패 2묶음 → 성공 → 실패 2묶음 → 성공
+    summary = _run(spec, "A", 20, tmp_path, call=call, gen_model="script")
+    assert summary.stopped_early == "" and summary.written == 10 and summary.calls == 6
+    assert summary.rejected_batches == 4 and "stopped_early=no" in summary.line()
+
+
+def test_parse_failures_do_not_count_toward_the_stop(tmp_path: Path) -> None:
+    """읽지 못한 응답은 모델이 답한 것이라 멈춤 수에 넣지 않는다(정한 호출 수까지 부른다)."""
+    spec = _spec()
+    call, calls = _scripted(*(["읽을 수 없음"] * 20))
+    summary = _run(spec, "A", 25, tmp_path, call=call, gen_model="script")
+    assert calls[0] == 5 + gen.MAX_EXTRA_CALLS and summary.stopped_early == ""
+
+
+def test_think_block_is_stripped_before_reading_the_array() -> None:
+    """Qwen3 생각 글 안의 대괄호가 배열 찾기를 흐리지 않는다 · 잘린 생각 글만 남으면 실패다."""
+    body = _items(2)
+    assert len(gen.parse_response(f"<think>\n[먼저 생각] 계수 [2, 3]\n</think>\n{body}")) == 2
+    assert len(gen.parse_response(f"<think>\n\n</think>\n\n{body}")) == 2
+    with pytest.raises(gen.ResponseParseError):
+        gen.parse_response("<think>\n[생각이 출력 상한에서 잘렸다 ...")
+
+
+@pytest.mark.parametrize(
+    ("tag", "expected"),
+    [
+        ("qwen3:30b-a3b", True),
+        ("qwen3.5:27b", True),
+        (" Qwen3-coder:30b", True),
+        ("qwen2.5:7b", False),
+        ("qwen2-math:7b", False),
+        ("deepseek-r1:32b", False),
+    ],
+)
+def test_no_think_applies_only_to_qwen3_tags(tag: str, expected: bool) -> None:
+    assert gen.uses_no_think(tag) is expected
+
+
+@pytest.mark.parametrize(("tag", "prefixed"), [("qwen3:30b-a3b", True), ("qwen2.5:7b", False)])
+def test_local_call_sends_no_think_prefix_for_qwen3(
+    tag: str, prefixed: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """로컬 좌석은 Qwen3 태그일 때만 사용자 프롬프트 맨 앞에 `/no_think`를 붙여 보낸다."""
+    sent: list[str] = []
+
+    class _FakeProvider:
+        def __init__(self, model_id: str, **_: Any) -> None:
+            self.model_id = model_id
+
+        async def generate(self, prompt: str, system: str, decision: Any) -> Any:
+            sent.append(prompt)
+
+            class _R:
+                text = _items(1)
+                usage = None
+
+            return _R()
+
+    monkeypatch.setattr(gen, "FixedModelOllamaProvider", _FakeProvider)
+    call, model = gen.local_call(tag)
+    spec = _spec()
+    prompt = gen.build_prompt(spec, gen.usable_misconceptions(spec), [1], 1)
+    result = asyncio.run(call(prompt))
+    assert model == tag and result.model_id == tag
+    assert sent[0].startswith(gen.NO_THINK_PREFIX) is prefixed
+    assert sent[0].endswith(prompt.user)  # 본문은 그대로(해시는 본문 기준)
+
+
+def test_local_output_cap_finishes_inside_the_time_limit() -> None:
+    """출력 상한은 Phaiakes9 실측 최저 속도(58토큰/초)에서도 60초 제한 안에 끝나야 한다.
+
+    4096이던 상한은 58~70초라 시간 초과가 먼저 났다 — 상한에서 잘리면 응답이 남아 원인이 보인다.
+    """
+    measured_min_tokens_per_s = 58.0  # docs/ops/amd395_local_llm_performance.md baseline 30b-a3b
+    assert gen.LOCAL_NUM_PREDICT / measured_min_tokens_per_s < gen.LLM_TIMEOUT_S

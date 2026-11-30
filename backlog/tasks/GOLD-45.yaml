@@ -5,7 +5,7 @@ track: math-completion
 stage: S1
 subject: math
 layer: backend
-status: blocked
+status: in_progress
 priority: 1
 eos_priority: P1
 owner: claude
@@ -23,7 +23,7 @@ paths:
   - "src/backend/golden/**"
   - "tests/golden/**"
   - "src/mobile/lib/golden/**"
-session: null
+session: claude/dazzling-ramanujan-ypbouv
 notes: |-
   S36 등재(2026-11-29) · 반복 회차 판정 go+수정주(GOLD-44) 뒤 2단계 개시
 

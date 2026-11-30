@@ -64,7 +64,18 @@ BATCH_SIZE = 5  # 한 번 부를 때 요청하는 후보 수(클라우드·가�
 # 로컬 좌석은 한 번에 3개 — 30b 로컬 모델이 후보 5개 JSON을 60초 안에 다 쓰지 못할 수 있다
 LOCAL_BATCH_SIZE = 3
 MAX_EXTRA_CALLS = 2  # 버린 묶음이 있으면 더 부르는 상한(낸 만큼만 기록 — "막히면")
-LOCAL_NUM_PREDICT = 4096  # 로컬 모델 출력 길이 상한(후보 5개 JSON)
+# 로컬 모델 출력 길이 상한. S37 1차 실행(2026-11-30)에서 4096이던 상한이 60초 제한보다 길었다 —
+# Phaiakes9의 qwen3:30b-a3b 실측 58~71 토큰/초(docs/ops/amd395_local_llm_performance.md)로
+# 4096토큰은 58~70초다. 2048이면 29~35초에 끝나므로, 출력이 길어져도 시간 초과 대신 잘린 응답이
+# 남아 버림 기록(raw_head)에서 원인을 볼 수 있다. 후보 3개 JSON은 약 1,000토큰이다.
+LOCAL_NUM_PREDICT = 2048
+# Qwen3 계열은 기본으로 답하기 전에 생각 글(<think>…</think>)을 길게 쓴다. S37 1차 실행에서
+# 좌석 B의 13묶음이 모두 60초 시간 초과였던 유력한 원인이다. 사용자 프롬프트 맨 앞의 `/no_think`는
+# Qwen3 모델 자체가 학습한 끄기 신호라 ollama 클라이언트 버전(저장소 허용 0.4~)과 무관하게 듣는다.
+NO_THINK_PREFIX = "/no_think\n"
+# 호출 실패(시간 초과·연결 오류)가 연달아 이만큼 나면 멈춘다 — S37 1차 실행은 13묶음 26분을
+# 아무것도 못 쓰고 태웠다. 멈춘 사실은 요약 줄과 버림 기록에 남는다(조용히 끝내지 않는다).
+CONSECUTIVE_CALL_FAIL_LIMIT = 3
 
 CANDIDATES_PATH = REPO_ROOT / "golden" / "content" / "candidates.jsonl"
 REJECTS_PATH = REPO_ROOT / "golden" / "content" / "generate_rejects.jsonl"
@@ -157,6 +168,7 @@ class RunSummary:
     tokens_unknown_calls: int = 0
     elapsed_s: float = 0.0
     reject_reasons: list[str] = field(default_factory=list)
+    stopped_early: str = ""  # 연속 호출 실패로 멈췄으면 그 사유(멈추지 않았으면 빈 문자열)
 
     def line(self) -> str:
         """한 줄 요약(런북이 클립보드로 옮긴다 · 문항 문장은 없다)."""
@@ -167,7 +179,8 @@ class RunSummary:
             f"rejected_batches={self.rejected_batches} extra_dropped={self.extra_items_dropped} "
             f"non_object_items={self.non_object_items} "
             f"tokens_in={self.input_tokens} tokens_out={self.output_tokens} "
-            f"tokens_unknown_calls={self.tokens_unknown_calls} elapsed_s={self.elapsed_s:.1f}"
+            f"tokens_unknown_calls={self.tokens_unknown_calls} elapsed_s={self.elapsed_s:.1f} "
+            f"stopped_early={'yes' if self.stopped_early else 'no'}"
         )
 
 
@@ -316,6 +329,9 @@ def assert_no_examples(text: str) -> None:
 # ── 응답 읽기 ──────────────────────────────────────────────────────────────────
 
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$", re.MULTILINE)
+# 생각 글 — 닫는 태그가 없으면(출력 상한에서 잘림) 끝까지 걷는다.
+# 남는 게 없으면 파싱 실패로 기록된다
+_THINK_BLOCK = re.compile(r"<think>.*?(?:</think>|\Z)", re.DOTALL)
 
 
 def parse_response(text: str) -> list[dict[str, Any]]:
@@ -330,7 +346,8 @@ def parse_response_detail(text: str) -> tuple[list[dict[str, Any]], int]:
     배열 안의 객체가 아닌 원소는 그 원소만 버리고 그 수를 함께 돌려준다 — 호출자가 버림 기록에
     남긴다(조용히 건너뛰지 않는다). 객체가 하나도 없으면 실패다.
     """
-    body = _FENCE.sub("", text.strip())
+    # Qwen3 생각 글(<think>…</think>)을 먼저 걷는다 — 그 안의 대괄호가 배열 찾기를 흐리지 않게
+    body = _FENCE.sub("", _THINK_BLOCK.sub("", text).strip())
     start, end = body.find("["), body.rfind("]")
     data: Any
     try:
@@ -442,6 +459,11 @@ def cloud_call() -> tuple[CallFn, str]:
     return _call, model_id
 
 
+def uses_no_think(model_tag: str) -> bool:
+    """이 로컬 모델 태그에 `/no_think`를 붙이는가 — Qwen3 계열(`qwen3:`·`qwen3.5:` 등)만."""
+    return model_tag.strip().lower().startswith("qwen3")
+
+
 def local_call(model_tag: str) -> tuple[CallFn, str]:
     """로컬 Ollama 좌석 호출 함수 — 라우터 결정이 local이 아니면 멈춘다."""
     decision = Router().route(_routing_request(local=True))
@@ -451,8 +473,12 @@ def local_call(model_tag: str) -> tuple[CallFn, str]:
         model_tag, timeout=LLM_TIMEOUT_S, num_predict=LOCAL_NUM_PREDICT
     )
 
+    # 프롬프트 해시(prompt.hash)는 붙이기 전 본문 기준이다 — 끄기 신호는 모델 쪽 실행 조건이라
+    # 문항 지시 내용이 아니다. 붙였는지는 이 함수가 태그로만 정하므로 태그에서 되짚을 수 있다.
+    prefix = NO_THINK_PREFIX if uses_no_think(model_tag) else ""
+
     async def _call(prompt: Prompt) -> CallResult:
-        result = await provider.generate(prompt.user, prompt.system, decision)
+        result = await provider.generate(prefix + prompt.user, prompt.system, decision)
         usage = result.usage
         return CallResult(
             text=result.text,
@@ -576,6 +602,7 @@ async def generate(
     started = time.monotonic()
     batch_no = 0
     max_calls = -(-n // batch_size) + MAX_EXTRA_CALLS
+    call_fail_streak = 0  # 연달아 난 호출 실패 수(파싱 실패는 세지 않는다 — 모델은 답했다)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with (
         out_path.open("a", encoding="utf-8") as out,
@@ -597,6 +624,7 @@ async def generate(
                 reason = f"파싱 실패 — {exc}"
             except _CALL_ERRORS as exc:  # 호출 실패도 묶음 버림으로 기록(침묵 금지)
                 reason = f"호출 실패 — {type(exc).__name__}"
+            call_fail_streak = call_fail_streak + 1 if result is None else 0
             if result is not None:
                 if result.input_tokens is None or result.output_tokens is None:
                     summary.tokens_unknown_calls += 1
@@ -638,6 +666,28 @@ async def generate(
                 )
                 rej.flush()
                 logger.warning("golden 생성기 묶음 %d 버림: %s", batch_no, reason)
+                if call_fail_streak >= CONSECUTIVE_CALL_FAIL_LIMIT:
+                    summary.stopped_early = (
+                        f"호출 실패 {call_fail_streak}회 연속 — 남은 묶음을 부르지 않고 멈춤"
+                    )
+                    summary.reject_reasons.append(summary.stopped_early)
+                    rej.write(
+                        json.dumps(
+                            {
+                                "seat": seat,
+                                "batch": batch_no,
+                                "prompt_hash": prompt.hash,
+                                "reason": summary.stopped_early,
+                                "raw_head": "",
+                                "at": datetime.now(UTC).isoformat(timespec="seconds"),
+                            },
+                            ensure_ascii=False,
+                        )
+                        + "\n"
+                    )
+                    rej.flush()
+                    logger.warning("golden 생성기 멈춤: %s", summary.stopped_early)
+                    break
                 continue
             room = n - summary.written
             summary.extra_items_dropped += max(0, len(items) - room)
