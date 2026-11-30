@@ -738,46 +738,44 @@ async def probe_local(spec: Spec, model_tag: str, *, client: Any = None) -> dict
 
     모으는 것: 기능 목록(`capabilities`) · 템플릿에 `<think>`가 있는가 · 걸린 시간 · 출력 토큰 ·
     끝난 이유(`done_reason`) · 답 칸·생각 칸 글자 수 · 읽힌 후보 객체 수 · 답 칸 앞 300자.
+    읽힌 후보 수는 답 칸만 본다(생성은 답 칸이 비면 생각 칸을 읽는다 — 그 차이를 보려는 진단이다).
+    재시도는 하지 않는다(한 번의 사실을 본다).
     """
     decision = Router().route(_routing_request(local=True))
     if str(getattr(decision.cost_tier, "value", decision.cost_tier)) != "local":
         raise RuntimeError(f"라우터가 로컬 진단 요청을 {decision.cost_tier}로 결정했다")
-    if client is None:
-        client = AsyncClient(host=get_settings().ollama_host, timeout=PROBE_WARMUP_TIMEOUT_S)
     info: dict[str, Any] = {"model": model_tag, "think_sent": None, "error": ""}
+    think: bool | None = None
+    if disables_thinking(model_tag) and client_supports_think():
+        think = False
+        info["think_sent"] = False
+    # 공통 규칙 9 — 생성과 같은 골든 Ollama 제공자 경유(원시 응답 경로 `generate_raw`)
+    provider = FixedModelOllamaProvider(
+        model_tag,
+        client=client,
+        timeout=PROBE_WARMUP_TIMEOUT_S,
+        num_predict=LOCAL_NUM_PREDICT,
+        think=think,
+    )
     try:
-        shown = await client.show(model_tag)
+        shown = await provider.show()
         info["capabilities"] = list(getattr(shown, "capabilities", None) or [])
         info["template_has_think"] = "<think>" in str(getattr(shown, "template", "") or "")
     except _CALL_ERRORS as exc:  # 진단이라 멈추지 않고 사유를 남긴다
         info["capabilities"] = None
         info["template_has_think"] = None
         info["error"] = f"show 실패 — {type(exc).__name__}"
-    kwargs: dict[str, Any] = {}
-    if disables_thinking(model_tag) and client_supports_think():
-        kwargs["think"] = False
-        info["think_sent"] = False
     misconceptions = usable_misconceptions(spec)
     prompt = build_prompt(spec, misconceptions, [2], 1)
-    options = {"num_predict": LOCAL_NUM_PREDICT}
     try:
-        # 적재용 한 번(출력 1토큰) — 시간 재기에서 뺀다
+        # 적재용 한 번(출력 1토큰) — 시간 재기에서 뺀다(블록 G의 `ollama run … "hi"`와 같은 몫)
         await asyncio.wait_for(
-            client.generate(
-                model=model_tag, prompt="ok", options={"num_predict": 1}, stream=False, **kwargs
-            ),
+            provider.generate_raw("ok", "", decision, num_predict=1),
             timeout=PROBE_WARMUP_TIMEOUT_S,
         )
         started = time.monotonic()
         resp = await asyncio.wait_for(
-            client.generate(
-                model=model_tag,
-                prompt=prompt.user,
-                system=prompt.system,
-                options=options,
-                stream=False,
-                **kwargs,
-            ),
+            provider.generate_raw(prompt.user, prompt.system, decision),
             timeout=LLM_TIMEOUT_S,
         )
         info["elapsed_s"] = round(time.monotonic() - started, 1)

@@ -565,6 +565,30 @@ def test_probe_reports_working_model_and_sends_think_only_for_qwen3() -> None:
     # 적재 호출은 출력 1토큰 · 본 호출은 실제 프롬프트(예시 문항 검사를 거친 build_prompt 결과)
     assert other.calls[0]["options"] == {"num_predict": 1}
     assert other.calls[1]["options"] == {"num_predict": gen.LOCAL_NUM_PREDICT}
+    spec = _spec()
+    expected = gen.build_prompt(spec, gen.usable_misconceptions(spec), [2], 1)
+    assert other.calls[1]["prompt"] == expected.user  # 예시 문항 검사를 거친 실제 프롬프트
+    assert other.calls[1]["system"] == expected.system
+    assert other.calls[1]["model"] == "qwen2.5:14b"
+
+
+def test_probe_stops_before_calling_when_router_is_not_local(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """진단도 라우터의 local 결정을 확인한다 — 아니면 모델을 부르기 전에 멈춘다(공통 규칙 9)."""
+
+    class _CloudRouter:
+        def route(self, request: Any) -> Any:
+            class _D:
+                cost_tier = "cloud_mid"
+
+            return _D()
+
+    monkeypatch.setattr(gen, "Router", _CloudRouter)
+    client = _ProbeClient(response=_items(1))
+    with pytest.raises(RuntimeError, match="로컬 진단"):
+        _probe(client)
+    assert client.calls == []
 
 
 def test_probe_records_show_failure_and_timeout_without_raising() -> None:
