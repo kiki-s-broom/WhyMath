@@ -66,6 +66,10 @@ class _OllamaClient(Protocol):
         """설치된 모델 목록 조회(ollama list API)."""
         ...
 
+    async def show(self, model: str) -> Any:
+        """모델 정보 조회(ollama show API) — 진단 모드만 쓴다."""
+        ...
+
 
 def _extract_text(generate_response: Any) -> str:
     """generate 응답의 생성 텍스트 — `response`가 비면 `thinking`을 본다(옛 것과 같다)."""
@@ -188,7 +192,7 @@ class FixedModelOllamaProvider:
             self._client_loop = loop
         return self._client
 
-    async def generate(
+    def _call_kwargs(
         self,
         prompt: str,
         system: str,
@@ -197,8 +201,9 @@ class FixedModelOllamaProvider:
         temperature: float | None = None,
         top_p: float | None = None,
         seed: int | None = None,
-    ) -> GenerationResult:
-        """고정 모델 ID로 생성한다. LOCAL 결정이 아니면 호출하지 않고 ValueError."""
+        num_predict: int | None = None,
+    ) -> dict[str, Any]:
+        """ollama generate 호출 인자 — LOCAL 결정이 아니면 ValueError(부르기 전에 멈춘다)."""
         cost = _as_cost_tier(decision.cost_tier)
         if cost is not CostTier.LOCAL:
             raise ValueError(
@@ -216,8 +221,9 @@ class FixedModelOllamaProvider:
         options: dict[str, Any] = {}
         if self._num_ctx is not None:
             options["num_ctx"] = self._num_ctx
-        if self._num_predict is not None:
-            options["num_predict"] = self._num_predict
+        predict = num_predict if num_predict is not None else self._num_predict
+        if predict is not None:
+            options["num_predict"] = predict
         if temperature is not None:
             options["temperature"] = temperature
         if top_p is not None:
@@ -226,6 +232,43 @@ class FixedModelOllamaProvider:
             options["seed"] = seed
         if options:
             call_kwargs["options"] = options
+        return call_kwargs
+
+    async def generate_raw(
+        self,
+        prompt: str,
+        system: str,
+        decision: RoutingDecision,
+        *,
+        num_predict: int | None = None,
+    ) -> Any:
+        """진단용(S37 `--probe`) — 같은 호출 인자로 부르고 ollama 원시 응답을 그대로 돌려준다.
+
+        `generate`는 답 칸이 비면 생각 칸을 돌려주므로(`_extract_text`) 둘을 가를 수 없다.
+        진단은 답 칸·생각 칸·끝난 이유를 따로 봐야 해서 원시 응답이 필요하다.
+        `num_predict`를 주면 이 호출만 출력 상한을 바꾼다(모델 적재용 1토큰 호출).
+        """
+        call_kwargs = self._call_kwargs(prompt, system, decision, num_predict=num_predict)
+        return await self._get_client().generate(**call_kwargs)
+
+    async def show(self) -> Any:
+        """진단용 — 이 모델의 ollama show 응답(기능 목록·템플릿)."""
+        return await self._get_client().show(self._model_id)
+
+    async def generate(
+        self,
+        prompt: str,
+        system: str,
+        decision: RoutingDecision,
+        *,
+        temperature: float | None = None,
+        top_p: float | None = None,
+        seed: int | None = None,
+    ) -> GenerationResult:
+        """고정 모델 ID로 생성한다. LOCAL 결정이 아니면 호출하지 않고 ValueError."""
+        call_kwargs = self._call_kwargs(
+            prompt, system, decision, temperature=temperature, top_p=top_p, seed=seed
+        )
         client = self._get_client()
         start = time.monotonic()
         response = await client.generate(**call_kwargs)

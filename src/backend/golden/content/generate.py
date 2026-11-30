@@ -725,6 +725,81 @@ async def generate(
     return summary
 
 
+# ── 로컬 좌석 진단(--probe) ─────────────────────────────────────────────────────
+# S37 2·3차 실행에서 좌석 B가 `/no_think`·`think=False`에도 17묶음 모두 생각 글로 출력 상한을
+# 다 썼다(응답이 영어 생각 글로 시작 · 여는 `<think>` 태그 없음). 템플릿이 생각을 미리 채우는
+# "생각 전용" 판일 수 있다. 좌석 모델을 고르기 전에 모델마다 한 번만 물어 사실을 본다.
+PROBE_WARMUP_TIMEOUT_S = 180.0  # 모델 적재(17GB급 첫 적재 십수 초)는 60초 제한에서 뺀다
+_PROBE_HEAD_CHARS = 300
+
+
+async def probe_local(spec: Spec, model_tag: str, *, client: Any = None) -> dict[str, Any]:
+    """로컬 모델 한 개 진단 — 후보 1개 요청을 한 번 보내고 사실만 모은다(파일에 쓰지 않는다).
+
+    모으는 것: 기능 목록(`capabilities`) · 템플릿에 `<think>`가 있는가 · 걸린 시간 · 출력 토큰 ·
+    끝난 이유(`done_reason`) · 답 칸·생각 칸 글자 수 · 읽힌 후보 객체 수 · 답 칸 앞 300자.
+    읽힌 후보 수는 답 칸만 본다(생성은 답 칸이 비면 생각 칸을 읽는다 — 그 차이를 보려는 진단이다).
+    재시도는 하지 않는다(한 번의 사실을 본다).
+    """
+    decision = Router().route(_routing_request(local=True))
+    if str(getattr(decision.cost_tier, "value", decision.cost_tier)) != "local":
+        raise RuntimeError(f"라우터가 로컬 진단 요청을 {decision.cost_tier}로 결정했다")
+    info: dict[str, Any] = {"model": model_tag, "think_sent": None, "error": ""}
+    think: bool | None = None
+    if disables_thinking(model_tag) and client_supports_think():
+        think = False
+        info["think_sent"] = False
+    # 공통 규칙 9 — 생성과 같은 골든 Ollama 제공자 경유(원시 응답 경로 `generate_raw`)
+    provider = FixedModelOllamaProvider(
+        model_tag,
+        client=client,
+        timeout=PROBE_WARMUP_TIMEOUT_S,
+        num_predict=LOCAL_NUM_PREDICT,
+        think=think,
+    )
+    try:
+        shown = await provider.show()
+        info["capabilities"] = list(getattr(shown, "capabilities", None) or [])
+        info["template_has_think"] = "<think>" in str(getattr(shown, "template", "") or "")
+    except _CALL_ERRORS as exc:  # 진단이라 멈추지 않고 사유를 남긴다
+        info["capabilities"] = None
+        info["template_has_think"] = None
+        info["error"] = f"show 실패 — {type(exc).__name__}"
+    misconceptions = usable_misconceptions(spec)
+    prompt = build_prompt(spec, misconceptions, [2], 1)
+    try:
+        # 적재용 한 번(출력 1토큰) — 시간 재기에서 뺀다(블록 G의 `ollama run … "hi"`와 같은 몫)
+        await asyncio.wait_for(
+            provider.generate_raw("ok", "", decision, num_predict=1),
+            timeout=PROBE_WARMUP_TIMEOUT_S,
+        )
+        started = time.monotonic()
+        resp = await asyncio.wait_for(
+            provider.generate_raw(prompt.user, prompt.system, decision),
+            timeout=LLM_TIMEOUT_S,
+        )
+        info["elapsed_s"] = round(time.monotonic() - started, 1)
+    except _CALL_ERRORS as exc:
+        info["error"] = f"generate 실패 — {type(exc).__name__}"
+        info["parsed_objects"] = 0
+        return info
+    response = str(getattr(resp, "response", "") or "")
+    thinking = str(getattr(resp, "thinking", "") or "")
+    info["eval_count"] = getattr(resp, "eval_count", None)
+    info["done_reason"] = getattr(resp, "done_reason", None)
+    info["response_chars"] = len(response)
+    info["thinking_chars"] = len(thinking)
+    info["response_starts_like_thinking"] = response.lstrip().startswith(("Okay", "<think>"))
+    try:
+        objects, _bad = parse_response_detail(response)
+        info["parsed_objects"] = len(objects)
+    except ResponseParseError as exc:
+        info["parsed_objects"] = 0
+        info["parse_error"] = str(exc)
+    info["response_head"] = response[:_PROBE_HEAD_CHARS]
+    return info
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """`python -m golden.content.generate --seat A --n 45` — 끝에 GEN_DONE 한 줄. 0개면 exit 1."""
     parser = argparse.ArgumentParser(description="문항 후보 생성기(S37)")
@@ -734,9 +809,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=CANDIDATES_PATH)
     parser.add_argument("--rejects", type=Path, default=REJECTS_PATH)
     parser.add_argument("--summary", type=Path, default=None, help="요약 JSON을 쓸 경로(선택)")
+    parser.add_argument(
+        "--probe",
+        action="store_true",
+        help="로컬 좌석 진단 — 후보 1개 요청 한 번 · PROBE 한 줄 · 파일에 쓰지 않음",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     spec = load_spec(args.spec)
+    if args.probe:
+        seat_value = resolve_seat(args.seat)
+        if seat_value in CLOUD_SEATS:
+            parser.error("--probe는 로컬 좌석만 진단한다(클라우드 좌석 값: " + seat_value + ")")
+        info = asyncio.run(probe_local(spec, seat_value))
+        print("PROBE " + json.dumps(info, ensure_ascii=False))
+        return 0 if info.get("parsed_objects", 0) > 0 else 1
     summary = asyncio.run(
         generate(spec, args.seat, args.n, out_path=args.out, rejects_path=args.rejects)
     )
