@@ -716,6 +716,18 @@ gates:
     corrections:
       - "[2026-11-01] remind_after_days: 95 → 98 · notes +30자 — D13 Kiki 결정"
     no_inputs_reason: "방침 만료 지점(2026-12-31 내부 완성 판정 이후) — 외부 작업 재개는 대장의 단일 태스크가 아니라 Kiki 판정이며 먼저 끝나야 할 태스크가 없다(G-student-work-after-internal-completion과 동형)"
+  - id: G-golden-period-end
+    title: "골든 기간 종료 확인 — CLAUDE.md 맨 위 「골든 패스 규칙」 블록이 해제됐는가(Kiki 판단). 해제되면 이 게이트를 닫아 golden 밖 후속(OPS-165 graphify 점검 스크립트 · OPS-166 graphify 그래프 개선)을 연다"
+    kind: decision
+    assignee: kiki
+    status: pending
+    requested: 2026-11-30
+    remind_after_days: null
+    evidence: null
+    cleared_by: null
+    notes: ""
+    corrections: []
+    no_inputs_reason: "Kiki 결정 사안 — 골든 기간 종료 시점은 Kiki가 정한다(날짜 대신 CLAUDE.md 골든 패스 규칙 블록 해제로 판단) · Kiki 지시 2026-11-30 '골든 기간 끝나고 진행해줘'"
   - id: G-harn121-constitution-token-measure
     title: "헌법 토큰 실측 (HARN-121 ①) — Phaiakes9에서 실 Anthropic 키로 CLAUDE.md·AGENTS.md·SessionStart 브리핑의 count_tokens 측정. 런북 = docs/ops/harn121_constitution_token_measurement_runbook.md. 회신 = 블록 3 출력 전문(표 + 합계 줄, 미측정 사유 포함). 산출물 = metrics/constitution_tokens.json. 이 수치가 3분리(②)의 전후 비교 기준선이며, 목표 \"코어 ≤ 1.5만 토큰\"의 분모다. 문자 수 대체 금지 — 스크립트가 키 없으면 exit 2로 거부한다."
     kind: human

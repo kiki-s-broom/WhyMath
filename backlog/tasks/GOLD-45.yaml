@@ -5,7 +5,7 @@ track: math-completion
 stage: S1
 subject: math
 layer: backend
-status: in_progress
+status: blocked
 priority: 1
 eos_priority: P1
 owner: claude
@@ -23,7 +23,7 @@ paths:
   - "src/backend/golden/**"
   - "tests/golden/**"
   - "src/mobile/lib/golden/**"
-session: claude/dazzling-ramanujan-ypbouv
+session: null
 notes: |-
   S36 등재(2026-11-29) · 반복 회차 판정 go+수정주(GOLD-44) 뒤 2단계 개시
 
@@ -34,4 +34,6 @@ notes: |-
   [정정 2026-11-30] S37 코드 머지(#2024) · 실제 생성은 Kiki 머신 런북 대기(golden/reports_phase2/S37/런북.md 블록 A·G·X) · 2단계 진행 중
 
   [정정 2026-11-30] S37 실제 생성은 Kiki 머신 대기 그대로 · 이 세션이 범위 밖 후속을 별도 태스크로 등재: OPS-165(graphify 그래프 점검 스크립트) · OPS-166(graphify 그래프 개선) — GOLD-45 범위에는 넣지 않음
+
+  [차단 2026-11-30] S37 실제 생성(생성 B 로컬 qwen3:30b-a3b)이 Kiki 머신에서만 돈다 — 런북 golden/reports_phase2/S37/런북.md 블록 A·G·X 결과(클립보드) 대기 · 받으면 이 세션이 다시 start해 candidates.jsonl 커밋·S37 마무리 · 홀드 유지(이 세션 자리)
 updated: 2026-11-30
