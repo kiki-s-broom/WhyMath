@@ -18,6 +18,7 @@ artifacts:
   - "PR #2024 (S37 · 검토 중)"
   - "PR #2024 (S37 머지)"
   - "PR #2026 (OPS-166 등재)"
+  - "#2028"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -36,4 +37,6 @@ notes: |-
   [정정 2026-11-30] S37 실제 생성은 Kiki 머신 대기 그대로 · 이 세션이 범위 밖 후속을 별도 태스크로 등재: OPS-165(graphify 그래프 점검 스크립트) · OPS-166(graphify 그래프 개선) — GOLD-45 범위에는 넣지 않음
 
   [차단 2026-11-30] S37 실제 생성(생성 B 로컬 qwen3:30b-a3b)이 Kiki 머신에서만 돈다 — 런북 golden/reports_phase2/S37/런북.md 블록 A·G·X 결과(클립보드) 대기 · 받으면 이 세션이 다시 start해 candidates.jsonl 커밋·S37 마무리 · 홀드 유지(이 세션 자리)
+
+  [정정 2026-11-30] 진행 메모 2026-11-30 — S37 진행 중(Kiki 머신 대기). 1차 실행: 좌석 A 후보 45개 저장소 반영(#2028 머지) · 좌석 B 13묶음 60초 시간 초과로 0개. 2차 실행: 시간 초과는 사라졌으나 17묶음 모두 생각 글로 출력 상한 2048 소진해 0개. 3차 대응(ollama think=False)은 브랜치 claude/dazzling-ramanujan-ypbouv 커밋 1a0d020c · PR 전 검토 중 · 동결 라벨 release-blocker 필요(Kiki 결정). 다음: 머지 뒤 Kiki 머신 S37 런북 블록 A-G-X 3차 실행 → 좌석 B 후보 반영 → S38.
 updated: 2026-11-30
