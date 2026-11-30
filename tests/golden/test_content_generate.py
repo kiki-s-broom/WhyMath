@@ -290,7 +290,7 @@ def test_seat_defaults_follow_models_md(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.delenv("GOLDEN_GEN_MODEL_A", raising=False)
     monkeypatch.delenv("GOLDEN_GEN_MODEL_B", raising=False)
     assert gen.resolve_seat("A") == "cloud_mid"
-    assert gen.resolve_seat("B") == "qwen3:30b-a3b"
+    assert gen.resolve_seat("B") == "qwen3-coder:30b"
     monkeypatch.setenv("GOLDEN_GEN_MODEL_B", "qwen2.5:7b")
     assert gen.resolve_seat("B") == "qwen2.5:7b"
     with pytest.raises(ValueError):
