@@ -1,0 +1,14 @@
+{"seat": "A", "batch": 5, "prompt_hash": "f5f7f68b3867", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T05:24:14+00:00"}
+{"seat": "B", "batch": 1, "prompt_hash": "eeb9426045c5", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T05:58:34+00:00"}
+{"seat": "B", "batch": 2, "prompt_hash": "7eccc3ffd538", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:00:34+00:00"}
+{"seat": "B", "batch": 3, "prompt_hash": "77c6a00f4154", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:02:34+00:00"}
+{"seat": "B", "batch": 4, "prompt_hash": "ae0677aa775c", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:04:34+00:00"}
+{"seat": "B", "batch": 5, "prompt_hash": "1e2bac86b7dd", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:06:34+00:00"}
+{"seat": "B", "batch": 6, "prompt_hash": "0c5190c99985", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:08:34+00:00"}
+{"seat": "B", "batch": 7, "prompt_hash": "e6f41cd363ca", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:10:34+00:00"}
+{"seat": "B", "batch": 8, "prompt_hash": "fa80dcd51340", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:12:34+00:00"}
+{"seat": "B", "batch": 9, "prompt_hash": "cfaf9e2d5545", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:14:34+00:00"}
+{"seat": "B", "batch": 10, "prompt_hash": "458c3f99c85e", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:16:34+00:00"}
+{"seat": "B", "batch": 11, "prompt_hash": "e5b4ed55defc", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:18:34+00:00"}
+{"seat": "B", "batch": 12, "prompt_hash": "a864efe18e48", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:20:34+00:00"}
+{"seat": "B", "batch": 13, "prompt_hash": "fe49d5ec3583", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-11-30T06:22:34+00:00"}
