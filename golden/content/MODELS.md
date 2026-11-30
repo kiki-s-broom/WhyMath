@@ -5,13 +5,13 @@
 | 역할 | 환경변수 | 제안 좌석 | 실제 모델(2026-11-29 저장소 기준) | 경유 |
 | --- | --- | --- | --- | --- |
 | 생성 A | `GOLDEN_GEN_MODEL_A` | `cloud_mid` | OpenRouter `deepseek/deepseek-v4.1-flash`(공급사 deepinfra 고정 · `config.py` `openrouter_model_mid`) | `build_cloud_provider()` + `Router.route` |
-| 생성 B | `GOLDEN_GEN_MODEL_B` | 로컬 강한 모델 | `qwen3:30b-a3b`(L3 라우터 QUALITY 핀 · `l3/router.py`) — **S37에서 검토 B와 맞바꿈** | `FixedModelOllamaProvider`(로컬 · 골든 복사본) |
+| 생성 B | `GOLDEN_GEN_MODEL_B` | 로컬 강한 모델 | `qwen3-coder:30b`(MoE · 생각 없음) — **S37 진단 뒤 바꿈(2026-11-30)**. 처음 값 `qwen3:30b-a3b`(L3 라우터 QUALITY 핀)는 Kiki 머신 판이 생각 전용이라 `think=False`에도 출력 상한을 생각 글로 다 썼다 | `FixedModelOllamaProvider`(로컬 · 골든 복사본) |
 | 검토 A | `GOLDEN_REVIEW_MODEL_A` | `cloud_high` | OpenRouter `deepseek/deepseek-v4-pro`(`openrouter_model_high` · CLAUDE.md 스택 표가 "미확인 핀 · 단가 미등재"로 적은 좌석) | `build_cloud_provider()` + `Router.route` |
 | 검토 B | `GOLDEN_REVIEW_MODEL_B` | 로컬 다른 모델 | `qwen2.5:7b`(1단계 S18이 확정한 학생 모델 · `golden/sim/student.py` `DEFAULT_STUDENT_MODEL`) — **S37에서 생성 B와 맞바꿈** | `FixedModelOllamaProvider`(로컬) |
 
 ## 최소 조건 확인 (지시문 공통 규칙 9)
 
-- 생성기 둘이 다르다 — `deepseek-v4.1-flash` ≠ `qwen3:30b-a3b` · 예.
+- 생성기 둘이 다르다 — `deepseek-v4.1-flash` ≠ `qwen3-coder:30b` · 예.
 - 검토기 둘이 생성기와 다르다 — `deepseek-v4-pro`·`qwen2.5:7b`는 생성기 두 모델과 다르다 · 예.
 - 네 모델이 모두 다르다(이상적인 조건)는 충족하지만, 생성 A와 검토 A는 같은 회사(DeepSeek) 계열이다. 서로를 덜 의심할 수 있다는 점을 S38 불일치율을 읽을 때 함께 본다.
 
@@ -22,3 +22,4 @@
 - **S37에서 생성 B와 검토 B를 맞바꿨다(2026-11-29 · 세션이 Kiki에게 추천 · 따로 말씀 없으면 적용한다고 알림 · `golden/DECISIONS_AUTO.md` S37 줄).** 이유 둘: ①문항 만들기는 루브릭 0/1 채점보다 어렵다 — F-Q2를 공정하게 재려면 생성기가 강해야 한다(7b로 만들면 수율이 "AI가 못 한다"가 아니라 "작은 모델을 골랐다"를 잰다) ②`qwen2.5:7b`는 1단계 시뮬레이터 학생 모델이다 — 같은 모델이 만든 문항을 같은 모델 학생이 풀면 S40 정답률이 오염된다. 검토 쪽은 S40과 겹치지 않는다.
 - **계열 겹침:** 어떻게 짜도 DeepSeek 둘·Qwen 둘이다(라우터에 등록된 계열이 둘뿐). S38은 검토기마다 자기 계열이 만든 후보의 통과율을 따로 센다.
 - 테스트와 CI는 실제 LLM을 부르지 않는다(`GOLDEN_FAKE_LLM=1`이면 생성기·검토기 모두 고정 대본).
+- **S37 진단으로 생성 B를 바꿨다(2026-11-30 · `golden/reports_phase2/S37/보고.md` 8절 · `golden/DECISIONS_AUTO.md` S37 진단 줄).** Kiki 머신 진단(후보 1개 요청 한 번씩): `qwen3:30b-a3b` 36.2초·출력 2048토큰 상한에서 잘림·읽힌 후보 0(생각 전용 판) · `qwen3:32b` 22.5초·후보 1 · `qwen3:8b` 6.7초·후보 1이나 칸 모양 틀림 · `qwen2.5:14b` 12.8초·후보 1(검토 B·학생 모델과 같은 계열) · `qwen3-coder:30b` 4.2초·후보 1. 60초 제한 안에서 3개 묶음에 여유가 가장 크고, 생각을 하지 않으며, 학생 모델 계열과 다른 `qwen3-coder:30b`를 골랐다. 코드 특화 모델이라 문항 품질은 S38 V1~V4가 잰다. 다른 좌석을 쓰려면 `GOLDEN_GEN_MODEL_B`만 바꾸면 된다(`qwen3:32b`면 3개 묶음이 60초에 닿을 수 있다).

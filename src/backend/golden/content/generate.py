@@ -56,7 +56,9 @@ logger = logging.getLogger(__name__)
 
 # 좌석 이름 → 환경변수 · 기본 좌석(golden/content/MODELS.md · S37에서 생성 B·검토 B를 맞바꿈)
 SEAT_ENV: dict[str, str] = {"A": "GOLDEN_GEN_MODEL_A", "B": "GOLDEN_GEN_MODEL_B"}
-DEFAULT_SEATS: dict[str, str] = {"A": "cloud_mid", "B": "qwen3:30b-a3b"}
+# 좌석 B는 S37 진단(2026-11-30 · 런북 블록 P) 뒤 바꿈 — 처음 값 qwen3:30b-a3b는
+# 생각 전용 판이라 think=False를 무시했다(보고 8절)
+DEFAULT_SEATS: dict[str, str] = {"A": "cloud_mid", "B": "qwen3-coder:30b"}
 # 클라우드 좌석 이름(그 밖의 값은 로컬 Ollama 모델 태그로 읽는다)
 CLOUD_SEATS: frozenset[str] = frozenset({"cloud_mid"})
 
