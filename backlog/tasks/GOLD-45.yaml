@@ -17,6 +17,7 @@ artifacts:
   - "PR #2023 (S36)"
   - "PR #2024 (S37 · 검토 중)"
   - "PR #2024 (S37 머지)"
+  - "PR #2026 (OPS-166 등재)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -31,4 +32,6 @@ notes: |-
   [정정 2026-11-29] S37 생성기 코드·테스트 완료 · 실제 실행은 Kiki 머신 런북 대기(golden/reports_phase2/S37/런북.md)
 
   [정정 2026-11-30] S37 코드 머지(#2024) · 실제 생성은 Kiki 머신 런북 대기(golden/reports_phase2/S37/런북.md 블록 A·G·X) · 2단계 진행 중
+
+  [정정 2026-11-30] S37 실제 생성은 Kiki 머신 대기 그대로 · 이 세션이 범위 밖 후속을 별도 태스크로 등재: OPS-165(graphify 그래프 점검 스크립트) · OPS-166(graphify 그래프 개선) — GOLD-45 범위에는 넣지 않음
 updated: 2026-11-30
