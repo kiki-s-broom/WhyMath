@@ -488,3 +488,109 @@ def test_ollama_provider_passes_think_only_when_set(think: bool | None, expected
     assert ("think" in calls[0]) is expected_key
     if expected_key:
         assert calls[0]["think"] is False
+
+
+# ── 로컬 좌석 진단(--probe) · S37 3차 실행 뒤 ─────────────────────────────────────
+
+
+class _ProbeClient:
+    """진단용 가짜 ollama 클라이언트 — show·generate 호출을 붙잡고 정한 응답을 낸다."""
+
+    def __init__(
+        self,
+        *,
+        response: str = "",
+        thinking: str = "",
+        template: str = "",
+        caps: tuple[str, ...] = ("completion",),
+        show_error: BaseException | None = None,
+        gen_error: BaseException | None = None,
+    ) -> None:
+        self.calls: list[dict[str, Any]] = []
+        self.response, self.thinking = response, thinking
+        self.template, self.caps = template, caps
+        self.show_error, self.gen_error = show_error, gen_error
+
+    async def show(self, model: str) -> Any:
+        if self.show_error is not None:
+            raise self.show_error
+
+        class _S:
+            template = self.template
+            capabilities = list(self.caps)
+
+        return _S()
+
+    async def generate(self, **kwargs: Any) -> Any:
+        self.calls.append(kwargs)
+        if self.gen_error is not None and kwargs.get("prompt") != "ok":
+            raise self.gen_error
+
+        class _R:
+            response = self.response
+            thinking = self.thinking
+            eval_count = 2048
+            done_reason = "length"
+
+        return _R()
+
+
+def _probe(client: _ProbeClient, tag: str = "qwen3:30b-a3b") -> dict[str, Any]:
+    return asyncio.run(gen.probe_local(_spec(), tag, client=client))
+
+
+def test_probe_reports_thinking_only_model() -> None:
+    """생각 전용 판: 답 칸이 영어 생각 글로 시작 · 템플릿에 <think> · 읽힌 후보 0."""
+    client = _ProbeClient(
+        response="Okay, let's tackle this problem. [1, 2, 3] ...",
+        template="{{ .Prompt }}<|im_start|>assistant\n<think>\n",
+        caps=("completion", "thinking"),
+    )
+    info = _probe(client)
+    assert info["template_has_think"] is True and info["capabilities"] == ["completion", "thinking"]
+    assert info["response_starts_like_thinking"] is True and info["parsed_objects"] == 0
+    assert info["done_reason"] == "length" and info["eval_count"] == 2048
+    assert info["response_head"].startswith("Okay")
+
+
+def test_probe_reports_working_model_and_sends_think_only_for_qwen3() -> None:
+    """정상 판: 후보 객체가 읽힌다 · think=False는 Qwen3 태그에만 보낸다(적재 호출 포함)."""
+    client = _ProbeClient(response=_items(1))
+    info = _probe(client, "qwen3-coder:30b")
+    assert info["parsed_objects"] == 1 and info["error"] == "" and info["think_sent"] is False
+    assert all(c.get("think") is False for c in client.calls) and len(client.calls) == 2
+    other = _ProbeClient(response=_items(1))
+    info2 = _probe(other, "qwen2.5:14b")
+    assert info2["think_sent"] is None and all("think" not in c for c in other.calls)
+    # 적재 호출은 출력 1토큰 · 본 호출은 실제 프롬프트(예시 문항 검사를 거친 build_prompt 결과)
+    assert other.calls[0]["options"] == {"num_predict": 1}
+    assert other.calls[1]["options"] == {"num_predict": gen.LOCAL_NUM_PREDICT}
+
+
+def test_probe_records_show_failure_and_timeout_without_raising() -> None:
+    """show 실패·생성 시간 초과는 멈추지 않고 사유를 남긴다(진단이 진단을 막지 않는다)."""
+    info = _probe(_ProbeClient(response=_items(1), show_error=ConnectionError()))
+    assert info["capabilities"] is None and info["error"] == "show 실패 — ConnectionError"
+    assert info["parsed_objects"] == 1
+    info2 = _probe(_ProbeClient(gen_error=TimeoutError()))
+    assert info2["error"] == "generate 실패 — TimeoutError" and info2["parsed_objects"] == 0
+
+
+def test_cli_probe_refuses_cloud_seat_and_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--probe는 로컬 좌석만 · PROBE 한 줄 · 후보·버림 파일을 만들지 않는다."""
+    monkeypatch.delenv("GOLDEN_GEN_MODEL_A", raising=False)
+    with pytest.raises(SystemExit):
+        gen.main(["--seat", "A", "--probe"])  # 기본 좌석 A = cloud_mid
+
+    async def _fake_probe(spec: Any, tag: str, *, client: Any = None) -> dict[str, Any]:
+        return {"model": tag, "parsed_objects": 0}
+
+    monkeypatch.setattr(gen, "probe_local", _fake_probe)
+    monkeypatch.setenv("GOLDEN_GEN_MODEL_B", "qwen3:30b-a3b")
+    out, rej = tmp_path / "c.jsonl", tmp_path / "r.jsonl"
+    code = gen.main(["--seat", "B", "--probe", "--out", str(out), "--rejects", str(rej)])
+    assert code == 1 and not out.exists() and not rej.exists()
+    line = [x for x in capsys.readouterr().out.splitlines() if x.startswith("PROBE ")]
+    assert len(line) == 1 and json.loads(line[0][6:])["model"] == "qwen3:30b-a3b"
