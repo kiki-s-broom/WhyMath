@@ -289,7 +289,10 @@ def v2_reasons(cand: dict[str, Any], spec: Spec) -> list[str]:
         extra = sorted(str(s) for s in expr.free_symbols - {_X, _Y})
         if extra:
             return [f"식 {i}에 x·y 밖의 미지수 {extra}"]
-        poly = sympy.Poly(expr, _X, _Y)
+        try:
+            poly = sympy.Poly(expr, _X, _Y)
+        except sympy.PolynomialError:
+            return [f"식 {i}이 일차가 아님(분모·지수에 미지수)"]
         if poly.total_degree() > 1:
             return [f"식 {i}이 일차가 아님(차수 {poly.total_degree()})"]
         exprs.append(expr)

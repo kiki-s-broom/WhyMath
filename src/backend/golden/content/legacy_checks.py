@@ -7,8 +7,9 @@
 - 원본 모듈은 `golden/LEGACY_MANIFEST.txt`에 있어 골든이 새로 import하지 않는다(GOLD-17).
 - `_evaluate_latex(candidate)`는 옛 `schema.Problem` 객체를 받는다. 우리 후보는 dict라
   입력 타입이 맞지 않는다 — 그 안의 문자열 검사 `scan_latex_issue`만 쓴다.
-- 원본은 표준 라이브러리만 쓴다(의존 0) — 바이트 그대로 옮겼고 동작은 특성화 테스트
-  `tests/golden/characterization/test_v1_legacy.py`가 입력 10 → 출력 10으로 고정한다.
+- 원본은 표준 라이브러리만 쓴다(의존 0) — 실행 코드를 그대로 옮겼고(설명문은 다시 씀)
+  동작은 특성화 테스트 `tests/golden/characterization/test_v1_legacy.py`가
+  입력 10 → 출력 10으로 고정한다.
 
 수식의 뜻은 보지 않고 구조(짝)만 본다: `$` 짝 · 중괄호 짝 · `\\left`/`\\right` 짝 ·
 역슬래시로 끝나는 미완성 이스케이프.

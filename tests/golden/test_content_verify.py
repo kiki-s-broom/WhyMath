@@ -108,6 +108,7 @@ def test_v1_rejects_with_reason(over: dict[str, Any], needle: str) -> None:
         ({"equations": ["6*x - 1", "y - 1"], "answer": ["1/6", "1"]}, "분모 6 > 5"),
         ({"answer": ["1", "3"]}, "answer가 해와 다름"),
         ({"equations": ["x*y - 3", "x - y - 2"]}, "일차가 아님"),
+        ({"equations": ["1/x - 2", "x - y - 2"]}, "일차가 아님(분모·지수에 미지수)"),
         ({"equations": ["a + y - 7", "x - y - 2"]}, "x·y 밖의 미지수"),
         ({"answer": ["\\frac{6}{5}", "1"]}, "answer 형식"),
     ],
@@ -232,12 +233,13 @@ def test_v4_is_not_called_for_candidates_rejected_earlier() -> None:
     good = _cand("A-001")
     bad_v1 = _cand("A-002", answer=["3"])
     bad_v2 = _cand("A-003", equations=["x + y - 5", "x - y - 2"])  # 해 (7/2, 3/2)라 answer와 다름
-    res = asyncio.run(ver.run_verify([good, bad_v1, bad_v2], _spec(), reviewers=reviewers))
+    bad_v3 = _cand("A-004", stem="교과서 예제처럼 다음을 푸시오. $2x+y=7$, $x-y=2$")  # forbidden
+    res = asyncio.run(ver.run_verify([good, bad_v1, bad_v2, bad_v3], _spec(), reviewers=reviewers))
     assert calls.count("A") == 1 and calls.count("B") == 1  # 통과한 후보 하나만 검토
     assert set(res.reviewed) == {"A-001"} and res.reviewed["A-001"]["bucket"] == "consensus"
     report = ver.build_report(res, _spec())
     assert REPORT_KEYS <= set(report)
-    assert (report["v1_fail"], report["v2_fail"], report["v3_fail"]) == (1, 1, 0)
+    assert (report["v1_fail"], report["v2_fail"], report["v3_fail"]) == (1, 1, 1)
     assert report["tokens"]["A"]["input_tokens"] == 10
 
 
