@@ -1,1 +1,1 @@
-{"branch": "claude/dazzling-ramanujan-ypbouv", "harness": "2.0", "task": "GOLD-45", "ts": "2026-11-29T15:28:45Z"}
+{"branch": "claude/dazzling-ramanujan-ypbouv", "harness": "2.0", "kind": "block", "reason": "S37 실제 생성(생성 B 로컬 qwen3:30b-a3b)이 Kiki 머신에서만 돈다 — 런북 golden/reports_phase2/S37/런북.md 블록 A·G·X 결과(클립보드) 대기 · 받으면 이 세션이 다시 start해 candidates.jsonl 커밋·S37 마무리 · 홀드 유지(이 세션 자리)", "task": "GOLD-45", "ts": "2026-11-30T05:17:19Z"}
