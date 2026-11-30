@@ -10,13 +10,18 @@ priority: 3
 eos_priority: P2
 owner: claude
 depends_on: []
-requires_gates: []
+requires_gates:
+  - G-golden-period-end
 acceptance:
   - "① graphify graph.json 구조 점검 스크립트(graph_health.py · 2026-11-29 세션 임시 폴더에서 작성·실행 검증)를 저장소에 넣는다 — 위치 제안 scripts/analysis/graph_health.py(골든 3주 기간 중이면 golden 범위 밖이라 기간 뒤 또는 Kiki가 위치 지정) ② 점검 5종: 자기연결 · 파일 단위 import 순환(EXTRACTED import만) · 연결 방향 무시 덩어리 · 고립 노드(확장자별) · 언어별 파일 간 호출 수 — 출력은 '의심 목록'이며 판정이 아님을 머리말에 적는다 ③ 문서 유래 연결을 코드 연결과 구분한다 — _origin=semantic인 calls 연결(예: Dart→Python 가짜 호출)은 별도로 센다 ④ 테스트: 작은 가짜 graph.json으로 5종 각각 양성·음성 대조군 · import 순환은 AST 독립 검증과 같은 답 · networkx 미설치 시 사유와 함께 exit 2 ⑤ 한국어 주석 · ruff·black·mypy 통과"
+  - "⓪ 착수 조건(Kiki 지시 2026-11-30 '골든 기간 끝나고 진행해줘'): 골든 기간이 끝난 뒤에만 착수한다 — 판단은 게이트 G-golden-period-end(CLAUDE.md 맨 위 「골든 패스 규칙」 블록 해제 · Kiki 판단)가 닫혔는가로 한다"
 artifacts: []
 paths:
   - scripts/analysis/graph_health.py
   - tests/infra/test_graph_health.py
 session: null
-notes: "Kiki 요청 2026-11-29 '저장소에 넣는 태스크 등록' · 원본 스크립트는 세션 임시 폴더에만 있어 세션 종료 시 사라진다 — 착수 세션은 아래 측정 결과로 재작성해 검증한다 · 골든 경로 그래프 실측(2026-11-29): 노드 3,812 · 연결 7,495 · 자기연결 1(정상 재귀 _defs) · import 순환 0(AST 독립 검증 47모듈·57 import 순환 0과 일치) · 덩어리 16(문서 묶음 2·7·4번이 ID 불일치로 통째 분리) · 고립 5(오탐 쪽) · Dart 파일 간 호출 5(메서드 호출 _api.answer 등 누락) · Dart→Python 가짜 calls 1(문서 유래) · graphify 이슈 #2489(연결성 분석 부재)·#348(비-Python 파일 간 호출 누락) 참고"
+notes: |-
+  Kiki 요청 2026-11-29 '저장소에 넣는 태스크 등록' · 원본 스크립트는 세션 임시 폴더에만 있어 세션 종료 시 사라진다 — 착수 세션은 아래 측정 결과로 재작성해 검증한다 · 골든 경로 그래프 실측(2026-11-29): 노드 3,812 · 연결 7,495 · 자기연결 1(정상 재귀 _defs) · import 순환 0(AST 독립 검증 47모듈·57 import 순환 0과 일치) · 덩어리 16(문서 묶음 2·7·4번이 ID 불일치로 통째 분리) · 고립 5(오탐 쪽) · Dart 파일 간 호출 5(메서드 호출 _api.answer 등 누락) · Dart→Python 가짜 calls 1(문서 유래) · graphify 이슈 #2489(연결성 분석 부재)·#348(비-Python 파일 간 호출 누락) 참고
+
+  [정정 2026-11-30] Kiki 지시 2026-11-30 — 골든 기간 종료 뒤 진행 · 게이트 부착으로 그 전에는 착수 후보에서 빠진다
 updated: 2026-11-30
