@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hashlib
+import inspect
 import json
 import logging
 import os
@@ -39,6 +40,7 @@ from typing import Any
 
 import httpx
 import yaml
+from ollama import AsyncClient
 from ollama import ResponseError as OllamaResponseError
 
 from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
@@ -69,10 +71,11 @@ MAX_EXTRA_CALLS = 2  # 버린 묶음이 있으면 더 부르는 상한(낸 만�
 # 4096토큰은 58~70초다. 2048이면 29~35초에 끝나므로, 출력이 길어져도 시간 초과 대신 잘린 응답이
 # 남아 버림 기록(raw_head)에서 원인을 볼 수 있다. 후보 3개 JSON은 약 1,000토큰이다.
 LOCAL_NUM_PREDICT = 2048
-# Qwen3 계열은 기본으로 답하기 전에 생각 글(<think>…</think>)을 길게 쓴다. S37 1차 실행에서
-# 좌석 B의 13묶음이 모두 60초 시간 초과였던 유력한 원인이다. 사용자 프롬프트 맨 앞의 `/no_think`는
-# Qwen3 모델 자체가 학습한 끄기 신호라 ollama 클라이언트 버전(저장소 허용 0.4~)과 무관하게 듣는다.
-NO_THINK_PREFIX = "/no_think\n"
+# Qwen3 계열은 기본으로 답하기 전에 생각 글을 길게 쓴다. S37 2차 실행(2026-11-30)에서 확인했다 —
+# 프롬프트 앞의 `/no_think`를 붙였는데도 17묶음 모두 출력 2048토큰을 생각 글로 다 쓰고 답 칸
+# (`response`)이 비었다(Ollama가 생각 글을 `thinking` 칸으로 따로 나눈다). 그래서 프롬프트 신호가
+# 아니라 ollama API의 `think=False`로 끈다. 이 인자는 ollama 파이썬 클라이언트 0.5부터 있다 —
+# 저장소 고정판은 0.6.3(`infra/ci/constraints-py312.txt`)이고, 모르는 판이면 부르기 전에 멈춘다.
 # 호출 실패(시간 초과·연결 오류)가 연달아 이만큼 나면 멈춘다 — S37 1차 실행은 13묶음 26분을
 # 아무것도 못 쓰고 태웠다. 멈춘 사실은 요약 줄과 버림 기록에 남는다(조용히 끝내지 않는다).
 CONSECUTIVE_CALL_FAIL_LIMIT = 3
@@ -459,9 +462,14 @@ def cloud_call() -> tuple[CallFn, str]:
     return _call, model_id
 
 
-def uses_no_think(model_tag: str) -> bool:
-    """이 로컬 모델 태그에 `/no_think`를 붙이는가 — Qwen3 계열(`qwen3:`·`qwen3.5:` 등)만."""
+def disables_thinking(model_tag: str) -> bool:
+    """이 로컬 모델 태그에 생각 글 끄기(`think=False`)를 거는가 — Qwen3 계열만."""
     return model_tag.strip().lower().startswith("qwen3")
+
+
+def client_supports_think() -> bool:
+    """설치된 ollama 파이썬 클라이언트의 `AsyncClient.generate`가 `think` 인자를 받는가."""
+    return "think" in inspect.signature(AsyncClient.generate).parameters
 
 
 def local_call(model_tag: str) -> tuple[CallFn, str]:
@@ -469,16 +477,23 @@ def local_call(model_tag: str) -> tuple[CallFn, str]:
     decision = Router().route(_routing_request(local=True))
     if str(getattr(decision.cost_tier, "value", decision.cost_tier)) != "local":
         raise RuntimeError(f"라우터가 로컬 생성 요청을 {decision.cost_tier}로 결정했다")
+    think: bool | None = None
+    if disables_thinking(model_tag):
+        if not client_supports_think():
+            # 끄지 못한 채 부르면 묶음마다 출력 상한을 생각 글로 다 쓴다(S37 2차 · 17묶음)
+            # — 부르기 전에 멈춘다
+            raise RuntimeError(
+                "ollama 파이썬 클라이언트가 think 인자를 모른다 — "
+                "python -m pip install -c infra/ci/constraints-py312.txt ollama "
+                "로 0.6.3에 맞춘 뒤 다시"
+            )
+        think = False
     provider = FixedModelOllamaProvider(
-        model_tag, timeout=LLM_TIMEOUT_S, num_predict=LOCAL_NUM_PREDICT
+        model_tag, timeout=LLM_TIMEOUT_S, num_predict=LOCAL_NUM_PREDICT, think=think
     )
 
-    # 프롬프트 해시(prompt.hash)는 붙이기 전 본문 기준이다 — 끄기 신호는 모델 쪽 실행 조건이라
-    # 문항 지시 내용이 아니다. 붙였는지는 이 함수가 태그로만 정하므로 태그에서 되짚을 수 있다.
-    prefix = NO_THINK_PREFIX if uses_no_think(model_tag) else ""
-
     async def _call(prompt: Prompt) -> CallResult:
-        result = await provider.generate(prefix + prompt.user, prompt.system, decision)
+        result = await provider.generate(prompt.user, prompt.system, decision)
         usage = result.usage
         return CallResult(
             text=result.text,

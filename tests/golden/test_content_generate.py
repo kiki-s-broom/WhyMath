@@ -393,38 +393,66 @@ def test_think_block_is_stripped_before_reading_the_array() -> None:
         ("deepseek-r1:32b", False),
     ],
 )
-def test_no_think_applies_only_to_qwen3_tags(tag: str, expected: bool) -> None:
-    assert gen.uses_no_think(tag) is expected
+def test_thinking_is_disabled_only_for_qwen3_tags(tag: str, expected: bool) -> None:
+    assert gen.disables_thinking(tag) is expected
 
 
-@pytest.mark.parametrize(("tag", "prefixed"), [("qwen3:30b-a3b", True), ("qwen2.5:7b", False)])
-def test_local_call_sends_no_think_prefix_for_qwen3(
-    tag: str, prefixed: bool, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """로컬 좌석은 Qwen3 태그일 때만 사용자 프롬프트 맨 앞에 `/no_think`를 붙여 보낸다."""
+class _CapturingProvider:
+    """local_call이 만드는 제공자 대역 — 생성자 인자와 보낸 프롬프트를 붙잡는다."""
+
+    made: list[dict[str, Any]] = []
     sent: list[str] = []
 
-    class _FakeProvider:
-        def __init__(self, model_id: str, **_: Any) -> None:
-            self.model_id = model_id
+    def __init__(self, model_id: str, **kwargs: Any) -> None:
+        self.model_id = model_id
+        _CapturingProvider.made.append(kwargs)
 
-        async def generate(self, prompt: str, system: str, decision: Any) -> Any:
-            sent.append(prompt)
+    async def generate(self, prompt: str, system: str, decision: Any) -> Any:
+        _CapturingProvider.sent.append(prompt)
 
-            class _R:
-                text = _items(1)
-                usage = None
+        class _R:
+            text = _items(1)
+            usage = None
 
-            return _R()
+        return _R()
 
-    monkeypatch.setattr(gen, "FixedModelOllamaProvider", _FakeProvider)
+
+@pytest.mark.parametrize(("tag", "think"), [("qwen3:30b-a3b", False), ("qwen2.5:7b", None)])
+def test_local_call_turns_thinking_off_for_qwen3_and_sends_prompt_as_is(
+    tag: str, think: bool | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Qwen3 태그면 제공자에 think=False를 준다 · 프롬프트는 본문 그대로 보낸다(해시와 같다).
+
+    S37 2차 실행: 프롬프트 앞 `/no_think`로는 꺼지지 않아 17묶음 모두 출력 상한을 생각 글로 썼다.
+    """
+    _CapturingProvider.made.clear()
+    _CapturingProvider.sent.clear()
+    monkeypatch.setattr(gen, "FixedModelOllamaProvider", _CapturingProvider)
     call, model = gen.local_call(tag)
     spec = _spec()
     prompt = gen.build_prompt(spec, gen.usable_misconceptions(spec), [1], 1)
     result = asyncio.run(call(prompt))
     assert model == tag and result.model_id == tag
-    assert sent[0].startswith(gen.NO_THINK_PREFIX) is prefixed
-    assert sent[0].endswith(prompt.user)  # 본문은 그대로(해시는 본문 기준)
+    assert _CapturingProvider.made[0]["think"] is think
+    assert _CapturingProvider.sent == [prompt.user]  # 접두 없음 — 보낸 본문 = 해시 대상
+
+
+def test_local_call_stops_before_calling_when_client_cannot_turn_thinking_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """클라이언트가 think 인자를 모르면 부르기 전에 멈춘다(끄지 못한 채 17번 부르지 않는다)."""
+    _CapturingProvider.made.clear()
+    monkeypatch.setattr(gen, "FixedModelOllamaProvider", _CapturingProvider)
+    monkeypatch.setattr(gen, "client_supports_think", lambda: False)
+    with pytest.raises(RuntimeError, match="think"):
+        gen.local_call("qwen3:30b-a3b")
+    assert _CapturingProvider.made == []
+    gen.local_call("qwen2.5:7b")  # Qwen3가 아니면 인자가 필요 없어 그대로 만든다
+
+
+def test_installed_client_supports_think() -> None:
+    """저장소 고정판(ollama 0.6.3)의 AsyncClient.generate는 think 인자를 받는다."""
+    assert gen.client_supports_think() is True
 
 
 def test_local_output_cap_finishes_inside_the_time_limit() -> None:
@@ -434,3 +462,29 @@ def test_local_output_cap_finishes_inside_the_time_limit() -> None:
     """
     measured_min_tokens_per_s = 58.0  # docs/ops/amd395_local_llm_performance.md baseline 30b-a3b
     assert gen.LOCAL_NUM_PREDICT / measured_min_tokens_per_s < gen.LLM_TIMEOUT_S
+
+
+@pytest.mark.parametrize(("think", "expected_key"), [(None, False), (False, True)])
+def test_ollama_provider_passes_think_only_when_set(think: bool | None, expected_key: bool) -> None:
+    """골든 Ollama 제공자는 think를 줬을 때만 호출 인자에 싣는다(기본은 옛 호출 그대로)."""
+    from golden.sim.ollama_client import FixedModelOllamaProvider
+
+    from whymath_backend.l3.models import CostTier
+
+    calls: list[dict[str, Any]] = []
+
+    class _Client:
+        async def generate(self, **kwargs: Any) -> Any:
+            calls.append(kwargs)
+            return {"response": "[]", "prompt_eval_count": 1, "eval_count": 1}
+
+        async def list(self) -> Any:
+            return {"models": []}
+
+    decision = gen.Router().route(gen._routing_request(local=True))
+    assert str(getattr(decision.cost_tier, "value", decision.cost_tier)) == CostTier.LOCAL.value
+    provider = FixedModelOllamaProvider("qwen3:30b-a3b", client=_Client(), think=think)
+    asyncio.run(provider.generate("u", "s", decision))
+    assert ("think" in calls[0]) is expected_key
+    if expected_key:
+        assert calls[0]["think"] is False

@@ -1,0 +1,22 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: GOLD-47
+title: "골든 보고 검사 기록 신선도 — 코드를 고친 뒤 완료 보고 ③ 숫자가 옛 판으로 남는 반복 실수 차단"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: todo
+priority: 2
+eos_priority: P2
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① check.py가 PASS일 때 커밋 해시와 tests/golden 통과 수를 한 줄로 낸다(GOLDEN_CHECK_STAMP head=<12자> passed=<N>) ② 골든 보고(golden/reports_phase*/*/보고.md)의 완료 보고 ③ 줄이 커밋 해시를 적고, 그 커밋 이후 src/backend/golden·tests/golden에 변경이 있으면 잡는 검사(check.py 범위 검사 또는 tests/golden 테스트) — 코드를 고치고 보고 숫자를 그대로 둔 상태를 RED로 만든다 ③ 정상 보고·낡은 보고 두 픽스처로 뮤테이션 RED 확인 ④ tests/golden 초록"
+artifacts: []
+paths:
+  - src/backend/golden/check.py
+  - "tests/golden/**"
+session: null
+notes: "반복 사고 대책(2026-11-30 · S37 PR 전 검토 반려 2회 연속 같은 사유 — 1회 PR 2028 · 2회 브랜치 커밋 1a0d020c) · 사고 대장 계열 report-check-record-stale-after-fix"
+updated: 2026-11-30

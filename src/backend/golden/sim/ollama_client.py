@@ -18,7 +18,13 @@ Composite)을 함께 부른다. S20A가 끊은 패키지라 다시 붙으면 `te
 (/status 엔드포인트용) · 이미지 입력·JSON 스키마 제약(학생 발화에 쓰지 않는다) ·
 `_running_loop_or_none`(루프 밖 호출 분기 — 여기서는 비동기 generate 안에서만 클라이언트를 만든다).
 
-바꾼 것: import 출처 하나(`_response_fields`는 S20A가 이미 복사한 `golden.llm._response_fields`).
+바꾼 것: import 출처 하나(`_response_fields`는 S20A가 이미 복사한
+`golden.llm._response_fields`).
+더한 것(S37 2차 실행 뒤 · 2026-11-30): 생성자 인자 `think`(기본 None).
+- None이면 호출 인자에 넣지 않아 옛 클래스와 호출이 같다(특성화 테스트 그대로).
+- 값을 주면 ollama `generate(think=…)`로 넘긴다.
+- 왜: Qwen3 계열은 기본으로 생각 글을 먼저 쓰고, 출력 상한을 생각 글이 다 쓰면
+  `response`가 빈다(S37 좌석 B 17묶음 · `golden/reports_phase2/S37/보고.md` 6절).
 `golden/llm/sync.py`의 자동 동기화 검사 대상은 아니다(파일 일부만 옮겼기 때문 —
 특성화 테스트가 대신한다).
 """
@@ -51,6 +57,7 @@ class _OllamaClient(Protocol):
         options: dict[str, Any] | None = None,
         format: Any = None,  # noqa: A002 — ollama API 인자명 그대로
         stream: bool = False,
+        think: bool | None = None,
     ) -> Any:
         """단일 프롬프트 생성(ollama generate API)."""
         ...
@@ -136,6 +143,7 @@ class FixedModelOllamaProvider:
         timeout: float | None = None,
         num_ctx: int | None = None,
         num_predict: int | None = None,
+        think: bool | None = None,
     ) -> None:
         if settings is not None and timeout is not None:
             settings = settings.model_copy(update={"ollama_request_timeout_s": timeout})
@@ -149,6 +157,7 @@ class FixedModelOllamaProvider:
         self._model_id = model_id
         self._num_ctx = num_ctx
         self._num_predict = num_predict
+        self._think = think  # None이면 호출에 넣지 않는다(옛 동작) · False면 생각 글 끄기
 
     @property
     def model_id(self) -> str:
@@ -202,6 +211,8 @@ class FixedModelOllamaProvider:
             "system": system,
             "stream": False,
         }
+        if self._think is not None:
+            call_kwargs["think"] = self._think
         options: dict[str, Any] = {}
         if self._num_ctx is not None:
             options["num_ctx"] = self._num_ctx
