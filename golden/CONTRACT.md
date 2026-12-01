@@ -22,7 +22,7 @@
 | ID | 위치 | 무엇이 갈라지나 | 종류 | Subject Contract 후보 줄 |
 | --- | --- | --- | --- | --- |
 | B1 | GP-2 문항 로더 | `problems_linear_fn.json` vs `problems_sys_eq.json` | 예상 · 데이터 | `problems_path(unit)` |
-| B2 | GP-5 `grade.py` | 답 비교: 수 하나 vs 순서쌍 — `is_correct`가 `answer_kind == "pair"`면 `_parse_pair`(괄호·쉼표·`x=…, y=…`·`x=… y=…`·전각 쉼표·`−` · 접두·꼬리는 일차함수와 같은 규칙)와 `_same_pair`(성분마다 `_same_number` · 순서 고정)로 판정한다. 일차함수 경로는 그대로(특성화 32개 + 꼬리 보조 불변) | 코드 | `answer_type ∈ {number, expression, pair}`와 각 비교기 | S42 | (이 줄과 같은 커밋 — `S42: 판정 pair B2`) |
+| B2 | GP-5 `grade.py` | 답 비교: 수 하나 vs 순서쌍 — `is_correct`가 `answer_kind == "pair"`면 `_parse_pair`(괄호·쉼표·`x=…, y=…`·`x=… y=…`·전각 쉼표·`−` · 접두·꼬리는 일차함수와 같은 규칙)와 `_same_pair`(성분마다 `_same_number` · 순서 고정)로 판정한다. 일차함수 경로는 그대로(특성화 32개 + 꼬리 보조 불변) | 코드 | `answer_type ∈ {number, expression, pair}`와 각 비교기 | S42 | 커밋 68b0852f |
 | B2 | GP-5 `grade.py` | 답 비교: 수 하나 vs 순서쌍 | 예상 · **코드** | `answer_type ∈ {number, expression, pair}`와 각 비교기 |
 | B3 | GP-4 튜터 프롬프트 | 단원 용어 블록(기울기·절편 vs 가감법·대입법) | 예상 · 설정 | `unit_glossary` 문자열 |
 | B4 | GP-5 오개념 매칭 | `misconceptions_lf.json` vs `misconceptions_sys_eq.json` | 예상 · 데이터 | `misconceptions_path(unit)` |
