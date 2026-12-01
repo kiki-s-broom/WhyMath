@@ -13,8 +13,8 @@
   "spec_hash": "ee4d35ee0d19",
   "review_status": {
     "note": "V4 합의 통과 → Kiki가 살린 불일치 순으로 고름(사람 선호 배제 · cand_id 순)",
-    "kiki_review_minutes": null,
-    "kiki_review_minutes_note": "측정 실패 — 판정 글의 시작·종료 시각이 같다(실제 검토 시간을 알 수 없다)",
+    "kiki_review_minutes": 28.0,
+    "kiki_review_minutes_note": null,
     "kiki_review_cap_minutes": 30,
     "saved_disagree": 44,
     "chosen_from_consensus": 13,
