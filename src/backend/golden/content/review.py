@@ -60,8 +60,10 @@ class Decisions:
     rejected: frozenset[str]
 
     @property
-    def minutes(self) -> float:
-        """검토 시간(분)."""
+    def minutes(self) -> float | None:
+        """검토 시간(분). 시작과 종료가 같으면 None — 측정 실패(0분 통과로 위장하지 않는다)."""
+        if self.ended == self.started:
+            return None
         return round((self.ended - self.started).total_seconds() / 60, 1)
 
 
@@ -281,6 +283,11 @@ def build_provenance(
         "review_status": {
             "note": "V4 합의 통과 → Kiki가 살린 불일치 순으로 고름(사람 선호 배제 · cand_id 순)",
             "kiki_review_minutes": decisions.minutes,
+            "kiki_review_minutes_note": (
+                None
+                if decisions.minutes is not None
+                else "측정 실패 — 판정 글의 시작·종료 시각이 같다(실제 검토 시간을 알 수 없다)"
+            ),
             "kiki_review_cap_minutes": REVIEW_CAP_MINUTES,
             "saved_disagree": len(decisions.saved),
             "chosen_from_consensus": selection.by_source.get("consensus", 0),
@@ -323,10 +330,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     short = sum(selection.shortfall.values())
+    minutes = "측정실패" if decisions.minutes is None else decisions.minutes
     print(
         f"REVIEW_DONE chosen={len(problems)} consensus_used={selection.by_source['consensus']} "
         f"saved_used={selection.by_source['saved']} saved_total={len(decisions.saved)} "
-        f"minutes={decisions.minutes} shortfall={short} "
+        f"minutes={minutes} shortfall={short} "
         f"shortfall_by_level={selection.shortfall} skipped={len(selection.skipped)}"
     )
     return 0
