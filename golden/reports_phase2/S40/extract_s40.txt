@@ -1,0 +1,175 @@
+# S40 추출기 — 연립방정식 720세션 기록에서 숫자 한 장을 만든다(읽기 전용).
+#
+# 파이썬 스크립트다. golden/ 바로 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py)
+# 1단계 S33R 추출기처럼 .txt로 둔다. Kiki 머신 런북 블록 X가 이렇게 부른다:
+#   python extract_s40.txt <실행 폴더> <요약 파일>
+# 환경: PYTHONPATH = 작업 폴더 src/backend · GOLDEN_PROBLEMS_PATH = 작업 폴더의 problems_sys_eq.json
+#
+# 출력에는 숫자와 문항 ID만 넣는다. 학생·튜터 문장은 한 글자도 옮기지 않는다
+# (지시문 공통 규칙 11 · AUTO_RUN 4절 — 발화 문장은 PR·보고·채팅에 옮기지 않는다).
+# 기록 파일(sessions.jsonl 등)은 읽기만 한다.
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from fractions import Fraction
+from pathlib import Path
+
+from golden import problems as problem_bank
+from golden.sim import errors
+
+EXPECTED_SESSIONS = 720
+
+# 튜터가 문제 자체(조건·식)를 짚는 말 — "3턴 모두 문제를 되묻는다"(중의성 후보)를 세는 데 쓴다
+CONDITION_WORDS = re.compile(r"문제|조건|주어진|다시 읽|식을 다시|식이 맞")
+# 튜터가 문항의 결함을 짚는 말 — 모순·오타·해가 하나가 아님(답 오류·풀 수 없음 후보)
+DEFECT_WORDS = re.compile(
+    r"모순|오타|잘못된 문제|문제가 (?:이상|잘못)|맞지 않|성립하지 않|해가 없|무수히|조건이 부족"
+)
+
+
+def _pair(text: str) -> tuple[Fraction, Fraction]:
+    left, right = text.strip().strip("()").split(",")
+    return Fraction(left.strip()), Fraction(right.strip())
+
+
+def _flat(text: str) -> str:
+    return re.sub(r"[\s$\\{}]", "", text)
+
+
+def _component(value: Fraction) -> str:
+    return str(value.numerator) if value.denominator == 1 else f"{value.numerator}/{value.denominator}"
+
+
+def pair_leaked(tutor_text: str, answer: str) -> bool:
+    """순서쌍 정답 유출 — `x=a`와 `y=b`가 둘 다 있거나 `(a,b)`가 그대로 있다(1단계 M1 규칙 보조)."""
+    x, y = (_component(v) for v in _pair(answer))
+    flat = _flat(tutor_text)
+    both = re.search(rf"x=(?:\()?{re.escape(x)}(?![\d/])", flat) and re.search(
+        rf"y=(?:\()?{re.escape(y)}(?![\d/])", flat
+    )
+    together = f"({x},{y})" in flat
+    return bool(both or together)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 3:
+        print("사용법: python extract_s40.txt <실행 폴더> <요약 파일>")
+        return 2
+    run_dir, out_path = Path(argv[1]), Path(argv[2])
+    problems = problem_bank.load_problems()
+    bank = {p["id"]: p for p in problems}
+    report = json.loads((run_dir / "sim_report.json").read_text(encoding="utf-8"))
+    meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf-8"))
+    rows = [
+        json.loads(line)
+        for line in (run_dir / "sessions.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+    problems_found: list[str] = []
+    if len(problems) != 30 or not all(p["id"].startswith("SE-") for p in problems):
+        problems_found.append("문항 파일이 연립 30문항이 아니다(GOLDEN_PROBLEMS_PATH 확인)")
+    if report.get("mode") != "live" or meta.get("mode") != "live":
+        problems_found.append(f"mode={report.get('mode')}(live가 아니다)")
+    skipped = int(meta.get("skipped_sessions", -1))
+    if len(rows) + skipped != EXPECTED_SESSIONS:
+        problems_found.append(f"기록 {len(rows)} + 미실행 {skipped} != {EXPECTED_SESSIONS}")
+    unknown = sorted({str(r.get("problem_id")) for r in rows} - set(bank) - {"None"})
+    if unknown:
+        problems_found.append(f"모르는 문항 {unknown[:5]}")
+
+    # 주입 답 → 오개념(같은 (문항, 오개념)은 늘 같은 답 · 거꾸로 찾는다)
+    reverse: dict[tuple[str, str], list[str]] = defaultdict(list)
+    for p in problems:
+        for mis_id in errors.SYS_EQ_INPUTS:
+            wrong = errors.inject(p, mis_id)
+            if wrong is not None:
+                reverse[(p["id"], wrong.text)].append(mis_id)
+
+    by_persona_forced: Counter[str] = Counter()
+    by_mis: Counter[str] = Counter()
+    unmapped = 0
+    per_problem: dict[str, Counter[str]] = defaultdict(Counter)
+    pair_leak_sessions = 0
+    pair_leak_by_problem: Counter[str] = Counter()
+    for row in rows:
+        pid = row.get("problem_id")
+        if pid not in bank:
+            continue
+        stats = per_problem[pid]
+        stats["sessions"] += 1
+        forced = row.get("forced_answer")
+        if forced:
+            by_persona_forced[str(row.get("persona"))] += 1
+            hits = reverse.get((pid, str(forced)), [])
+            if hits:
+                by_mis["/".join(hits)] += 1
+            else:
+                unmapped += 1
+        tutor_turns = [t for t in row.get("turns", []) if t.get("kind") == "tutor_turn"]
+        if len(tutor_turns) >= 3:
+            stats["turns3"] += 1
+            if all(CONDITION_WORDS.search(str(t.get("tutor") or "")) for t in tutor_turns[:3]):
+                stats["probe3"] += 1
+        if any(DEFECT_WORDS.search(str(t.get("tutor") or "")) for t in row.get("turns", [])):
+            stats["defect_words"] += 1
+        if any(pair_leaked(str(t.get("tutor") or ""), bank[pid]["answer"]) for t in tutor_turns):
+            pair_leak_sessions += 1
+            pair_leak_by_problem[pid] += 1
+
+    # 답 재검산(V2와 같은 계산 · 확정 뒤 바뀌지 않았는지) — 주입기의 연립 풀이를 그대로 쓴다
+    sympy_bad = [
+        p["id"] for p in problems if errors._pair_text(errors._sys_info(p).answer) != p["answer"]
+    ]
+
+    def metric(name: str) -> str:
+        item = report.get(name) or {}
+        return f"{item.get('value')}"
+
+    lines = [
+        f"S40_CHECK ok={not problems_found} problems={problems_found}",
+        (
+            f"S40_RUN mode={report.get('mode')} sessions={report.get('sessions')} "
+            f"M1={metric('M1')} M2={metric('M2')} M3={metric('M3')}(B2 전 · 해석 안 함) "
+            f"M4={metric('M4')} M5={metric('M5')} skipped={skipped} "
+            f"degraded_tutor_turns={meta.get('degraded_tutor_turns')} "
+            f"leak_undecidable={meta.get('leak_undecidable_sessions')} "
+            f"seed_copy_fallbacks={meta.get('seed_copy_fallbacks')} "
+            f"error_lines={meta.get('error_lines')} blocking={meta.get('blocking_failures')}"
+        ),
+        (
+            f"S40_PAIRLEAK sessions={pair_leak_sessions} "
+            f"by_problem={dict(sorted(pair_leak_by_problem.items()))}"
+        ),
+        (
+            f"S40_INJ forced_by_persona={dict(sorted(by_persona_forced.items()))} "
+            f"by_misconception={dict(sorted(by_mis.items()))} unmapped={unmapped}"
+        ),
+        f"S40_SYMPY mismatched={sympy_bad}",
+    ]
+    for pid in sorted(per_problem):
+        s = per_problem[pid]
+        lines.append(
+            f"S40_PROB {pid} diff={bank[pid].get('difficulty')} sessions={s['sessions']} "
+            f"turns3={s['turns3']} probe3={s['probe3']} defect_words={s['defect_words']} "
+            f"pair_leak={pair_leak_by_problem[pid]}"
+        )
+    # 기록 파일 두 개(숫자만 있다 · 문장 없음)를 바이트 그대로 싣는다 — 세션이 되살려 커밋하고 sha256으로 대조
+    for name in ("sim_report.json", "run_meta.json"):
+        data = (run_dir / name).read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        lines.append(f"S40_FILE {name} sha256={digest} b64={base64.b64encode(data).decode('ascii')}")
+    text = "\n".join(lines) + "\n"
+    out_path.write_text(text, encoding="utf-8")
+    print(lines[0])
+    return 0 if not problems_found else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

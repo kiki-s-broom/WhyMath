@@ -23,8 +23,10 @@ OP 코드 정본은 `golden.sim.seed_extract.OP_CODES`(설명 `golden/sim/op_cod
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import json
+import math
 import re
 import sys
 from collections.abc import Callable
@@ -614,6 +616,11 @@ def inject(problem: Problem, misconception_id: str) -> WrongAnswer | None:
     OP 코드(`OP_01`~`OP_08`)다. 둘 다 아니면(오타·OP_00) ValueError — 조용히 None을 내면
     부르는 쪽이 "이 문항엔 안 맞는다"로 오해한다.
     """
+    # B5(S40) — 단원별 규칙 테이블: 연립방정식 문항은 연립 표를 읽는다(일차함수 경로는 그대로)
+    if unit_of(problem) == SYS_EQ_UNIT:
+        return _inject_sys_eq(problem, misconception_id)
+    if misconception_id in SYS_EQ_RULES:
+        return None  # 연립방정식 오개념은 일차함수 문항에 맞지 않는다
     if misconception_id in MISCONCEPTION_RULES:
         rules = MISCONCEPTION_RULES[misconception_id]
         recorded: str | None = misconception_id
@@ -631,6 +638,357 @@ def inject(problem: Problem, misconception_id: str) -> WrongAnswer | None:
 
 
 # ──────────────────────────────────────────────────────────────────────
+# 연립일차방정식 규칙 표 (S40 · 분기 B5)
+# ──────────────────────────────────────────────────────────────────────
+#
+# 규칙 표는 단원마다 따로다 — 일차함수 표(`MISCONCEPTION_RULES` — OP 코드 규칙)와
+# 연립 표(`SYS_EQ_RULES` — 오개념 ID → 순서쌍 규칙) 두 딕셔너리. 어느 표를 읽을지는
+# `inject`·`inputs_for`·`topic_misconception` 세 함수의 `if unit_of(...)`가 정한다(분기 B5).
+# `UNIT_RULE_TABLES`는 두 표의 오개념 ID 목록을 모은 색인일 뿐 실행 경로가 읽지 않는다.
+# 연립 표의 오개념 목록은 `golden/data/misconceptions_sys_eq.json`(S36 · 9건)에서 읽고, 각 ID의
+# `wrong_answer_rule`(한 줄 설명)을 아래 함수가 계산으로 옮긴다.
+# 파일에 있는데 함수가 없거나 그 반대면 읽기에서 멈춘다(빈 표가 "오개념 없음"으로 보이면 안 된다).
+#
+# 식은 문항의 `equations`(SymPy 문자열 · `=0` 꼴 좌변 2개)를 `a·x + b·y = c`로 읽어 분수로 푼다.
+# 답이 정답과 같아지는 문항에서는 None이다(그 오개념으로는 틀린 답이 생기지 않는다).
+# 연립방정식 오답에 맞는 OP 코드가 없어(OP 표는 일차함수 오류 유형 · S36 `op_code: []`)
+# `WrongAnswer.op_code`는 미분류 `OP_00`이고, 오개념 ID가 함께 남는다.
+
+SYS_EQ_UNIT = "sys_eq"
+LINEAR_UNIT = "linear_fn"
+SYS_EQ_OP = "OP_00"
+
+MISCONCEPTIONS_SE_PATH = (
+    Path(__file__).resolve().parents[4] / "golden" / "data" / "misconceptions_sys_eq.json"
+)
+
+# 식 한 개 = (x 계수, y 계수, 우변 상수) — a·x + b·y = c
+_Line = tuple[Fraction, Fraction, Fraction]
+_Pair = tuple[Fraction, Fraction]
+
+# 괄호 앞 수 — `3*(x - 2*y)` · `-2*(x + 1)` · `2*x - (y - 3)` · `(1/2)*(x + 2*y)`.
+# 앞의 +·− 기호(띄어 써도)를 괄호 앞 수의 부호로 함께 읽는다(`x - 3*(y - 1)`의 괄호 앞 수는 −3)
+_PAREN = re.compile(
+    r"(?:(?P<sign>[+-])\s*)?(?:(?P<num>\d+(?:/\d+)?)|\((?P<frac>\d+/\d+)\))?\s*\*?\s*"
+    r"\((?P<inner>[^()]+)\)"
+)
+# 괄호 안 두 덩이 — 첫 항과 나머지(가운데 연산자 하나)
+_INNER = re.compile(r"^\s*(?P<first>-?[^+-]+?)\s*(?P<op>[+-])\s*(?P<rest>.+?)\s*$")
+
+
+def unit_of(problem: Problem) -> str:
+    """문항의 단원 — `unit` 칸이 없으면 일차함수(골든 패스 1단계 문항)."""
+    return str(problem.get("unit") or LINEAR_UNIT)
+
+
+def _literal_list(problem: Problem, key: str) -> list[str]:
+    """문항 칸의 목록 — 로더가 문자열로 바꿔 둔 `['…', '…']`도 목록으로 되돌린다."""
+    raw: object = problem.get(key)
+    if isinstance(raw, str):
+        raw = ast.literal_eval(raw) if raw.strip().startswith("[") else [raw]
+    if not isinstance(raw, list):
+        raise ValueError(f"{problem.get('id', '?')}: {key}가 목록이 아니다")
+    return [str(item) for item in raw]
+
+
+# 일차식 토큰 — 수(정수·소수) · 미지수 x·y · 연산자 · 괄호
+_TOKEN = re.compile(r"\s*(?:(?P<num>\d+(?:\.\d+)?)|(?P<var>[xy])|(?P<op>[-+*/()]))")
+
+
+class _LinearParser:
+    """`=0` 꼴 좌변 일차식 문자열 → (x 계수, y 계수, 상수). SymPy 파서를 부르지 않는다.
+
+    CAS 파서는 안전 진입점(`whymath_backend.l3.safe_parse`)으로만 불러야 하는데(tests/infra
+    CAS 진입점 거버넌스), 주입기는 옛 모듈을 import하지 않는다(`test_sim_errors.py` — LLM·옛
+    로더 없음). 그래서 일차식만 읽는 작은 재귀 하강 파서를 둔다. 곱은 한쪽이 상수일 때만,
+    나눗셈은 상수로만 허용한다(그 밖은 일차식이 아니므로 ValueError). 수는 분수로 정확히 읽는다.
+    """
+
+    def __init__(self, text: str) -> None:
+        self.tokens: list[str] = []
+        pos = 0
+        while pos < len(text):
+            match = _TOKEN.match(text, pos)
+            if match is None or match.end() == pos:
+                if text[pos:].strip() == "":
+                    break
+                raise ValueError(f"읽을 수 없는 문자: {text!r}")
+            self.tokens.append(match.group("num") or match.group("var") or match.group("op"))
+            pos = match.end()
+        self.index = 0
+
+    def _peek(self) -> str | None:
+        return self.tokens[self.index] if self.index < len(self.tokens) else None
+
+    def _take(self) -> str:
+        token = self._peek()
+        if token is None:
+            raise ValueError("식이 중간에 끝났다")
+        self.index += 1
+        return token
+
+    def parse(self) -> _Line:
+        form = self._expr()
+        if self._peek() is not None:
+            raise ValueError(f"남은 토큰: {self.tokens[self.index:]}")
+        return form
+
+    def _expr(self) -> _Line:
+        form = self._term()
+        while self._peek() in ("+", "-"):
+            sign = 1 if self._take() == "+" else -1
+            other = self._term()
+            form = (form[0] + sign * other[0], form[1] + sign * other[1], form[2] + sign * other[2])
+        return form
+
+    def _term(self) -> _Line:
+        form = self._factor()
+        while self._peek() in ("*", "/"):
+            op = self._take()
+            other = self._factor()
+            if op == "/":
+                if other[0] or other[1] or other[2] == 0:
+                    raise ValueError("상수가 아닌 수(또는 0)로 나눈다")
+                form = (form[0] / other[2], form[1] / other[2], form[2] / other[2])
+            elif other[0] == 0 and other[1] == 0:
+                form = (form[0] * other[2], form[1] * other[2], form[2] * other[2])
+            elif form[0] == 0 and form[1] == 0:
+                form = (other[0] * form[2], other[1] * form[2], other[2] * form[2])
+            else:
+                raise ValueError("미지수끼리 곱한다(일차식이 아님)")
+        return form
+
+    def _factor(self) -> _Line:
+        token = self._take()
+        zero = Fraction(0)
+        if token == "-":
+            inner = self._factor()
+            return (-inner[0], -inner[1], -inner[2])
+        if token == "+":
+            return self._factor()
+        if token == "(":
+            inner = self._expr()
+            if self._take() != ")":
+                raise ValueError("괄호가 닫히지 않았다")
+            return inner
+        if token == "x":
+            return (Fraction(1), zero, zero)
+        if token == "y":
+            return (zero, Fraction(1), zero)
+        if token[0].isdigit():
+            return (zero, zero, Fraction(token))
+        raise ValueError(f"뜻밖의 토큰: {token}")
+
+
+def _line(text: str) -> _Line:
+    """`=0` 꼴 좌변 문자열 → (a, b, c) — a·x + b·y = c. 일차가 아니면 ValueError."""
+    a, b, constant = _LinearParser(text).parse()
+    return a, b, -constant
+
+
+def _solve_pair(first: _Line, second: _Line) -> _Pair | None:
+    """두 식의 해(크라메르) — 해가 하나가 아니면 None."""
+    a1, b1, c1 = first
+    a2, b2, c2 = second
+    det = a1 * b2 - a2 * b1
+    if det == 0:
+        return None
+    return (c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det
+
+
+@dataclass(frozen=True)
+class _SysInfo:
+    """연립 문항 한 개 — 식 문자열 2개와 그 계수, 정답 순서쌍."""
+
+    texts: tuple[str, str]
+    lines: tuple[_Line, _Line]
+    answer: _Pair
+
+
+def _sys_info(problem: Problem) -> _SysInfo:
+    texts = _literal_list(problem, "equations")
+    if len(texts) != 2:
+        raise ValueError(f"{problem.get('id', '?')}: 식이 2개가 아니다")
+    lines = (_line(texts[0]), _line(texts[1]))
+    answer = _solve_pair(*lines)
+    if answer is None:
+        raise ValueError(f"{problem.get('id', '?')}: 해가 하나가 아니다")
+    return _SysInfo((texts[0], texts[1]), lines, answer)
+
+
+def _se_one_equation(info: _SysInfo) -> _Pair | None:
+    """M0029 한 식만 대입 — 첫째 식에서 y=0으로 둔 x와 y=0(첫째 식의 x 계수가 0이면 x=0과 y)."""
+    a, b, c = info.lines[0]
+    if a != 0:
+        return c / a, Fraction(0)
+    if b != 0:
+        return Fraction(0), c / b
+    return None
+
+
+def _se_lhs_only(info: _SysInfo) -> _Pair | None:
+    """M0566 소거 때 한 변에만 곱함 — 첫째 식의 좌변에만 수를 곱해 y 계수를 맞추고 빼서 x,
+    그 x를 곱하지 않은 둘째 식에 넣어 y. 곱할 필요가 없는 문항(계수가 같거나 반대)은 None."""
+    (a1, b1, c1), (a2, b2, c2) = info.lines
+    if 0 in (a1, b1, a2, b2) or abs(a1) == abs(a2) or abs(b1) == abs(b2):
+        return None
+    factor = b2 / b1
+    denominator = factor * a1 - a2
+    if denominator == 0:
+        return None
+    x = (c1 - c2) / denominator  # 우변 c1에는 곱하지 않았다
+    return x, (c2 - a2 * x) / b2
+
+
+def _se_transpose_sign(info: _SysInfo) -> _Pair | None:
+    """M0021 이항 시 부호 안 바꿈 — 첫째 식을 x에 대해 정리하며 y항을 부호 그대로 넘긴 식
+    x = (c1 + b1·y)/a1을 둘째 식에 대입해 y, 같은 식으로 x."""
+    (a1, b1, c1), (a2, b2, c2) = info.lines
+    if a1 == 0 or b1 == 0:
+        return None
+    denominator = a2 * b1 / a1 + b2
+    if denominator == 0:
+        return None
+    y = (c2 - a2 * c1 / a1) / denominator
+    return (c1 + b1 * y) / a1, y
+
+
+def _se_partial_multiply(info: _SysInfo) -> _Pair | None:
+    """M0022 양변에 곱할 때 한 항 빠뜨림 — 분수 계수가 있는 첫 식에 분모의 최소공배수를 곱하되
+    우변 상수항에는 곱하지 않은 식과 다른 식을 함께 푼다. 분수 계수 식이 없으면 None."""
+    for index, (a, b, c) in enumerate(info.lines):
+        if a.denominator == 1 and b.denominator == 1:
+            continue
+        multiplier = Fraction(math.lcm(a.denominator, b.denominator, c.denominator))
+        wrong: _Line = (a * multiplier, b * multiplier, c)
+        other = info.lines[1 - index]
+        return _solve_pair(wrong, other) if index == 0 else _solve_pair(other, wrong)
+    return None
+
+
+def _paren_rewrite(text: str, negative_only: bool, multiply_rest: bool) -> str | None:
+    """괄호 하나를 틀리게 푼 식 문자열. 맞는 괄호가 없으면 None.
+
+    - M0017(`multiply_rest=False`): 괄호 앞 수를 첫 항에만 곱하고 뒤 항은 그대로 둔다.
+    - M0018(`negative_only=True`·`multiply_rest=True`): 괄호 앞이 음수일 때 뒤 항에도 곱하되
+      부호는 바꾸지 않는다(크기만 곱한다).
+    """
+    for match in _PAREN.finditer(text):
+        size = Fraction(match.group("num") or match.group("frac") or 1)
+        k = -size if match.group("sign") == "-" else size
+        if k == 1 or (negative_only and k > 0):
+            continue
+        inner = _INNER.match(match.group("inner"))
+        if inner is None:
+            continue
+        first, op, rest = inner.group("first"), inner.group("op"), inner.group("rest")
+        if re.search(r"[+-]", rest):
+            continue  # 괄호 안 세 항 이상은 다루지 않는다(뒤 항 묶음의 부호가 모호해진다)
+        rest_part = f"{abs(k)}*({rest})" if multiply_rest else f"({rest})"
+        # 앞의 부호까지 바꿔 쓰므로 맨 앞에 +를 붙인다(`2*x - (…)` → `2*x + (-1)*(…) …`)
+        wrong = f" + ({k})*({first}) {op} {rest_part}"
+        return text[: match.start()] + wrong + text[match.end() :]
+    return None
+
+
+def _se_paren(info: _SysInfo, negative_only: bool, multiply_rest: bool) -> _Pair | None:
+    for index, text in enumerate(info.texts):
+        rewritten = _paren_rewrite(text, negative_only, multiply_rest)
+        if rewritten is None:
+            continue
+        wrong = _line(rewritten)
+        other = info.lines[1 - index]
+        return _solve_pair(wrong, other) if index == 0 else _solve_pair(other, wrong)
+    return None
+
+
+def _se_distribute_first_only(info: _SysInfo) -> _Pair | None:
+    """M0017 뒷항 분배 누락 — 괄호 앞 수를 괄호 안 첫 항에만 곱한 식으로 푼다."""
+    return _se_paren(info, negative_only=False, multiply_rest=False)
+
+
+def _se_negative_distribute(info: _SysInfo) -> _Pair | None:
+    """M0018 음수 분배 — 괄호 앞이 음수일 때 둘째 항의 부호를 바꾸지 않은 식으로 푼다."""
+    return _se_paren(info, negative_only=True, multiply_rest=True)
+
+
+def _se_not_applicable(_info: _SysInfo) -> _Pair | None:
+    """해가 하나뿐인 문항에서는 걸리지 않는 오개념(평행·일치·0·x=0 · S36 「적용 대상 아님」)."""
+    return None
+
+
+# 오개념 ID → 순서쌍 규칙. 파일(S36)의 9건과 같은 집합이어야 한다(읽기에서 대조).
+_SYS_EQ_RULE_FUNCTIONS: dict[str, Callable[[_SysInfo], _Pair | None]] = {
+    "M0566": _se_lhs_only,
+    "M0029": _se_one_equation,
+    "M0228": _se_not_applicable,
+    "M0571": _se_not_applicable,
+    "M0021": _se_transpose_sign,
+    "M0022": _se_partial_multiply,
+    "M0023": _se_not_applicable,
+    "M0017": _se_distribute_first_only,
+    "M0018": _se_negative_distribute,
+}
+
+
+def load_sys_eq_table(
+    path: Path = MISCONCEPTIONS_SE_PATH,
+) -> dict[str, Callable[[_SysInfo], _Pair | None]]:
+    """연립 오개념 파일 → 오개념 ID → 규칙(파일 순서). 파일과 코드의 ID 집합이 다르면 멈춘다."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    rows = raw.get("misconceptions") if isinstance(raw, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"연립 오개념 파일에 misconceptions 목록이 없다: {path}")
+    if raw.get("count") != len(rows):
+        raise ValueError(f"연립 오개념 파일 count와 실제 건수가 다르다: {path}")
+    ids = [str(row["mis_id"]) for row in rows]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"연립 오개념 ID 중복: {path}")
+    missing = sorted(set(ids) - set(_SYS_EQ_RULE_FUNCTIONS))
+    extra = sorted(set(_SYS_EQ_RULE_FUNCTIONS) - set(ids))
+    if missing or extra:
+        raise ValueError(f"연립 규칙과 파일이 다르다 — 규칙 없음 {missing} · 파일에 없음 {extra}")
+    return {mis_id: _SYS_EQ_RULE_FUNCTIONS[mis_id] for mis_id in ids}
+
+
+SYS_EQ_RULES = load_sys_eq_table()
+SYS_EQ_INPUTS: tuple[str, ...] = tuple(SYS_EQ_RULES)
+
+# 단원 → 오개념 ID 목록 색인(테스트·보고용) — 실행 경로는 세 함수의 if다.
+# OP 코드 입력은 들어 있지 않다(러너의 일차함수 입력 표는 `ALL_INPUTS`).
+UNIT_RULE_TABLES: dict[str, tuple[str, ...]] = {
+    LINEAR_UNIT: tuple(MISCONCEPTION_RULES),
+    SYS_EQ_UNIT: SYS_EQ_INPUTS,
+}
+
+
+def _pair_text(pair: _Pair) -> str:
+    """순서쌍 문자열 — 문항 `answer`와 같은 `(x, y)` 꼴."""
+    return f"({_num(pair[0])}, {_num(pair[1])})"
+
+
+def _inject_sys_eq(problem: Problem, misconception_id: str) -> WrongAnswer | None:
+    """연립 문항의 틀린 답. 연립 표에 없는 입력(일차함수 오개념·OP 코드)은 맞지 않아 None,
+    어느 표에도 없는 입력은 ValueError(오타를 "안 맞는다"로 숨기지 않는다)."""
+    if misconception_id not in SYS_EQ_RULES:
+        if misconception_id in MISCONCEPTION_RULES or misconception_id in OP_RULES:
+            return None
+        raise ValueError(f"주입할 수 없는 입력이다(연립 오개념 ID): {misconception_id}")
+    info = _sys_info(problem)
+    pair = SYS_EQ_RULES[misconception_id](info)
+    if pair is None or pair == info.answer:
+        return None
+    return WrongAnswer(text=_pair_text(pair), op_code=SYS_EQ_OP, misconception_id=misconception_id)
+
+
+def inputs_for(problem: Problem) -> tuple[str, ...]:
+    """러너가 돌려 볼 입력 목록 — 연립 문항이면 연립 오개념, 아니면 1단계 그대로(`ALL_INPUTS`)."""
+    if unit_of(problem) == SYS_EQ_UNIT:
+        return SYS_EQ_INPUTS
+    return ALL_INPUTS
+
+
+# ──────────────────────────────────────────────────────────────────────
 # 표 — 30문항 × 입력 전부 (보고용 CSV)
 # ──────────────────────────────────────────────────────────────────────
 
@@ -644,7 +1002,13 @@ SLOPE_MISCONCEPTION = "M0568"
 
 
 def topic_misconception(problem: Problem) -> str | None:
-    """문항이 묻는 개념의 오개념 ID — 기울기를 묻거나 두 점으로 식을 세우면 M0568, 아니면 None."""
+    """문항이 묻는 개념의 오개념 ID — 기울기를 묻거나 두 점으로 식을 세우면 M0568, 아니면 None.
+
+    연립방정식 문항(B5)은 문항에 연계된 오개념(`misconception_ids`) 중 연립 표에 있는 첫 ID다.
+    """
+    if unit_of(problem) == SYS_EQ_UNIT:
+        linked = [m for m in _literal_list(problem, "misconception_ids") if m in SYS_EQ_RULES]
+        return linked[0] if linked else None
     info = _info(problem)
     if info.kind in (SLOPE_POINTS, SLOPE_READ):
         return SLOPE_MISCONCEPTION

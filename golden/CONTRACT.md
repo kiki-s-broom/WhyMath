@@ -35,5 +35,7 @@
 
 | ID | 위치 | 무엇이 갈라지나 | 종류 | Subject Contract 후보 줄 | 발견 세션 | 커밋 |
 | --- | --- | --- | --- | --- | --- | --- |
+| B5 | `sim/errors.py` 주입기 | 오개념별 틀린 답 규칙 — 연립 문항은 연립 표(오개념 ID → 순서쌍 규칙 6종 + 적용 대상 아님 3종)를 읽고, 일차함수 문항은 1단계 OP 코드 표를 읽는다(`inject`·`topic_misconception`·`inputs_for`가 `unit_of(problem)`로 갈림 · 러너 `pick_injection`은 `inputs_for`만 부른다 · 실제 분기는 이 세 함수의 `if unit_of(...)`다) | 코드 | `inject(problem, misconception)`이 단원별 규칙 테이블을 읽는 구조(지금은 세 함수의 if — 표 주도로 내리는 것은 3단계) | S40 | 커밋 015e9bf2 |
 
-- 아직 분기 0(S36 · 코드를 쓰지 않는 세션).
+- 분기 1개(B5 · 코드).
+- **B1(데이터)의 첫 흔적(정식 줄은 S41):** S40이 `problems.py`의 `load_problems`에 환경변수 `GOLDEN_PROBLEMS_PATH` 덮어쓰기 한 줄을 넣었다(단원 스위치 전에 연립 720세션을 돌리려는 임시 장치 · 단원 값으로 갈라지지 않고 경로만 바꾼다). S41이 `unit`으로 대체하며 지운다 — 그때 B1 줄을 적는다.
