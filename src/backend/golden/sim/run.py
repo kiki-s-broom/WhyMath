@@ -167,7 +167,7 @@ def pick_injection(problem: Problem, persona: str, round_no: int) -> errors.Wron
         wrong = errors.inject(problem, topic) if topic else None
         if wrong is not None:
             return wrong
-    inputs = errors.ALL_INPUTS
+    inputs = errors.inputs_for(problem)  # 단원별 입력 표(B5 · 일차함수는 1단계 그대로 ALL_INPUTS)
     start = zlib.crc32(f"{problem['id']}:{persona}:{round_no}".encode()) % len(inputs)
     for offset in range(len(inputs)):
         wrong = errors.inject(problem, inputs[(start + offset) % len(inputs)])

@@ -15,10 +15,15 @@ Problem = dict[str, str]
 
 
 def load_problems() -> list[Problem]:
-    """문항 파일을 읽어 문항 목록을 돌려준다(파일 순서 그대로)."""
-    raw: Any = json.loads(PROBLEMS_PATH.read_text(encoding="utf-8"))
+    """문항 파일을 읽어 문항 목록을 돌려준다(파일 순서 그대로).
+
+    `GOLDEN_PROBLEMS_PATH`가 있으면 그 파일을 읽는다 — S40 한정 임시 덮어쓰기(단원 스위치 전에
+    연립방정식 720세션을 돌리려는 것 · 분기 장부 「B1 첫 흔적」 · S41이 `unit`으로 대체하며 지운다).
+    """
+    path = Path(os.environ.get("GOLDEN_PROBLEMS_PATH") or PROBLEMS_PATH)
+    raw: Any = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, list) or not raw:
-        raise ValueError(f"문항 파일이 비었거나 배열이 아니다: {PROBLEMS_PATH}")
+        raise ValueError(f"문항 파일이 비었거나 배열이 아니다: {path}")
     return [{str(k): str(v) for k, v in item.items()} for item in raw]
 
 
