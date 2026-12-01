@@ -178,6 +178,7 @@ def test_to_problems_rechecks_math_before_writing() -> None:
         (lambda ps: ps.pop(), "문항 수"),
         (lambda ps: ps[1].update(id=ps[0]["id"]), "ID 중복"),
         (lambda ps: ps[0].update(answer_kind="number"), "pair가 아님"),
+        (lambda ps: ps[0].update(equations=ps[0]["equations"][:1]), "equations가 2개가 아님"),
         (lambda ps: ps[0].update(answer="11, 1"), "(a, b)가 아님"),
         (lambda ps: ps[0].update(source="hand:A-001"), "pipeline:"),
         (lambda ps: ps[0].update(hint1="$11$을 먼저 보세요."), "힌트에 정답 성분"),

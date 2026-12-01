@@ -115,7 +115,8 @@ def hint_leaks_answer(cand: dict[str, Any]) -> bool:
     """힌트에 정답 성분(x 값 또는 y 값)과 **값이 같은** 수가 있는가(부호 포함 · 분수 포함).
 
     `-3`은 3과 다른 수라 걸리지 않는다. 우연히 같은 값(곱하는 수 6과 해 y=6)도 걸린다 —
-    공유 계약 "hint1에 정답 성분 미포함"을 글자 그대로 지킨다(느슨하게 하지 않는다).
+    정답 성분은 값으로 본다 — 우연히 같은 값도 걸러
+    "hint1에 정답 성분 미포함"을 느슨하게 하지 않는다.
     """
     hint = str(cand.get("hint1") or "")
     answers = {Fraction(t.replace(" ", "")) for t in _answer_tokens(cand)}
