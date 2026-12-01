@@ -5,7 +5,7 @@
 2. `GOLDEN_UNITS` 밖의 단원은 422 · 표에 없는 이름은 목록에서 빠진다.
 3. `GET /golden/next`가 `unit`·`answer_kind`를 돌려주고 세션 단원의 문항을 낸다.
 4. 단원 → 문항 파일 매핑은 설정 딕셔너리(`UNIT_PROBLEM_FILES`) · 모르는 단원은 ValueError.
-5. 세션 표의 `unit` 열 — `ensure_schema`의 ALTER가 이미 있는 표에 열을 더해도 다시 불러도 안전하다.
+5. 세션 표의 `unit` 열 — `unit` 열이 없는 옛 표에 `ensure_schema`의 ALTER가 열을 더하고, 다시 불러도 안전하다.
 6. 러너 `--unit sys_eq`가 연립 세션을 연다(가짜 모드).
 `answer()`의 순서쌍 판정은 이 테스트가 보지 않는다(S42 · B2).
 """
@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
+from sqlalchemy import text
 
 from golden import problems, store
 from golden.sim import run
@@ -71,11 +72,20 @@ def test_answer_looks_up_the_sessions_unit() -> None:
     assert client.post("/golden/answer", json=body).status_code == 404
 
 
-def test_ensure_schema_alter_is_idempotent() -> None:
+def test_ensure_schema_adds_unit_to_an_old_table() -> None:
+    """옛 표(unit 열 없음)에 ALTER가 열을 더한다 — create_all은 있는 표에 열을 더하지 않는다."""
     store._schema_ready = False
     asyncio.run(store.ensure_schema())
+
+    async def _drop_unit() -> None:
+        async with store._engine().begin() as conn:
+            await conn.execute(text("ALTER TABLE golden.sessions DROP COLUMN unit"))
+
+    asyncio.run(_drop_unit())  # 1단계 때의 표 모양으로 되돌린다
     store._schema_ready = False
-    asyncio.run(store.ensure_schema())  # 두 번째도 ALTER … IF NOT EXISTS라 터지지 않는다
+    asyncio.run(store.ensure_schema())  # ALTER … ADD COLUMN IF NOT EXISTS가 다시 더한다
+    store._schema_ready = False
+    asyncio.run(store.ensure_schema())  # 두 번째도 IF NOT EXISTS라 터지지 않는다
     sid, _ = asyncio.run(store.create_session("단원열", "sys_eq"))
     row = asyncio.run(store.get_session(sid))
     assert row is not None and row.unit == "sys_eq"

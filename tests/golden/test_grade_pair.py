@@ -13,7 +13,7 @@ import logging
 
 import pytest
 
-from golden import grade
+from golden import grade, problems
 
 _PROBLEM = {"id": "SE-T", "answer": "(3, 1)", "answer_kind": "pair"}
 _NEGATIVE = {"id": "SE-N", "answer": "(-2, 5)", "answer_kind": "pair"}
@@ -47,7 +47,24 @@ def test_pair_value_equality_not_text() -> None:
     assert grade.is_correct(_PROBLEM, "(3, 2)") is False
 
 
+def test_prefix_is_stripped_for_pairs_too() -> None:
+    assert grade.is_correct(_PROBLEM, "답: (3, 1)") is True  # 할 일 2 — 접두도 일차함수와 같은 규칙
+
+
+def test_wrong_component_count_logs_value_error(caplog: pytest.LogCaptureFixture) -> None:
+    """순서쌍 고유 경로 — 성분이 셋이면 `_parse_pair`가 None → ValueError로 오답 · 타입명 로그."""
+    with caplog.at_level(logging.INFO, logger="golden.grade"):
+        assert grade.is_correct(_PROBLEM, "(3, 1, 2)") is False
+    assert any("ValueError" in record.getMessage() for record in caplog.records)
+
+
 def test_unparseable_pair_logs_exception_type(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO, logger="golden.grade"):
         assert grade.is_correct(_PROBLEM, "모르겠어요") is False
     assert any("ValueError" in record.getMessage() for record in caplog.records)
+
+
+def test_every_sys_eq_answer_grades_itself_correct() -> None:
+    """확정 30문항의 정답 문자열이 스스로 정답이다(넓은 except가 pair도 덮으므로 — 허용 목록 근거)."""
+    for problem in problems.load_problems("sys_eq"):
+        assert grade.is_correct(problem, problem["answer"]), problem["id"]

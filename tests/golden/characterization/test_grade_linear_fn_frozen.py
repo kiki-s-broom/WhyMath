@@ -9,7 +9,7 @@
 - 성인 adult-1·adult-2(S12): `golden/reports_no_students/S12/adult1_기록.md` 27~43행 · `adult2_기록.md` 39~40행
 - 본인(S12 보고): `golden/reports_no_students/S12/보고.md` 74·143행
 
-(문항, 입력)이 겹치는 것은 한 번만 넣었다. 그러면 32개이고 정답 13 · 오답 19다. 지시문은 "정답 15·오답 15"인데,
+(문항, 입력)이 겹치는 것은 한 번만 넣었다. 그러면 33개이고 정답 13 · 오답 20이다. 지시문은 "정답 15·오답 15"인데,
 커밋된 기록에 있는 서로 다른 사람 정답 문자열이 13개뿐이다. 그래서 찾은 것을 전부 넣었다(S42 보고 · 결정 기록).
 기대값은 순서쌍 분기를 넣기 전 코드(main `a0477512` + S41 커밋)에서 이 입력들을 실제로 채점해 나온 값이다.
 """
@@ -55,14 +55,15 @@ FROZEN: list[tuple[str, str, str, bool]] = [
     ("S12 본인", "LF-14", "-(2/3)", False),
     ("S12 본인", "LF-14", "(4-(-2))/(-4-5)", False),
     ("S12 본인", "LF-14", "6/(-9)", False),
+    ("S12 본인", "LF-14", "-0.67", False),
     ("S12 본인", "LF-24", "y=-2+6", False),
 ]
 
 
 def test_frozen_set_shape() -> None:
-    assert len(FROZEN) == 32
+    assert len(FROZEN) == 33
     assert sum(1 for *_, ok in FROZEN if ok) == 13
-    assert len({(pid, text) for _, pid, text, _ in FROZEN}) == 32  # 겹침 없음
+    assert len({(pid, text) for _, pid, text, _ in FROZEN}) == 33  # 겹침 없음
     assert all(_BANK[pid]["answer_kind"] in ("number", "expression") for _, pid, _, _ in FROZEN)
 
 
