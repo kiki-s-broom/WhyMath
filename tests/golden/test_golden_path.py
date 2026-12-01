@@ -1,6 +1,7 @@
 """골든 패스 e2e — 학생 한 명이 문제 하나를 끝까지 푼다.
 이 테스트가 빨간불이면 어떤 PR도 머지하지 않는다."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 # golden/api.py에 app이 생기기 전까지는 import 자체가 실패한다 — 그것이 S2의 의도된 빨간불
@@ -9,17 +10,25 @@ from golden.api import app
 client = TestClient(app)
 
 
-def test_student_solves_one_problem_end_to_end():
-    # GP-1 세션 시작: 닉네임만으로 익명 세션
-    r = client.post("/golden/session", json={"nickname": "테스트학생"})
+# 두 단원(S41) — 일차함수는 1단계 그대로 초록 · 연립방정식은 GP-5에서 빨강(채점기가 순서쌍을 아직
+# 모른다 = 분기 B2의 증거 · S42가 초록으로 만든다). 닉네임은 단원마다 따로(숙련도 섞임 방지 · B7 전)
+UNITS = [("linear_fn", "LF-", "테스트학생"), ("sys_eq", "SE-", "테스트학생-연립")]
+
+
+@pytest.mark.parametrize(("unit", "prefix", "nickname"), UNITS, ids=[u[0] for u in UNITS])
+def test_student_solves_one_problem_end_to_end(unit, prefix, nickname):
+    # GP-1 세션 시작: 닉네임만으로 익명 세션(단원 선택 — 기본 일차함수)
+    r = client.post("/golden/session", json={"nickname": nickname, "unit": unit})
     assert r.status_code == 200
+    assert r.json()["unit"] == unit
     session_id = r.json()["session_id"]
 
     # GP-2 문제 제시: 30문항 중 첫 문제
     r = client.get(f"/golden/next?session_id={session_id}")
     assert r.status_code == 200
     problem = r.json()
-    assert problem["id"].startswith("LF-")  # 일차함수(Linear Function) 문항 접두사
+    assert problem["id"].startswith(prefix)  # LF- 일차함수 · SE- 연립방정식 문항 접두사
+    assert problem["unit"] == unit
 
     # GP-3 + GP-4: 틀린 답을 내면 튜터가 되묻는다 (판정이 아니라 질문이 와야 함)
     r = client.post(

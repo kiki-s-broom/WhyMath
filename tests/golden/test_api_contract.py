@@ -29,7 +29,8 @@ def test_session_create_returns_contract_shape() -> None:
     r = client.post("/golden/session", json={"nickname": nickname})
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"session_id", "nickname", "mastery"}
+    assert set(body) == {"session_id", "nickname", "mastery", "unit"}  # unit은 S41 추가
+    assert body["unit"] == "linear_fn"  # 보내지 않으면 일차함수(옛 클라이언트 무변경)
     assert uuid.UUID(body["session_id"])
     assert body["nickname"] == nickname
     assert body["mastery"] == 0.0
@@ -73,7 +74,7 @@ def test_next_returns_contract_shape_with_test_answer_in_test_mode() -> None:
     r = client.get(f"/golden/next?session_id={session_id}")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"id", "stem", "index", "total", "_test_answer"}
+    assert set(body) == {"id", "stem", "index", "total", "unit", "answer_kind", "_test_answer"}
     assert body["id"].startswith("LF-")
     assert body["index"] == 1
     assert body["total"] >= 1
@@ -85,7 +86,7 @@ def test_test_answer_absent_without_test_mode(monkeypatch: pytest.MonkeyPatch) -
     body = client.get(f"/golden/next?session_id={session_id}").json()
     assert "_test_answer" not in body
     # 정답·힌트는 평소 절대 내보내지 않는다
-    assert set(body) == {"id", "stem", "index", "total"}
+    assert set(body) == {"id", "stem", "index", "total", "unit", "answer_kind"}  # S41 추가 두 칸
 
 
 def test_three_wrong_answers_then_fourth_is_graded() -> None:

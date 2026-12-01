@@ -3,7 +3,7 @@
 # 파이썬 스크립트다. golden/ 바로 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py)
 # 1단계 S33R 추출기처럼 .txt로 둔다. Kiki 머신 런북 블록 X가 이렇게 부른다:
 #   python extract_s40.txt <실행 폴더> <요약 파일>
-# 환경: PYTHONPATH = 작업 폴더 src/backend · GOLDEN_PROBLEMS_PATH = 작업 폴더의 problems_sys_eq.json
+# 환경: PYTHONPATH = 작업 폴더 src/backend(문항은 단원 로더 `load_problems("sys_eq")`로 읽는다 · S41)
 #
 # 출력에는 숫자와 문항 ID만 넣는다. 학생·튜터 문장은 한 글자도 옮기지 않는다
 # (지시문 공통 규칙 11 · AUTO_RUN 4절 — 발화 문장은 PR·보고·채팅에 옮기지 않는다).
@@ -62,7 +62,7 @@ def main(argv: list[str]) -> int:
         print("사용법: python extract_s40.txt <실행 폴더> <요약 파일>")
         return 2
     run_dir, out_path = Path(argv[1]), Path(argv[2])
-    problems = problem_bank.load_problems()
+    problems = problem_bank.load_problems("sys_eq")
     bank = {p["id"]: p for p in problems}
     report = json.loads((run_dir / "sim_report.json").read_text(encoding="utf-8"))
     meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf-8"))
@@ -74,7 +74,7 @@ def main(argv: list[str]) -> int:
 
     problems_found: list[str] = []
     if len(problems) != 30 or not all(p["id"].startswith("SE-") for p in problems):
-        problems_found.append("문항 파일이 연립 30문항이 아니다(GOLDEN_PROBLEMS_PATH 확인)")
+        problems_found.append("연립 문항 파일이 30문항이 아니다")
     if report.get("mode") != "live" or meta.get("mode") != "live":
         problems_found.append(f"mode={report.get('mode')}(live가 아니다)")
     skipped = int(meta.get("skipped_sessions", -1))

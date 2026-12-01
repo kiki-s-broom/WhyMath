@@ -50,6 +50,8 @@ sessions = Table(
     Column("session_id", UUID(as_uuid=True), primary_key=True),
     Column("nickname", Text, nullable=False),
     Column("cursor", Integer, nullable=False, server_default=text("0")),
+    # 세션의 단원(S41 · B1) — 옛 표에는 ensure_schema의 ALTER가 더한다
+    Column("unit", Text, nullable=False, server_default=text("'linear_fn'")),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 
@@ -106,6 +108,7 @@ class SessionRow:
     session_id: uuid.UUID
     nickname: str
     cursor: int
+    unit: str = "linear_fn"
 
 
 @dataclass(frozen=True)
@@ -140,6 +143,13 @@ async def ensure_schema() -> None:
     async with _engine().begin() as conn:
         await conn.execute(text("CREATE SCHEMA IF NOT EXISTS golden"))
         await conn.run_sync(metadata.create_all)
+        # create_all은 이미 있는 표에 새 열을 더하지 않는다 — S41 unit 열(Alembic 없이 · 1단계 계약)
+        await conn.execute(
+            text(
+                "ALTER TABLE golden.sessions "
+                "ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'"
+            )
+        )
     _schema_ready = True
 
 
@@ -148,8 +158,11 @@ def _to_float(value: Decimal | float | None) -> float:
     return float(value) if value is not None else 0.0
 
 
-async def create_session(nickname: str) -> tuple[uuid.UUID, float]:
-    """세션을 새로 발급한다. 같은 닉네임이 다시 오면 숙련도는 이어받고 session_id만 새로 만든다."""
+async def create_session(nickname: str, unit: str = "linear_fn") -> tuple[uuid.UUID, float]:
+    """세션을 새로 발급한다. 같은 닉네임이 다시 오면 숙련도는 이어받고 session_id만 새로 만든다.
+
+    `unit`은 세션의 단원이다(S41). 숙련도는 아직 닉네임당 하나다(단원별은 S46 · B7).
+    """
     await ensure_schema()
     session_id = uuid.uuid4()
     async with _engine().begin() as conn:
@@ -158,7 +171,9 @@ async def create_session(nickname: str) -> tuple[uuid.UUID, float]:
             .values(nickname=nickname)
             .on_conflict_do_nothing(index_elements=["nickname"])
         )
-        await conn.execute(sessions.insert().values(session_id=session_id, nickname=nickname))
+        await conn.execute(
+            sessions.insert().values(session_id=session_id, nickname=nickname, unit=unit)
+        )
         mastery = (
             await conn.execute(select(students.c.mastery).where(students.c.nickname == nickname))
         ).scalar_one()
@@ -171,14 +186,16 @@ async def get_session(session_id: uuid.UUID) -> SessionRow | None:
     async with _engine().connect() as conn:
         row = (
             await conn.execute(
-                select(sessions.c.session_id, sessions.c.nickname, sessions.c.cursor).where(
-                    sessions.c.session_id == session_id
-                )
+                select(
+                    sessions.c.session_id, sessions.c.nickname, sessions.c.cursor, sessions.c.unit
+                ).where(sessions.c.session_id == session_id)
             )
         ).first()
     if row is None:
         return None
-    return SessionRow(session_id=row.session_id, nickname=row.nickname, cursor=row.cursor)
+    return SessionRow(
+        session_id=row.session_id, nickname=row.nickname, cursor=row.cursor, unit=row.unit
+    )
 
 
 async def advance_cursor(session_id: uuid.UUID) -> int:

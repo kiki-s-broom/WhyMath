@@ -7,20 +7,49 @@ import os
 from pathlib import Path
 from typing import Any
 
-# 저장소 루트 기준 문항 파일 — parents[3] = src/backend/golden → src/backend → src → 저장소 루트
-PROBLEMS_PATH = Path(__file__).resolve().parents[3] / "golden" / "data" / "problems_linear_fn.json"
+# 저장소 루트 기준 문항 폴더 — parents[3] = src/backend/golden → src/backend → src → 저장소 루트
+DATA_DIR = Path(__file__).resolve().parents[3] / "golden" / "data"
+
+# 기본 단원(옛 클라이언트는 unit을 보내지 않는다 — 일차함수 그대로)
+DEFAULT_UNIT = "linear_fn"
+
+# 단원 → 문항 파일(설정 · 분기 장부 B1 · S41). 세 번째 단원은 이 표에 한 줄을 더한다.
+UNIT_PROBLEM_FILES: dict[str, str] = {
+    "linear_fn": "problems_linear_fn.json",
+    "sys_eq": "problems_sys_eq.json",
+}
+
+# 서버가 아는 단원 목록 환경변수(공유 계약 · 기본 "linear_fn,sys_eq")
+UNITS_ENV = "GOLDEN_UNITS"
+
+# 일차함수 문항 파일(1단계부터의 이름 — 옛 호출부·테스트가 쓴다)
+PROBLEMS_PATH = DATA_DIR / UNIT_PROBLEM_FILES[DEFAULT_UNIT]
 
 # 문항 1건 = 공유 계약의 문항 JSON 스키마(id·stem·answer·answer_kind·hint1·concept·source)
 Problem = dict[str, str]
 
 
-def load_problems() -> list[Problem]:
-    """문항 파일을 읽어 문항 목록을 돌려준다(파일 순서 그대로).
+def known_units() -> tuple[str, ...]:
+    """서버가 받는 단원 — `GOLDEN_UNITS`(쉼표 목록 · 없으면 표의 전부) 중 표에 있는 것만.
 
-    `GOLDEN_PROBLEMS_PATH`가 있으면 그 파일을 읽는다 — S40 한정 임시 덮어쓰기(단원 스위치 전에
-    연립방정식 720세션을 돌리려는 것 · 분기 장부 「B1 첫 흔적」 · S41이 `unit`으로 대체하며 지운다).
+    호출 시점에 읽는다(테스트가 수집 뒤에 바꾼다). 표에 없는 이름은 버린다 — 파일이 없는 단원을
+    받으면 GP-2에서 터지기 때문이다.
     """
-    path = Path(os.environ.get("GOLDEN_PROBLEMS_PATH") or PROBLEMS_PATH)
+    raw = os.environ.get(UNITS_ENV)
+    names = [n.strip() for n in raw.split(",")] if raw else list(UNIT_PROBLEM_FILES)
+    return tuple(n for n in names if n in UNIT_PROBLEM_FILES)
+
+
+def problems_path(unit: str = DEFAULT_UNIT) -> Path:
+    """단원의 문항 파일 경로. 모르는 단원이면 ValueError."""
+    if unit not in UNIT_PROBLEM_FILES:
+        raise ValueError(f"모르는 단원: {unit}")
+    return DATA_DIR / UNIT_PROBLEM_FILES[unit]
+
+
+def load_problems(unit: str = DEFAULT_UNIT) -> list[Problem]:
+    """단원의 문항 파일을 읽어 문항 목록을 돌려준다(파일 순서 그대로 · 기본은 일차함수)."""
+    path = problems_path(unit)
     raw: Any = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, list) or not raw:
         raise ValueError(f"문항 파일이 비었거나 배열이 아니다: {path}")
