@@ -8,7 +8,7 @@
 5. 단원 분기 경계: 연립 오개념은 일차함수 문항에 None · 연립 문항에 일차함수 입력은 None ·
    어느 표에도 없는 입력은 ValueError · 일차함수 입력 목록은 1단계 그대로.
 6. 연립 오개념 파일과 코드 규칙의 ID 집합이 다르면 읽기에서 멈춘다.
-7. `GOLDEN_PROBLEMS_PATH`(S40 임시 · B1 첫 흔적)가 문항 로더를 바꾼다.
+7. 단원 로더(S41이 S40의 임시 `GOLDEN_PROBLEMS_PATH`를 대체)가 연립 30문항을 읽는다.
 일차함수 규칙 회귀는 1단계 테스트(`test_sim_errors.py` 등)가 그대로 맡는다.
 """
 
@@ -234,13 +234,12 @@ def test_table_file_and_rules_must_match(tmp_path: Path) -> None:
         e.load_sys_eq_table(short)
 
 
-# ── 문항 경로 덮어쓰기(S40 임시 · B1 첫 흔적) ───────────────────────────────
+# ── 단원 로더(S41 · S40 임시 덮어쓰기를 대체) ───────────────────────────────
 
 
-def test_problems_path_override(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("GOLDEN_PROBLEMS_PATH", raising=False)
+def test_unit_loader_reads_sys_eq() -> None:
     assert problem_bank.load_problems()[0]["id"].startswith("LF-")
-    monkeypatch.setenv("GOLDEN_PROBLEMS_PATH", str(_SYS_EQ_PATH))
-    loaded = problem_bank.load_problems()
+    loaded = problem_bank.load_problems("sys_eq")
     assert len(loaded) == 30 and loaded[0]["id"] == "SE-01"
+    assert problem_bank.problems_path("sys_eq") == _SYS_EQ_PATH
     assert e.unit_of(loaded[0]) == "sys_eq"

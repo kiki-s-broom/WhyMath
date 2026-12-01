@@ -291,13 +291,15 @@ async def run_round(
     state: RunState,
     out: IO[str],
     err: IO[str],
+    unit: str = problem_bank.DEFAULT_UNIT,
 ) -> None:
     """페르소나 1종 × 회차 1개 — GP 세션 1개를 열고 문항 `per_round`개를 차례로 푼다."""
     nick = nickname(persona, round_no)
     started = time.monotonic()
     try:
         opened = await _http(
-            client.post("/golden/session", json={"nickname": nick}), "POST /golden/session"
+            client.post("/golden/session", json={"nickname": nick, "unit": unit}),
+            "POST /golden/session",
         )
         session_id = str(opened["session_id"])
     except _SESSION_ERRORS as exc:
@@ -412,9 +414,13 @@ async def run(
     out_dir: Path,
     *,
     base_url: str | None = None,
+    unit: str = problem_bank.DEFAULT_UNIT,
 ) -> RunState:
-    """계획대로 세션을 돌린다. 결과 줄은 `out_dir/sessions.jsonl`에 세션마다 즉시 쓴다."""
-    bank = {p["id"]: p for p in problem_bank.load_problems()}
+    """계획대로 세션을 돌린다. 결과 줄은 `out_dir/sessions.jsonl`에 세션마다 즉시 쓴다.
+
+    `unit`은 세션을 여는 단원이다(S41 · `POST /golden/session`의 unit · 문항 은행도 그 단원).
+    """
+    bank = {p["id"]: p for p in problem_bank.load_problems(unit)}
     out_dir.mkdir(parents=True, exist_ok=True)
     # 같은 폴더의 지난 실행 보고서를 먼저 지운다 — 이번 실행이 도중에 죽으면 보고서가 없어야 한다
     # (남아 있으면 지난 실행 숫자가 이번 것처럼 보인다 · S20 2026-11-21 Kiki 머신 실측:
@@ -430,7 +436,7 @@ async def run(
             for round_no in range(1, plan.rounds + 1):
                 for persona in plan.personas:
                     await run_round(
-                        client, persona, round_no, plan.per_round, bank, state, out, err
+                        client, persona, round_no, plan.per_round, bank, state, out, err, unit
                     )
     return state
 
@@ -521,6 +527,12 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         default=None,
         help="문항 수 제한(테스트·점검용 · 1회차만 · 기본 30 전부)",
     )
+    parser.add_argument(
+        "--unit",
+        default=problem_bank.DEFAULT_UNIT,
+        choices=problem_bank.UNIT_PROBLEM_FILES,
+        help="세션 단원(S41 · 기본 linear_fn · 연립방정식은 sys_eq)",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
 
@@ -532,7 +544,9 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     notes = [cut_note] if cut_note else []
     if cut_note:
         print(f"SIM_NOTE {cut_note}", file=sys.stderr)
-    n_problems = len(problem_bank.load_problems())
+    if args.unit != problem_bank.DEFAULT_UNIT:
+        notes.append(f"unit={args.unit}")
+    n_problems = len(problem_bank.load_problems(args.unit))
     if args.problems is not None:
         if not 1 <= args.problems <= n_problems:
             parser.error(f"--problems는 1~{n_problems}")
@@ -554,7 +568,7 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     fake = env.get("GOLDEN_FAKE_LLM") == "1"
     out_dir = Path(args.out_dir) if args.out_dir else OUT_ROOT / args.date
 
-    state = asyncio.run(run(plan, out_dir, base_url=args.base_url))
+    state = asyncio.run(run(plan, out_dir, base_url=args.base_url, unit=args.unit))
     exit_code = report(state, out_dir, date=args.date, fake=fake, plan=plan, notes=notes)
     print(_summary(state, out_dir, fake, exit_code))
     return exit_code

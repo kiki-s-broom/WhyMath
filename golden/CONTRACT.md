@@ -36,6 +36,15 @@
 | ID | 위치 | 무엇이 갈라지나 | 종류 | Subject Contract 후보 줄 | 발견 세션 | 커밋 |
 | --- | --- | --- | --- | --- | --- | --- |
 | B5 | `sim/errors.py` 주입기 | 오개념별 틀린 답 규칙 — 연립 문항은 연립 표(오개념 ID → 순서쌍 규칙 6종 + 적용 대상 아님 3종)를 읽고, 일차함수 문항은 1단계 OP 코드 표를 읽는다(`inject`·`topic_misconception`·`inputs_for`가 `unit_of(problem)`로 갈림 · 러너 `pick_injection`은 `inputs_for`만 부른다 · 실제 분기는 이 세 함수의 `if unit_of(...)`다) | 코드 | `inject(problem, misconception)`이 단원별 규칙 테이블을 읽는 구조(지금은 세 함수의 if — 표 주도로 내리는 것은 3단계) | S40 | 커밋 015e9bf2 |
+| B1 | GP-2 문항 로더(`problems.py`) | 단원 → 문항 파일: `problems_linear_fn.json` vs `problems_sys_eq.json`. 표 `UNIT_PROBLEM_FILES`(딕셔너리)와 서버가 받는 단원 목록 `GOLDEN_UNITS`(환경변수)로 정한다. 세션 표 `golden.sessions.unit` 열에 단원을 두고 `next`·`answer`·`_graded`가 `load_problems(row.unit)`로 그 단원의 문항을 읽는다 — `if unit == …` 분기 없이 값만 넘긴다. 러너는 `--unit`으로 세션을 연다(단원이 기본값이 아니면 실행 메모에 `unit=…` 한 줄) | 설정 | `problems_path(unit)` · `GOLDEN_UNITS` | S41 | 커밋 111f7c0e |
+| B2 | GP-5 `grade.py` | 답 비교: 수 하나 vs 순서쌍 — `is_correct`가 `answer_kind == "pair"`면 `_parse_pair`(괄호·쉼표·`x=…, y=…`·`x=… y=…`·전각 쉼표·`−` · 접두·꼬리는 일차함수와 같은 규칙)와 `_same_pair`(성분마다 `_same_number` · 순서 고정)로 판정한다. 일차함수 경로는 그대로(특성화 32개 + 꼬리 보조 불변) | 코드 | `answer_type ∈ {number, expression, pair}`와 각 비교기 | S42 | 커밋 68b0852f |
 
-- 분기 1개(B5 · 코드).
-- **B1(데이터)의 첫 흔적(정식 줄은 S41):** S40이 `problems.py`의 `load_problems`에 환경변수 `GOLDEN_PROBLEMS_PATH` 덮어쓰기 한 줄을 넣었다(단원 스위치 전에 연립 720세션을 돌리려는 임시 장치 · 단원 값으로 갈라지지 않고 경로만 바꾼다). S41이 `unit`으로 대체하며 지운다 — 그때 B1 줄을 적는다.
+- 분기 3개(B5 · 코드 · B1 · 설정 · B2 · 코드). 코드 분기 수 2.
+- **B1(데이터)의 첫 흔적(정식 줄은 S41):** S40이 `problems.py`의 `load_problems`에 환경변수 `GOLDEN_PROBLEMS_PATH` 덮어쓰기 한 줄을 넣었다(단원 스위치 전에 연립 720세션을 돌리려는 임시 장치 · 단원 값으로 갈라지지 않고 경로만 바꾼다). S41이 `unit`으로 대체하며 지운다 — 그때 B1 줄을 적는다. **(S41: 지웠고 위 B1 줄을 적었다.)**
+
+## 세션별 변경 줄 수 (골든 코드만 · `.py`·`.dart` · 데이터·설정 파일 제외)
+
+| 세션 | 명령 | 더한 줄 | 뺀 줄 | 파일 |
+| --- | --- | --- | --- | --- |
+| S41 | `git diff --numstat origin/main -- src/backend/golden src/mobile/lib/golden`(`.py`·`.dart`만 · 기준 main `a0477512`) | 99 | 26 | `api.py` +19/−6 · `problems.py` +36/−7 · `sim/run.py` +20/−6 · `store.py` +24/−7 |
+| S42 | `git diff --numstat <S41 커밋 4d7d0026> -- src/backend/golden src/mobile/lib/golden`(`.py`·`.dart`만) | 41 | 0 | `grade.py` +41/−0 |

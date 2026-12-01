@@ -71,6 +71,8 @@ class SessionIn(BaseModel):
     """POST /golden/session 본문 — 학생 식별자는 닉네임 문자열뿐이다."""
 
     nickname: str = Field(min_length=1, max_length=20)
+    # 세션의 단원(S41 · 선택 · 기본 일차함수 — 옛 클라이언트는 무변경). GOLDEN_UNITS 밖이면 422
+    unit: str = problems.DEFAULT_UNIT
 
 
 class AnswerIn(BaseModel):
@@ -100,8 +102,15 @@ async def _require_session(raw: str) -> store.SessionRow:
 @router.post("/session")
 async def start_session(body: SessionIn) -> dict[str, object]:
     """GP-1 세션 시작 — 같은 닉네임이면 숙련도를 이어받고 session_id만 새로 발급한다."""
-    session_id, mastery = await store.create_session(body.nickname)
-    return {"session_id": str(session_id), "nickname": body.nickname, "mastery": mastery}
+    if body.unit not in problems.known_units():
+        raise HTTPException(status_code=422, detail=f"모르는 단원: {body.unit}")
+    session_id, mastery = await store.create_session(body.nickname, body.unit)
+    return {
+        "session_id": str(session_id),
+        "nickname": body.nickname,
+        "mastery": mastery,
+        "unit": body.unit,
+    }
 
 
 @router.get("/next")
@@ -111,9 +120,13 @@ async def next_problem(session_id: str) -> dict[str, object]:
     조회만 하고 cursor를 옮기지 않는다(판정이 나야 다음 문제로 넘어간다).
     """
     row = await _require_session(session_id)
-    items = problems.load_problems()
+    items = problems.load_problems(row.unit)
     position = row.cursor % len(items)
-    return problems.public_view(items[position], index=position + 1, total=len(items))
+    view = problems.public_view(items[position], index=position + 1, total=len(items))
+    # S41 — 앱이 입력 안내를 바꾸는 데만 쓴다(판정은 서버)
+    view["unit"] = row.unit
+    view["answer_kind"] = items[position]["answer_kind"]
+    return view
 
 
 @router.post("/answer")
@@ -124,7 +137,7 @@ async def answer(body: AnswerIn) -> dict[str, object]:
     ④오답이고 3회를 이미 썼으면 graded(정답 공개, 비난 표현 금지).
     """
     row = await _require_session(body.session_id)
-    items = problems.load_problems()
+    items = problems.load_problems(row.unit)
     problem = next((p for p in items if p["id"] == body.problem_id), None)
     if problem is None:
         raise HTTPException(status_code=404, detail="알 수 없는 problem_id")
@@ -330,7 +343,7 @@ async def _graded(
         kind="graded",
         correct=correct,
     )
-    items = problems.load_problems()
+    items = problems.load_problems(row.unit)
     if items[row.cursor % len(items)]["id"] == problem["id"]:
         await store.advance_cursor(row.session_id)
     # GP-6 숙련도 갱신: 맞으면 +0.10, 틀리면 −0.05 → set_mastery가 0.0~1.0 잘라내기·둘째 자리 반올림
