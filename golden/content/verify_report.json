@@ -1,0 +1,1462 @@
+{
+ "spec_version": 1,
+ "spec_hash": "ee4d35ee0d19",
+ "candidates": 90,
+ "v1_fail": 2,
+ "v2_fail": 18,
+ "v3_fail": 2,
+ "reached_v4": 68,
+ "v4": {
+  "consensus": 14,
+  "disagree": 54,
+  "reject": 0
+ },
+ "yield": 0.1556,
+ "yield_max": 0.3333,
+ "auto_pass_rate": 0.2059,
+ "disagree_rate": 0.7941,
+ "most_failed_stage": "v2",
+ "tokens": {
+  "A": {
+   "seat": "A",
+   "model": "deepseek/deepseek-v4-pro",
+   "calls": 68,
+   "errors": 0,
+   "error_kinds": {},
+   "input_tokens": 92434,
+   "output_tokens": 8943,
+   "tokens_unknown_calls": 0,
+   "elapsed_s": 175.7
+  },
+  "B": {
+   "seat": "B",
+   "model": "qwen2.5:7b",
+   "calls": 68,
+   "errors": 0,
+   "error_kinds": {},
+   "input_tokens": 98608,
+   "output_tokens": 3786,
+   "tokens_unknown_calls": 0,
+   "elapsed_s": 103.0
+  }
+ },
+ "cost_usd": null,
+ "by_difficulty": {
+  "consensus": {
+   "1": 6,
+   "2": 5,
+   "3": 3
+  },
+  "disagree": {
+   "1": 13,
+   "2": 29,
+   "3": 12
+  }
+ },
+ "difficulty_fill": {
+  "1": {
+   "target": 8,
+   "consensus": 6
+  },
+  "2": {
+   "target": 14,
+   "consensus": 5
+  },
+  "3": {
+   "target": 8,
+   "consensus": 3
+  }
+ },
+ "by_seat": {
+  "A": {
+   "candidates": 45,
+   "v1": 0,
+   "v2": 0,
+   "v3": 2,
+   "consensus": 12,
+   "disagree": 31,
+   "reject": 0
+  },
+  "B": {
+   "candidates": 45,
+   "v1": 2,
+   "v2": 18,
+   "v3": 0,
+   "consensus": 2,
+   "disagree": 23,
+   "reject": 0
+  }
+ },
+ "reviewer_full_rate_by_gen_seat": {
+  "A": {
+   "A": {
+    "scored": 43,
+    "full": 12,
+    "rate": 0.2791
+   },
+   "B": {
+    "scored": 25,
+    "full": 3,
+    "rate": 0.12
+   }
+  },
+  "B": {
+   "A": {
+    "scored": 43,
+    "full": 42,
+    "rate": 0.9767
+   },
+   "B": {
+    "scored": 25,
+    "full": 15,
+    "rate": 0.6
+   }
+  }
+ },
+ "duplicates_reaching_v4": [
+  [
+   "A-001",
+   "A-007"
+  ],
+  [
+   "A-002",
+   "A-008",
+   "A-011"
+  ],
+  [
+   "A-013",
+   "A-022"
+  ],
+  [
+   "A-026",
+   "A-036"
+  ],
+  [
+   "B-003",
+   "B-021",
+   "B-022",
+   "B-034",
+   "B-037",
+   "B-040",
+   "B-043"
+  ]
+ ],
+ "inequality_bank_checked": 600,
+ "stopped_after": "v4",
+ "started_at": "2026-12-01T01:20:52+00:00",
+ "finished_at": "2026-12-01T01:23:55+00:00",
+ "rejects": [
+  {
+   "cand_id": "A-018",
+   "stage": "v3",
+   "reasons": [
+    "상황문 유사 A-044 (자카드 0.63)"
+   ]
+  },
+  {
+   "cand_id": "A-044",
+   "stage": "v3",
+   "reasons": [
+    "상황문 유사 A-018 (자카드 0.63)"
+   ]
+  },
+  {
+   "cand_id": "B-006",
+   "stage": "v2",
+   "reasons": [
+    "x의 해 분모 7 > 5"
+   ]
+  },
+  {
+   "cand_id": "B-007",
+   "stage": "v2",
+   "reasons": [
+    "식 2이 일차가 아님(차수 2)"
+   ]
+  },
+  {
+   "cand_id": "B-008",
+   "stage": "v2",
+   "reasons": [
+    "x의 해 분모 7 > 5"
+   ]
+  },
+  {
+   "cand_id": "B-012",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (4, 0))"
+   ]
+  },
+  {
+   "cand_id": "B-016",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (21/5, 16/5))"
+   ]
+  },
+  {
+   "cand_id": "B-018",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (18/5, 13/5))"
+   ]
+  },
+  {
+   "cand_id": "B-019",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (24, 58))"
+   ]
+  },
+  {
+   "cand_id": "B-023",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (14/5, 9/5))"
+   ]
+  },
+  {
+   "cand_id": "B-024",
+   "stage": "v2",
+   "reasons": [
+    "answer 형식(정수 또는 분자/분모 꼴이 아님)"
+   ]
+  },
+  {
+   "cand_id": "B-025",
+   "stage": "v2",
+   "reasons": [
+    "식 2이 일차가 아님(차수 2)"
+   ]
+  },
+  {
+   "cand_id": "B-027",
+   "stage": "v1",
+   "reasons": [
+    "answer가 문자열 2개가 아님"
+   ]
+  },
+  {
+   "cand_id": "B-029",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (200, 500))"
+   ]
+  },
+  {
+   "cand_id": "B-030",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (16/5, 6/5))"
+   ]
+  },
+  {
+   "cand_id": "B-031",
+   "stage": "v1",
+   "reasons": [
+    "연계 오개념이 없음(misconception_coverage)"
+   ]
+  },
+  {
+   "cand_id": "B-032",
+   "stage": "v2",
+   "reasons": [
+    "식 2이 일차가 아님(차수 2)"
+   ]
+  },
+  {
+   "cand_id": "B-033",
+   "stage": "v2",
+   "reasons": [
+    "x의 해 분모 13 > 5"
+   ]
+  },
+  {
+   "cand_id": "B-036",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (7, 9/2))"
+   ]
+  },
+  {
+   "cand_id": "B-039",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (9/5, 11/5))"
+   ]
+  },
+  {
+   "cand_id": "B-042",
+   "stage": "v2",
+   "reasons": [
+    "x의 해 분모 7 > 5"
+   ]
+  },
+  {
+   "cand_id": "B-044",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (14/5, 9/5))"
+   ]
+  }
+ ],
+ "reviewed": {
+  "A-001": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-002": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-003": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-004": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-005": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-006": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-007": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-008": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-009": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-010": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-011": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-012": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-013": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-014": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-015": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-016": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-017": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-019": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-020": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-021": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-022": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-023": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-024": {
+   "A": {
+    "standards": 0,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 0
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-025": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 0
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-026": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-027": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-028": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-029": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-030": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-031": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-032": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-033": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-034": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-035": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-036": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-037": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-038": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-039": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-040": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "A-041": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-042": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-043": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "A-045": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 0
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-001": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-002": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-003": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-004": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-005": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-009": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-010": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 0
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-011": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-013": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-014": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-015": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-017": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "B-020": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-021": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 0,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-022": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-026": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 0
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-028": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "consensus"
+  },
+  "B-034": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-035": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-037": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-038": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-040": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 0,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-041": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-043": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 0
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "B-045": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  }
+ }
+}
