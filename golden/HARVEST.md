@@ -588,3 +588,14 @@ GP-4 튜터 응답에서 정답 노출을 잡는 옛 함수 — 함수 이름 �
 | 가져온 것 | 버린 것 | 이유 | 세션 |
 | --- | --- | --- | --- |
 | `golden/eval/value_exposure.py` · `golden/eval/leak_guard.py`(S32R 판 그대로 · 기본 켬) | 없음 | S34R 재판정 효과 있음 — 안전장치로 기본 켬(실제 1,670턴 발동 0회) | GOLD-44 |
+
+## 문항 검증기 V1 옛 자산 (S38 · 2단계 · 2026-11-30 · 기준 main `1223eba6` · 인용 F-Q2)
+
+- 대상(지시문 할 일 1): 옛 `whymath_backend/l3/equivalent/acceptance.py`의 `_evaluate_latex`·`_evaluate_hygiene`.
+- 두 함수 모두 옛 `schema.Problem` 객체를 받는다. 후보는 dict라 입력 타입이 맞지 않는다. 또 두 모듈 모두 `golden/LEGACY_MANIFEST.txt`에 있어 새 import가 금지다.
+- `_evaluate_latex`가 부르는 핵심 `latex_gate.scan_latex_issue(text)`는 문자열을 받고 표준 라이브러리만 쓴다(의존 0). 그래서 그 함수만 복사했다.
+- `_evaluate_hygiene`는 옛 `Problem`을 받고(입력 타입 불일치) 해설 필드를 검사하는데 그 필드가 후보에 없다. 그래서 버렸다. V1의 나머지 규칙(필드·길이·소문항·오개념 ID)은 새로 썼다.
+
+| 가져온 것 | 버린 것 | 이유 | 세션 |
+| --- | --- | --- | --- |
+| `l3/equivalent/latex_gate.py::scan_latex_issue`·`_count_unescaped` → `golden/content/legacy_checks.py`(실행 코드 그대로 · 설명문은 다시 씀 · 특성화 `tests/golden/characterization/test_v1_legacy.py` 입력 10 → 출력 10) | `acceptance._evaluate_hygiene`(입력 타입 불일치 · 검사하는 해설 필드가 후보에 없음) · `acceptance._evaluate_latex` 껍데기(입력 타입 불일치 — 속의 `scan_latex_issue`만 씀) | 복사: 문자열 함수 · 의존 0 · LEGACY_MANIFEST라 import 불가 | S38 |
