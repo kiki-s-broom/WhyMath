@@ -640,8 +640,10 @@ def inject(problem: Problem, misconception_id: str) -> WrongAnswer | None:
 # 연립일차방정식 규칙 표 (S40 · 분기 B5)
 # ──────────────────────────────────────────────────────────────────────
 #
-# 단원별 규칙 테이블을 읽는 구조다. 지금은 일차함수 표(`MISCONCEPTION_RULES` — OP 코드 규칙)와
-# 연립 표(`SYS_EQ_RULES` — 오개념 ID → 순서쌍 규칙) 두 딕셔너리다(`UNIT_RULE_TABLES`).
+# 규칙 표는 단원마다 따로다 — 일차함수 표(`MISCONCEPTION_RULES` — OP 코드 규칙)와
+# 연립 표(`SYS_EQ_RULES` — 오개념 ID → 순서쌍 규칙) 두 딕셔너리. 어느 표를 읽을지는
+# `inject`·`inputs_for`·`topic_misconception` 세 함수의 `if unit_of(...)`가 정한다(분기 B5).
+# `UNIT_RULE_TABLES`는 두 표의 오개념 ID 목록을 모은 색인일 뿐 실행 경로가 읽지 않는다.
 # 연립 표의 오개념 목록은 `golden/data/misconceptions_sys_eq.json`(S36 · 9건)에서 읽고, 각 ID의
 # `wrong_answer_rule`(한 줄 설명)을 아래 함수가 계산으로 옮긴다.
 # 파일에 있는데 함수가 없거나 그 반대면 읽기에서 멈춘다(빈 표가 "오개념 없음"으로 보이면 안 된다).
@@ -875,7 +877,8 @@ def load_sys_eq_table(
 SYS_EQ_RULES = load_sys_eq_table()
 SYS_EQ_INPUTS: tuple[str, ...] = tuple(SYS_EQ_RULES)
 
-# 단원 → 규칙 표(B5 · Subject Contract 후보 줄 「inject가 단원별 규칙 테이블을 읽는 구조」)
+# 단원 → 오개념 ID 목록 색인(테스트·보고용) — 실행 경로는 세 함수의 if다.
+# OP 코드 입력은 들어 있지 않다(러너의 일차함수 입력 표는 `ALL_INPUTS`).
 UNIT_RULE_TABLES: dict[str, tuple[str, ...]] = {
     LINEAR_UNIT: tuple(MISCONCEPTION_RULES),
     SYS_EQ_UNIT: SYS_EQ_INPUTS,
