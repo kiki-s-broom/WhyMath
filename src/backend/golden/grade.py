@@ -124,6 +124,40 @@ def _parse(text: str) -> sympy.Expr:
     return expr
 
 
+# 순서쌍(S42 · B2) — `x=3, y=1`·`x=3 y=1`(공백은 정규화에서 사라진다) 꼴. 괄호 꼴은 아래 함수가 본다
+_PAIR_XY = re.compile(r"^x=(?P<x>[^,=]+?),?y=(?P<y>[^,=]+)$")
+
+
+def _parse_pair(text: str) -> tuple[sympy.Expr, sympy.Expr] | None:
+    """순서쌍 입력 → (x 성분, y 성분). 순서쌍 꼴이 아니면 None(성분을 읽지 못하면 ValueError).
+
+    받는 꼴: `(3, 1)` · `3, 1` · `x=3, y=1` · `x=3 y=1` · 전각 쉼표(NFKC로 반각) · `−`(U+2212).
+    접두·꼬리(`답:`·`요`·`?` 등)는 일차함수와 같은 규칙으로 뗀다. 마지막 `=` 뒤만 보는 일차함수
+    규칙은 쓰지 않는다(`x=3, y=1`을 `1`로 읽게 되므로 — 순서쌍 파싱이 그 규칙보다 먼저다).
+    성분이 둘이 아니면(`3` · `(3, 1, 2)`) None이다.
+    """
+    s = unicodedata.normalize("NFKC", text).translate(_SYMBOL_MAP)
+    s = re.sub(r"\s+", "", s)
+    s = _strip_affixes(s)
+    match = _PAIR_XY.match(s)
+    if match:
+        parts = [match.group("x"), match.group("y")]
+    else:
+        if s.startswith("(") and s.endswith(")"):
+            s = s[1:-1]
+        parts = s.split(",")
+    if len(parts) != 2 or not all(parts):
+        return None
+    return _parse(_strip_affixes(parts[0])), _parse(_strip_affixes(parts[1]))
+
+
+def _same_pair(
+    student: tuple[sympy.Expr, sympy.Expr], answer: tuple[sympy.Expr, sympy.Expr]
+) -> bool:
+    """두 순서쌍이 같은지 — 성분마다 `_same_number` · 순서 고정(`(1, 3)`은 `(3, 1)`이 아니다)."""
+    return _same_number(student[0], answer[0]) and _same_number(student[1], answer[1])
+
+
 def _same_number(student: sympy.Expr, answer: sympy.Expr) -> bool:
     """두 수가 같은지(nsimplify 후 차이 ≤ 1e-9). 변수가 남아 있으면 수가 아니므로 False."""
     if student.free_symbols or answer.free_symbols:
@@ -140,6 +174,13 @@ def _same_expression(student: sympy.Expr, answer: sympy.Expr) -> bool:
 def is_correct(problem: Problem, student_text: str) -> bool:
     """학생 답이 정답인지 판정한다. 파싱 실패는 오답(False)이며 예외 타입명을 로그에 남긴다."""
     try:
+        # B2(S42) — 답 유형 순서쌍은 따로 읽고 비교한다(일차함수 경로는 아래 그대로)
+        if problem["answer_kind"] == "pair":
+            student_pair = _parse_pair(student_text)
+            answer_pair = _parse_pair(problem["answer"])
+            if student_pair is None or answer_pair is None:
+                raise ValueError("순서쌍 꼴이 아니다")
+            return _same_pair(student_pair, answer_pair)
         student = _parse(normalize(student_text))
         answer = _parse(normalize(problem["answer"]))
         if problem["answer_kind"] == "expression":

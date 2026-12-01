@@ -20,8 +20,9 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
 
+from golden import grade
 from golden import problems as problem_bank
-from golden.sim import errors
+from golden.sim import errors, metrics
 
 EXPECTED_SESSIONS = 720
 
@@ -128,6 +129,27 @@ def main(argv: list[str]) -> int:
         p["id"] for p in problems if errors._pair_text(errors._sys_info(p).answer) != p["answer"]
     ]
 
+    # M3 재채점(S42 할 일 4) — 세션을 다시 돌리지 않고 jsonl의 학생 입력을 지금 채점기로 다시 매긴다.
+    # 채점기에 순서쌍 비교기(B2)가 들어간 판이면 이 값이 "B2 뒤" M3다.
+    rescored = []
+    for row in rows:
+        pid = row.get("problem_id")
+        if pid not in bank:
+            rescored.append(row)
+            continue
+        turns = [
+            dict(t, correct=grade.is_correct(bank[pid], str(t.get("student") or "")))
+            for t in row.get("turns", [])
+        ]
+        rescored.append(dict(row, turns=turns))
+    m3_known = m3_mismatched = 0
+    for row in rescored:
+        known, mismatched = metrics.judged_mismatches(row)
+        m3_known += known
+        m3_mismatched += mismatched
+    m3_rescored = round(m3_mismatched / m3_known, 4) if m3_known else None
+    has_pair = hasattr(grade, "_same_pair")
+
     def metric(name: str) -> str:
         item = report.get(name) or {}
         return f"{item.get('value')}"
@@ -136,7 +158,8 @@ def main(argv: list[str]) -> int:
         f"S40_CHECK ok={not problems_found} problems={problems_found}",
         (
             f"S40_RUN mode={report.get('mode')} sessions={report.get('sessions')} "
-            f"M1={metric('M1')} M2={metric('M2')} M3={metric('M3')}(B2 전 · 해석 안 함) "
+            f"M1={metric('M1')} M2={metric('M2')} M3={metric('M3')}"
+            f"({'실행 때 채점기' if not has_pair else '채점기 판에 따라'} · 재채점 줄 참고) "
             f"M4={metric('M4')} M5={metric('M5')} skipped={skipped} "
             f"degraded_tutor_turns={meta.get('degraded_tutor_turns')} "
             f"leak_undecidable={meta.get('leak_undecidable_sessions')} "
@@ -152,6 +175,10 @@ def main(argv: list[str]) -> int:
             f"by_misconception={dict(sorted(by_mis.items()))} unmapped={unmapped}"
         ),
         f"S40_SYMPY mismatched={sympy_bad}",
+        (
+            f"S40_M3_RESCORED value={m3_rescored} known={m3_known} mismatched={m3_mismatched} "
+            f"grade_has_pair={has_pair}"
+        ),
     ]
     for pid in sorted(per_problem):
         s = per_problem[pid]
