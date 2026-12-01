@@ -26,7 +26,7 @@
 | B3 | GP-4 튜터 프롬프트 | 단원 용어 블록(기울기·절편 vs 가감법·대입법) | 예상 · 설정 | `unit_glossary` 문자열 |
 | B4 | GP-5 오개념 매칭 | `misconceptions_lf.json` vs `misconceptions_sys_eq.json` | 예상 · 데이터 | `misconceptions_path(unit)` |
 | B5 | `sim/errors.py` 주입기 | 오개념별 틀린 답 규칙 | 예상 · **코드** | `inject(problem, misconception)`이 단원별 규칙 테이블을 읽는 구조 |
-| B1 | GP-2 문항 로더(`problems.py`) | 단원 → 문항 파일: `problems_linear_fn.json` vs `problems_sys_eq.json`. 표 `UNIT_PROBLEM_FILES`(딕셔너리)와 서버가 받는 단원 목록 `GOLDEN_UNITS`(환경변수)로 정한다. 세션 표 `golden.sessions.unit` 열에 단원을 두고 `next`·`answer`·`_graded`가 `load_problems(row.unit)`로 그 단원의 문항을 읽는다 — `if unit == …` 분기 없이 값만 넘긴다. 러너는 `--unit`으로 세션을 연다(단원이 기본값이 아니면 실행 메모에 `unit=…` 한 줄) | 설정 | `problems_path(unit)` · `GOLDEN_UNITS` | S41 | (이 줄과 같은 커밋 — `S41: 단원 스위치 B1`) |
+| B1 | GP-2 문항 로더(`problems.py`) | 단원 → 문항 파일: `problems_linear_fn.json` vs `problems_sys_eq.json`. 표 `UNIT_PROBLEM_FILES`(딕셔너리)와 서버가 받는 단원 목록 `GOLDEN_UNITS`(환경변수)로 정한다. 세션 표 `golden.sessions.unit` 열에 단원을 두고 `next`·`answer`·`_graded`가 `load_problems(row.unit)`로 그 단원의 문항을 읽는다 — `if unit == …` 분기 없이 값만 넘긴다. 러너는 `--unit`으로 세션을 연다(단원이 기본값이 아니면 실행 메모에 `unit=…` 한 줄) | 설정 | `problems_path(unit)` · `GOLDEN_UNITS` | S41 | 커밋 111f7c0e |
 | B6 | GP-6 BKT 파라미터 | 초기 숙련도·학습률·추측률·실수율 | 예상 · 설정 | `bkt_params(unit)` |
 | B7 | `golden.students`/`mastery_shadow` | 숙련도를 단원별로 따로 쌓음 | 예상 · 스키마(데이터) | `(student, unit)` 복합 키 |
 
