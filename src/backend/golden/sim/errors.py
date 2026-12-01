@@ -26,6 +26,7 @@ import argparse
 import ast
 import csv
 import json
+import math
 import re
 import sys
 from collections.abc import Callable
@@ -661,8 +662,6 @@ MISCONCEPTIONS_SE_PATH = (
     Path(__file__).resolve().parents[4] / "golden" / "data" / "misconceptions_sys_eq.json"
 )
 
-_SX, _SY = sympy.symbols("x y")
-
 # 식 한 개 = (x 계수, y 계수, 우변 상수) — a·x + b·y = c
 _Line = tuple[Fraction, Fraction, Fraction]
 _Pair = tuple[Fraction, Fraction]
@@ -692,21 +691,99 @@ def _literal_list(problem: Problem, key: str) -> list[str]:
     return [str(item) for item in raw]
 
 
-def _fraction(value: sympy.Expr) -> Fraction:
-    rational = sympy.Rational(value)
-    return Fraction(int(rational.p), int(rational.q))
+# 일차식 토큰 — 수(정수·소수) · 미지수 x·y · 연산자 · 괄호
+_TOKEN = re.compile(r"\s*(?:(?P<num>\d+(?:\.\d+)?)|(?P<var>[xy])|(?P<op>[-+*/()]))")
+
+
+class _LinearParser:
+    """`=0` 꼴 좌변 일차식 문자열 → (x 계수, y 계수, 상수). SymPy 파서를 부르지 않는다.
+
+    CAS 파서는 안전 진입점(`whymath_backend.l3.safe_parse`)으로만 불러야 하는데(tests/infra
+    CAS 진입점 거버넌스), 주입기는 옛 모듈을 import하지 않는다(`test_sim_errors.py` — LLM·옛
+    로더 없음). 그래서 일차식만 읽는 작은 재귀 하강 파서를 둔다. 곱은 한쪽이 상수일 때만,
+    나눗셈은 상수로만 허용한다(그 밖은 일차식이 아니므로 ValueError). 수는 분수로 정확히 읽는다.
+    """
+
+    def __init__(self, text: str) -> None:
+        self.tokens: list[str] = []
+        pos = 0
+        while pos < len(text):
+            match = _TOKEN.match(text, pos)
+            if match is None or match.end() == pos:
+                if text[pos:].strip() == "":
+                    break
+                raise ValueError(f"읽을 수 없는 문자: {text!r}")
+            self.tokens.append(match.group("num") or match.group("var") or match.group("op"))
+            pos = match.end()
+        self.index = 0
+
+    def _peek(self) -> str | None:
+        return self.tokens[self.index] if self.index < len(self.tokens) else None
+
+    def _take(self) -> str:
+        token = self._peek()
+        if token is None:
+            raise ValueError("식이 중간에 끝났다")
+        self.index += 1
+        return token
+
+    def parse(self) -> _Line:
+        form = self._expr()
+        if self._peek() is not None:
+            raise ValueError(f"남은 토큰: {self.tokens[self.index:]}")
+        return form
+
+    def _expr(self) -> _Line:
+        form = self._term()
+        while self._peek() in ("+", "-"):
+            sign = 1 if self._take() == "+" else -1
+            other = self._term()
+            form = (form[0] + sign * other[0], form[1] + sign * other[1], form[2] + sign * other[2])
+        return form
+
+    def _term(self) -> _Line:
+        form = self._factor()
+        while self._peek() in ("*", "/"):
+            op = self._take()
+            other = self._factor()
+            if op == "/":
+                if other[0] or other[1] or other[2] == 0:
+                    raise ValueError("상수가 아닌 수(또는 0)로 나눈다")
+                form = (form[0] / other[2], form[1] / other[2], form[2] / other[2])
+            elif other[0] == 0 and other[1] == 0:
+                form = (form[0] * other[2], form[1] * other[2], form[2] * other[2])
+            elif form[0] == 0 and form[1] == 0:
+                form = (other[0] * form[2], other[1] * form[2], other[2] * form[2])
+            else:
+                raise ValueError("미지수끼리 곱한다(일차식이 아님)")
+        return form
+
+    def _factor(self) -> _Line:
+        token = self._take()
+        zero = Fraction(0)
+        if token == "-":
+            inner = self._factor()
+            return (-inner[0], -inner[1], -inner[2])
+        if token == "+":
+            return self._factor()
+        if token == "(":
+            inner = self._expr()
+            if self._take() != ")":
+                raise ValueError("괄호가 닫히지 않았다")
+            return inner
+        if token == "x":
+            return (Fraction(1), zero, zero)
+        if token == "y":
+            return (zero, Fraction(1), zero)
+        if token[0].isdigit():
+            return (zero, zero, Fraction(token))
+        raise ValueError(f"뜻밖의 토큰: {token}")
 
 
 def _line(text: str) -> _Line:
-    """`=0` 꼴 좌변 문자열 → (a, b, c). 일차가 아니거나 다른 문자가 있으면 ValueError."""
-    expr = sympy.expand(sympy.parse_expr(text, local_dict={"x": _SX, "y": _SY}))
-    poly = sympy.Poly(expr, _SX, _SY)
-    if poly.total_degree() > 1:
-        raise ValueError(f"일차식이 아니다: {text}")
-    a = _fraction(poly.coeff_monomial(_SX))
-    b = _fraction(poly.coeff_monomial(_SY))
-    c = -_fraction(poly.coeff_monomial(1))
-    return a, b, c
+    """`=0` 꼴 좌변 문자열 → (a, b, c) — a·x + b·y = c. 일차가 아니면 ValueError."""
+    a, b, constant = _LinearParser(text).parse()
+    return a, b, -constant
 
 
 def _solve_pair(first: _Line, second: _Line) -> _Pair | None:
@@ -782,7 +859,7 @@ def _se_partial_multiply(info: _SysInfo) -> _Pair | None:
     for index, (a, b, c) in enumerate(info.lines):
         if a.denominator == 1 and b.denominator == 1:
             continue
-        multiplier = Fraction(sympy.ilcm(a.denominator, b.denominator, c.denominator))
+        multiplier = Fraction(math.lcm(a.denominator, b.denominator, c.denominator))
         wrong: _Line = (a * multiplier, b * multiplier, c)
         other = info.lines[1 - index]
         return _solve_pair(wrong, other) if index == 0 else _solve_pair(other, wrong)

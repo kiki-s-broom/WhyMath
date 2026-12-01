@@ -165,6 +165,39 @@ def test_rule_not_applicable_is_none(equations: list[str], answer: str, mis_id: 
     assert e.inject(_synthetic(equations, answer), mis_id) is None
 
 
+# ── 일차식 파서(SymPy 파서를 부르지 않는다) ──────────────────────────────
+
+
+def test_linear_parser_matches_sympy_on_all_equations() -> None:
+    x, y = sympy.symbols("x y")
+    for problem in _sys_problems():
+        for text in ast.literal_eval(problem["equations"]):
+            a, b, c = e._line(text)
+            expected = sympy.expand(sympy.parse_expr(text, local_dict={"x": x, "y": y}))
+            assert sympy.expand(a * x + b * y - c - expected) == 0, (problem["id"], text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "0.1*x + 0.25*y - 1",
+            (Fraction(1, 10), Fraction(1, 4), Fraction(1)),
+        ),  # 소수는 정확한 분수
+        ("-(x - 3)", (Fraction(-1), Fraction(0), Fraction(-3))),
+        ("2*(x + 1)/3 - y", (Fraction(2, 3), Fraction(-1), Fraction(-2, 3))),
+    ],
+)
+def test_linear_parser_values(text: str, expected: tuple[Fraction, Fraction, Fraction]) -> None:
+    assert e._line(text) == expected
+
+
+@pytest.mark.parametrize("text", ["x*y - 1", "x/y", "x**2", "2*z + 1", "(x + 1", "x + y -"])
+def test_linear_parser_rejects_non_linear_or_broken(text: str) -> None:
+    with pytest.raises(ValueError):
+        e._line(text)
+
+
 # ── 단원 분기 경계 ──────────────────────────────────────────────────────────
 
 
