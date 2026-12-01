@@ -32,6 +32,7 @@ ENTRYPOINTS: dict[str, str] = {
     "golden.check": "python src/backend/golden/check.py (골든 검사 명령 · GOLD-21)",
     "golden.content.generate": "python -m golden.content.generate --seat A|B --n 45 (문항 후보 생성기 · S37)",
     "golden.content.verify": "python -m golden.content.verify --out-dir <폴더> (검증기 4단 · S38)",
+    "golden.content.review": "python -m golden.content.review --decisions <판정 파일> (불일치 검토 반영·30개 확정 · S39)",
     "golden.driver.next_task": "python -m golden.driver.next_task [--json] (다음 지시문 계산)",
     "golden.llm.sync": "python -m golden.llm.sync (LLM 좌석 동기화)",
     "golden.measure_unreferenced": "python -m golden.measure_unreferenced (미참조 측정)",
