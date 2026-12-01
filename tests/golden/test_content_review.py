@@ -75,6 +75,12 @@ def test_parse_decisions_rejects_bad_files(text: str, needle: str) -> None:
         rv.parse_decisions(text, {"A-002", "B-003", "A-004"})
 
 
+def test_equal_start_and_end_is_measurement_failure_not_zero() -> None:
+    text = "시작: 2026-12-01T20:08+09:00\n종료: 2026-12-01T20:08+09:00\n살림: A-002\n"
+    d = rv.parse_decisions(text, {"A-002"})
+    assert d.minutes is None  # 0분(=상한 안 통과)으로 읽히면 안 된다
+
+
 # ── 힌트 ────────────────────────────────────────────────────────────────────
 
 
@@ -220,5 +226,6 @@ def test_cli_writes_problems_and_provenance_and_refuses_overwrite(tmp_path: Path
     meta = json.loads(prov.read_text("utf-8"))
     assert meta["record_count"] == 30 and meta["license"] == "WHYMATH_GENERATED"
     assert meta["review_status"]["kiki_review_minutes"] == 25.0
+    assert meta["review_status"]["kiki_review_minutes_note"] is None
     assert meta["review_status"]["chosen_from_saved"] == 10
     assert rv.main(argv) == 2  # 이미 있으면 덮어쓰지 않는다
