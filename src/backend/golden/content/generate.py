@@ -27,6 +27,7 @@ import hashlib
 import inspect
 import json
 import logging
+import math
 import os
 import random
 import re
@@ -43,7 +44,7 @@ import yaml
 from ollama import AsyncClient
 from ollama import ResponseError as OllamaResponseError
 
-from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
+from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec, subset_spec
 from golden.llm.factory import build_cloud_provider
 from golden.llm.gate import guard_cloud_jurisdiction
 from golden.sim.ollama_client import FixedModelOllamaProvider
@@ -84,6 +85,11 @@ CONSECUTIVE_CALL_FAIL_LIMIT = 3
 
 CANDIDATES_PATH = REPO_ROOT / "golden" / "content" / "candidates.jsonl"
 REJECTS_PATH = REPO_ROOT / "golden" / "content" / "generate_rejects.jsonl"
+# 재생성(S48) — 확정 문항 파일(대상 자리의 난이도·오개념 슬롯을 읽는 곳)과 회차 폴더 뿌리
+SYS_EQ_PROBLEMS_PATH = REPO_ROOT / "golden" / "data" / "problems_sys_eq.json"
+REGEN_DIR = REPO_ROOT / "golden" / "content" / "regen"
+# 재생성 좌석당 후보 수 = 자리 수 × 이 비율(올림) — 1회차와 같은 비율(좌석당 45개 ÷ 30자리 = 1.5)
+REGEN_PER_SEAT_RATIO = (45, 30)
 
 # 해가 하나뿐인 문항에서 디스트랙터가 될 수 없는 오개념(S36 · wrong_answer_rule에 이렇게 적었다)
 _NOT_APPLICABLE_MARK = "적용 대상 아님"
@@ -211,6 +217,15 @@ def usable_misconceptions(spec: Spec) -> list[dict[str, str]]:
                 "wrong_answer_rule": rule,
             }
         )
+    slots = spec.misconception_slots
+    if slots is not None:
+        # 재생성 스펙 부분집합(S48) — 그 자리의 오개념 슬롯만 싣는다. 슬롯이 쓸 수 있는 목록에
+        # 없으면(적용 대상 아님 표시 · 파일에 없음) 조용히 빼지 않고 멈춘다
+        known = {m["mis_id"] for m in out}
+        missing = sorted(set(slots) - known)
+        if missing:
+            raise ValueError(f"오개념 슬롯을 쓸 수 없다: {missing} ({spec.misconceptions_path})")
+        out = [m for m in out if m["mis_id"] in set(slots)]
     if not out:
         raise ValueError(f"쓸 수 있는 오개념이 없다: {spec.misconceptions_path}")
     return out
@@ -584,8 +599,12 @@ async def generate(
     rejects_path: Path,
     call: CallFn | None = None,
     gen_model: str | None = None,
+    id_prefix: str | None = None,
 ) -> RunSummary:
     """좌석 하나로 후보 n개를 만들어 `out_path`에 한 줄씩 덧붙인다.
+
+    후보 ID는 `<id_prefix>-001`부터다(`id_prefix`를 주지 않으면 좌석 이름 — 1회차 `A-001`).
+    재생성(S48)은 `R1A`처럼 회차를 붙여 1회차 후보 ID와 겹치지 않게 한다.
 
     `call`을 주지 않으면 좌석 값으로 고른다 — `GOLDEN_FAKE_LLM=1`이면 가짜, `cloud_mid`면 클라우드,
     그 밖은 로컬 Ollama 모델 태그. 버린 묶음은 `rejects_path`에 사유와 함께 남긴다.
@@ -612,8 +631,9 @@ async def generate(
         spec_hash=spec.hash,
         requested=n,
     )
-    if any(cid.startswith(f"{seat}-") for cid in _existing_ids(out_path)):
-        raise FileExistsError(f"{out_path}에 좌석 {seat}의 후보가 이미 있다 — 덧붙이지 않는다")
+    prefix = id_prefix or seat
+    if any(cid.startswith(f"{prefix}-") for cid in _existing_ids(out_path)):
+        raise FileExistsError(f"{out_path}에 {prefix} 후보가 이미 있다 — 덧붙이지 않는다")
     misconceptions = usable_misconceptions(spec)
     plan = spec.difficulty_plan(n)
     started = time.monotonic()
@@ -712,7 +732,7 @@ async def generate(
                 summary.written += 1
                 record = to_candidate(
                     item,
-                    cand_id=f"{seat}-{summary.written:03d}",
+                    cand_id=f"{prefix}-{summary.written:03d}",
                     spec=spec,
                     gen_model=model_name,
                     prompt_hash=prompt.hash,
@@ -725,6 +745,79 @@ async def generate(
                 out.flush()
     summary.elapsed_s = time.monotonic() - started
     return summary
+
+
+# ── 재생성(S48 · --regenerate) ──────────────────────────────────────────────────
+# 결함 문항을 손으로 고치지 않고 같은 파이프라인을 다시 태운다(지시문 S48 할 일 1).
+# 대상 문항 ID는 확정 파일에서 그 자리의 난이도·오개념 슬롯을 찾는 데만 쓴다.
+# 프롬프트로 가는 길(`subset_spec`)은 (난이도, 오개념 ID)만 받으므로
+# 문항 ID·본문·결함 사유·학생 문장이 실릴 수 없다.
+
+_TARGET_ID = re.compile(r"^SE-\d{2}$")
+
+
+@dataclass(frozen=True)
+class RegenTarget:
+    """재생성 자리 하나. `problem_id`는 기록·보고용이고 `slot()`만 생성기로 간다."""
+
+    problem_id: str
+    difficulty: int
+    misconception_ids: tuple[str, ...]
+
+    def slot(self) -> tuple[int, tuple[str, ...]]:
+        """스펙 부분집합의 재료 — (난이도, 오개념 슬롯)."""
+        return (self.difficulty, self.misconception_ids)
+
+
+def parse_target_ids(text: str) -> list[str]:
+    """`SE-06,SE-11` → ID 목록. 형식이 틀리거나 겹치면 ValueError(조용히 건너뛰지 않는다)."""
+    ids = [t for t in re.split(r"[,\s]+", text) if t]
+    bad = [t for t in ids if not _TARGET_ID.match(t)]
+    if not ids or bad:
+        raise ValueError(f"재생성 대상은 SE-01 꼴 ID다(받은 값 {text!r})")
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"재생성 대상이 겹친다: {ids}")
+    return ids
+
+
+def load_regen_targets(problems_path: Path, ids: Sequence[str]) -> list[RegenTarget]:
+    """확정 문항 파일에서 대상 자리의 난이도·오개념 슬롯을 읽는다. 없는 ID면 ValueError."""
+    rows: Any = json.loads(problems_path.read_text(encoding="utf-8"))
+    by_id = {str(row.get("id")): row for row in rows}
+    missing = [pid for pid in ids if pid not in by_id]
+    if missing:
+        raise ValueError(f"확정 문항 파일에 없는 ID {missing} ({problems_path})")
+    out: list[RegenTarget] = []
+    for pid in ids:
+        row = by_id[pid]
+        mis = tuple(str(m) for m in row.get("misconception_ids") or [])
+        if not mis:
+            raise ValueError(f"{pid}에 오개념 슬롯이 없다")
+        out.append(RegenTarget(pid, int(row["difficulty"]), mis))
+    return out
+
+
+def regen_spec(spec: Spec, targets: Sequence[RegenTarget]) -> Spec:
+    """대상 자리들 → 스펙 부분집합(난이도·오개념 슬롯만 바뀐다 · `spec.subset_spec`)."""
+    return subset_spec(spec, [t.slot() for t in targets])
+
+
+def regen_n_per_seat(k: int) -> int:
+    """자리 k개를 다시 만들 때 좌석당 후보 수 — 1회차 비율(45 ÷ 30)을 올림."""
+    num, den = REGEN_PER_SEAT_RATIO
+    return math.ceil(k * num / den)
+
+
+def regen_id_prefix(round_no: int, seat: str) -> str:
+    """재생성 후보 ID 머리 — `R<회차><좌석>`(예: R1A-001 · 1회차 A-001과 겹치지 않는다)."""
+    if round_no < 1:
+        raise ValueError(f"회차는 1 이상이다(받은 값 {round_no})")
+    return f"R{round_no}{seat}"
+
+
+def regen_run_dir(round_no: int) -> Path:
+    """회차 폴더(`golden/content/regen/r<회차>`) — 후보·버림·검증 보고·판정·결과가 함께 산다."""
+    return REGEN_DIR / f"r{round_no}"
 
 
 # ── 로컬 좌석 진단(--probe) ─────────────────────────────────────────────────────
@@ -807,9 +900,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="문항 후보 생성기(S37)")
     parser.add_argument("--spec", type=Path, default=SPEC_PATH)
     parser.add_argument("--seat", choices=sorted(SEAT_ENV), required=True)
-    parser.add_argument("--n", type=int, default=45)
-    parser.add_argument("--out", type=Path, default=CANDIDATES_PATH)
-    parser.add_argument("--rejects", type=Path, default=REJECTS_PATH)
+    parser.add_argument(
+        "--n", type=int, default=None, help="좌석 후보 수(기본 45 · 재생성은 자리 수 × 1.5 올림)"
+    )
+    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--rejects", type=Path, default=None)
+    parser.add_argument(
+        "--regenerate",
+        default=None,
+        help="결함 문항 재생성(S48) — 대상 ID(SE-06,SE-11). 그 자리의 난이도·오개념 슬롯만 "
+        "스펙 부분집합으로 넘긴다",
+    )
+    parser.add_argument("--problems", type=Path, default=SYS_EQ_PROBLEMS_PATH)
+    parser.add_argument("--round", type=int, default=1, help="재생성 회차(후보 ID 머리 R<회차>)")
     parser.add_argument("--summary", type=Path, default=None, help="요약 JSON을 쓸 경로(선택)")
     parser.add_argument(
         "--probe",
@@ -826,8 +929,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         info = asyncio.run(probe_local(spec, seat_value))
         print("PROBE " + json.dumps(info, ensure_ascii=False))
         return 0 if info.get("parsed_objects", 0) > 0 else 1
+    n: int = 45 if args.n is None else args.n
+    out_path: Path = CANDIDATES_PATH if args.out is None else args.out
+    rejects_path: Path = REJECTS_PATH if args.rejects is None else args.rejects
+    id_prefix: str | None = None
+    if args.regenerate is not None:
+        targets = load_regen_targets(args.problems, parse_target_ids(args.regenerate))
+        spec = regen_spec(spec, targets)
+        n = regen_n_per_seat(len(targets)) if args.n is None else args.n
+        run_dir = regen_run_dir(args.round)
+        out_path = run_dir / "candidates.jsonl" if args.out is None else args.out
+        rejects_path = run_dir / "generate_rejects.jsonl" if args.rejects is None else args.rejects
+        id_prefix = regen_id_prefix(args.round, args.seat)
+        # 대상 ID는 화면에만 적는다(프롬프트로 가지 않는다)
+        print(
+            f"REGEN_SPEC round={args.round} targets={','.join(t.problem_id for t in targets)} "
+            f"spec_hash={spec.hash} difficulty={spec.difficulty} "
+            f"slots={','.join(spec.misconception_slots or ())} n_per_seat={n} prefix={id_prefix}"
+        )
     summary = asyncio.run(
-        generate(spec, args.seat, args.n, out_path=args.out, rejects_path=args.rejects)
+        generate(
+            spec, args.seat, n, out_path=out_path, rejects_path=rejects_path, id_prefix=id_prefix
+        )
     )
     if args.summary is not None:
         args.summary.write_text(

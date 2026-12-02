@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -79,6 +80,14 @@ class Spec:
         return REPO_ROOT / rel
 
     @property
+    def misconception_slots(self) -> tuple[str, ...] | None:
+        """재생성 스펙 부분집합의 오개념 슬롯(S48) — 없으면 None(전체 스펙 · 오개념 목록 전부)."""
+        slots = self.raw.get("misconception_slots")
+        if slots is None:
+            return None
+        return tuple(str(s) for s in slots)
+
+    @property
     def hash(self) -> str:
         """스펙 내용 해시(sha256 앞 12자) — 키 순서를 고정한 JSON으로 잰다."""
         canonical = json.dumps(self.raw, ensure_ascii=False, sort_keys=True, default=str)
@@ -104,6 +113,35 @@ class Spec:
                     plan.append(level)
                     remaining[level] -= 1
         return plan
+
+
+def subset_spec(spec: Spec, slots: Sequence[tuple[int, Sequence[str]]]) -> Spec:
+    """재생성용 스펙 부분집합(S48) — 자리마다 (난이도, 오개념 슬롯)만 받는다.
+
+    공통 규칙 11: 생성기에 넘기는 것은 **스펙 부분집합뿐**이다. 이 함수는 문항 ID·본문·결함 사유·
+    학생 문장을 받을 길이 아예 없다(인자가 난이도와 오개념 ID뿐). 바뀌는 칸은 셋이다.
+    - `count`: 자리 수
+    - `difficulty`: 자리들의 난이도별 수(예: 난이도 1 자리 하나면 `{1: 1}`)
+    - `misconception_slots`: 자리들의 오개념 ID 합집합(정렬) — 생성기가 이 ID만 프롬프트에 싣는다
+    그 밖의 칸(성취기준·forbidden·style·답 유형)은 원 스펙 그대로다. 판 번호는 그대로이고
+    해시는 내용이 달라 바뀐다(후보의 `prompt_hash`로 어느 부분집합에서 나왔는지 구분된다).
+    """
+    if not slots:
+        raise SpecError("재생성 자리가 비었다")
+    levels: dict[int, int] = {}
+    mis: set[str] = set()
+    for level, ids in slots:
+        if int(level) not in spec.difficulty:
+            raise SpecError(f"스펙에 없는 난이도 {level!r}")
+        if not ids:
+            raise SpecError("오개념 슬롯이 빈 자리가 있다(misconception_coverage)")
+        levels[int(level)] = levels.get(int(level), 0) + 1
+        mis |= {str(m) for m in ids}
+    raw = dict(spec.raw)
+    raw["count"] = len(slots)
+    raw["difficulty"] = dict(sorted(levels.items()))
+    raw["misconception_slots"] = sorted(mis)
+    return Spec(raw=raw, path=spec.path)
 
 
 def load_spec(path: Path = SPEC_PATH) -> Spec:

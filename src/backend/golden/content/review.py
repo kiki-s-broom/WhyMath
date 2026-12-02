@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections.abc import Sequence
@@ -26,6 +27,13 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from golden.content.generate import (
+    RegenTarget,
+    load_regen_targets,
+    parse_target_ids,
+    regen_id_prefix,
+    regen_run_dir,
+)
 from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
 from golden.content.verify import coefficient_key, load_candidates, v2_reasons
 
@@ -35,6 +43,9 @@ DECISIONS_PATH = REPO_ROOT / "golden" / "content" / "review_decisions.txt"
 PROBLEMS_PATH = REPO_ROOT / "golden" / "data" / "problems_sys_eq.json"
 PROVENANCE_PATH = REPO_ROOT / "golden" / "data" / "problems_sys_eq_provenance.json"
 
+# 교체 전 문항 보관 폴더(S48 · 삭제 금지 — 교체된 문항은 여기로 옮겨 남는다)
+ARCHIVE_DIR = REPO_ROOT / "golden" / "content" / "replaced"
+
 REVIEW_CAP_MINUTES = 30  # Kiki 검토 상한(공유 계약 메트릭 「검토 시간」)
 ID_PREFIX = "SE-"
 
@@ -43,7 +54,9 @@ _GRAPH_WORDS = re.compile(r"그래프|교점|교차점|만나는 점")
 
 # 판정 파일 줄: "시작: <ISO 시각>" · "종료: <ISO 시각>" · "살림: A-001 B-002 …" · "탈락: …"
 _LINE = re.compile(r"^\s*(시작|종료|살림|탈락)\s*[:：]\s*(.*)$")
-_CAND_ID = re.compile(r"\b[AB]-\d{3}\b")
+# 1회차 후보(A-001)와 재생성 후보(R1A-001 · S48)를 함께 읽는다 — 재생성 ID를 놓쳐
+# "살림"이 조용히 빈 목록이 되지 않게
+_CAND_ID = re.compile(r"\b(?:R\d+)?[AB]-\d{3}\b")
 
 
 class DecisionError(ValueError):
@@ -179,31 +192,36 @@ def select(
     return Selection(chosen=chosen, shortfall=shortfall, skipped=skipped, by_source=by_source)
 
 
+def problem_row(cand: dict[str, Any], spec: Spec, problem_id: str) -> dict[str, Any]:
+    """후보 하나 → 문항 한 줄(공유 계약 7칸 + 2단계 칸). 확정 직전 V2 재검산에 걸리면 ValueError.
+
+    본문·식·답·힌트는 후보 칸 그대로 옮긴다(고치지 않는다). S39 확정과 S48 교체가 같이 쓴다.
+    """
+    for reason in v2_reasons(cand, spec):  # 확정 직전 재검산(S39 할 일 3)
+        raise ValueError(f"{cand['cand_id']} 재검산 실패: {reason}")
+    x, y = _answer_tokens(cand)
+    return {
+        "id": problem_id,
+        "stem": cand["stem"],
+        "answer": f"({x}, {y})",
+        "answer_kind": "pair",
+        "hint1": cand["hint1"],
+        "concept": concept_of(cand),
+        "source": f"pipeline:{cand['gen_model']}:{cand['cand_id']}",
+        "unit": spec.unit,
+        "equations": list(cand["equations"]),
+        "difficulty": int(cand["difficulty"]),
+        "misconception_ids": list(cand["misconception_ids"]),
+        "cand_id": cand["cand_id"],
+    }
+
+
 def to_problems(chosen: Sequence[dict[str, Any]], spec: Spec) -> list[dict[str, Any]]:
     """고른 후보 → 문항(공유 계약 7칸 + 2단계 칸). 난이도·cand_id 순으로 SE-01부터 번호."""
     ordered = sorted(chosen, key=lambda c: (int(c["difficulty"]), str(c["cand_id"])))
-    problems: list[dict[str, Any]] = []
-    for i, cand in enumerate(ordered, start=1):
-        for reason in v2_reasons(cand, spec):  # 확정 직전 재검산(할 일 3)
-            raise ValueError(f"{cand['cand_id']} 재검산 실패: {reason}")
-        x, y = _answer_tokens(cand)
-        problems.append(
-            {
-                "id": f"{ID_PREFIX}{i:02d}",
-                "stem": cand["stem"],
-                "answer": f"({x}, {y})",
-                "answer_kind": "pair",
-                "hint1": cand["hint1"],
-                "concept": concept_of(cand),
-                "source": f"pipeline:{cand['gen_model']}:{cand['cand_id']}",
-                "unit": spec.unit,
-                "equations": list(cand["equations"]),
-                "difficulty": int(cand["difficulty"]),
-                "misconception_ids": list(cand["misconception_ids"]),
-                "cand_id": cand["cand_id"],
-            }
-        )
-    return problems
+    return [
+        problem_row(cand, spec, f"{ID_PREFIX}{i:02d}") for i, cand in enumerate(ordered, start=1)
+    ]
 
 
 _PAIR_ANSWER = re.compile(r"^\((-?\d+(?:/\d+)?), (-?\d+(?:/\d+)?)\)$")
@@ -297,8 +315,299 @@ def build_provenance(
     }
 
 
+# ── 재생성 교체(S48 · --regenerate) ──────────────────────────────────────────
+# 재생성 후보(`golden/content/regen/r<회차>/`)의 검증 결과와 (필요하면) Kiki 판정을 읽어
+# 결함 자리를 같은 `SE-xx` ID로 교체한다. 고르는 규칙은 S39와 같다(합의 통과 → 살린 불일치,
+# 각각 cand_id 순 · 같은 식 중복 금지 · 힌트에 정답 성분 금지 · V2 재검산).
+# 교체 전 문항은 보관 폴더로 옮긴다(삭제 금지).
+# 교체할 후보가 없으면 그 자리는 **실패로 기록**하고 원 문항을 그대로 둔다(29개로 줄이지 않는다).
+
+
+class RegenError(ValueError):
+    """교체 단계를 계약대로 돌릴 수 없다 — 아무 파일도 쓰지 않고 멈춘다."""
+
+
+@dataclass
+class RegenPick:
+    """대상 자리 하나의 교체 결정. `new`가 None이면 교체 실패이고 `reason`에 원인이 있다."""
+
+    problem_id: str
+    old_cand_id: str
+    new: dict[str, Any] | None
+    bucket: str | None
+    reason: str = ""
+    skipped: list[tuple[str, str]] = field(default_factory=list)
+
+
+def pick_replacements(
+    targets: Sequence[RegenTarget],
+    problems: Sequence[dict[str, Any]],
+    candidates: Sequence[dict[str, Any]],
+    consensus: set[str],
+    saved: set[str],
+    spec: Spec,
+) -> list[RegenPick]:
+    """대상 자리마다 교체 후보 하나를 고른다(합의 통과 → 살린 불일치, 각각 cand_id 순).
+
+    맞는 후보: 난이도가 자리와 같음 · 자리의 오개념 슬롯을 모두 가짐 · 대상 밖 문항과 앞서 고른
+    교체 후보와 식이 같지 않음 · 힌트가 정답 성분을 말하지 않음 · V2 재검산 통과.
+    """
+    by_id = {str(c["cand_id"]): c for c in candidates}
+    target_ids = {t.problem_id for t in targets}
+    keys = {coefficient_key(list(p["equations"])) for p in problems if p["id"] not in target_ids}
+    rows = {str(p["id"]): p for p in problems}
+    used: set[str] = set()
+    picks: list[RegenPick] = []
+    for target in targets:
+        pick = RegenPick(target.problem_id, str(rows[target.problem_id]["cand_id"]), None, None)
+        for bucket, pool in (("consensus", consensus), ("saved", saved)):
+            for cid in sorted(pool):
+                cand = by_id[cid]
+                if cid in used or cand.get("difficulty") != target.difficulty:
+                    continue
+                if not set(target.misconception_ids) <= {
+                    str(m) for m in cand.get("misconception_ids") or []
+                }:
+                    continue
+                key = coefficient_key(list(cand["equations"]))
+                if key in keys:
+                    pick.skipped.append((cid, "남은 문항·앞서 고른 후보와 식이 같다"))
+                    continue
+                if hint_leaks_answer(cand):
+                    pick.skipped.append((cid, "힌트가 정답 성분을 말한다"))
+                    continue
+                if v2_reasons(cand, spec):
+                    pick.skipped.append((cid, "V2 재검산 실패"))
+                    continue
+                pick.new, pick.bucket = cand, bucket
+                used.add(cid)
+                keys.add(key)
+                break
+            if pick.new is not None:
+                break
+        if pick.new is None:
+            pick.reason = (
+                f"맞는 후보 없음 — 합의 통과 {len(consensus)} · 살린 불일치 {len(saved)} 가운데 "
+                f"난이도 {target.difficulty}·슬롯 {','.join(target.misconception_ids)}에 맞고 "
+                f"건너뛰지 않은 후보가 없다(건너뜀 {len(pick.skipped)})"
+            )
+        picks.append(pick)
+    return picks
+
+
+def _dump_problems(problems: Sequence[dict[str, Any]]) -> str:
+    """확정 문항 파일 서식(S39 CLI와 같다 — 바꾸면 교체 밖 줄까지 바뀐다)."""
+    return json.dumps(list(problems), ensure_ascii=False, indent=2) + "\n"
+
+
+def apply_replacements(
+    problems: Sequence[dict[str, Any]], picks: Sequence[RegenPick], spec: Spec
+) -> list[dict[str, Any]]:
+    """교체된 자리만 새 문항 줄로 바꾼 목록(순서·개수 그대로 · 실패한 자리는 원 문항 그대로)."""
+    new_rows = {p.problem_id: p.new for p in picks if p.new is not None}
+    out: list[dict[str, Any]] = []
+    for row in problems:
+        cand = new_rows.get(str(row["id"]))
+        out.append(dict(row) if cand is None else problem_row(cand, spec, str(row["id"])))
+    return out
+
+
+def _rel(path: Path) -> str:
+    """저장소 뿌리 기준 경로(뿌리 밖이면 그대로)."""
+    try:
+        return path.resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _gen_tokens(run_dir: Path) -> dict[str, Any]:
+    """생성 요약(`summary_A.json`·`summary_B.json` — 런북이 남긴다). 없으면 그 좌석은 '미확인'."""
+    out: dict[str, Any] = {}
+    for seat in ("A", "B"):
+        path = run_dir / f"summary_{seat}.json"
+        if not path.is_file():
+            out[seat] = "미확인 — 요약 파일 없음"
+            continue
+        data: Any = json.loads(path.read_text(encoding="utf-8"))
+        out[seat] = {
+            k: data.get(k)
+            for k in ("gen_model", "requested", "written", "calls", "input_tokens", "output_tokens")
+        }
+    return out
+
+
+def run_regenerate(
+    target_ids: Sequence[str],
+    *,
+    round_no: int,
+    run_dir: Path,
+    problems_path: Path,
+    provenance_path: Path,
+    archive_dir: Path,
+    spec: Spec,
+    today: str,
+    allow_fake: bool = False,
+) -> dict[str, Any]:
+    """교체 단계 전체 — 결과 기록(`regen_result.json`의 내용)을 돌려준다. 계약 위반은 RegenError.
+
+    가짜 생성기 후보(`generation_method="fake"`)는 `allow_fake`(가짜 모드)일 때만 받는다 —
+    시험용 정형구 문항이 실제 확정 파일에 들어가지 않게 한다.
+    """
+    original_text = problems_path.read_text(encoding="utf-8")
+    problems: list[dict[str, Any]] = json.loads(original_text)
+    if _dump_problems(problems) != original_text:
+        raise RegenError("확정 파일 서식이 CLI 출력과 다르다 — 다시 쓰면 교체 밖 줄도 바뀐다")
+    targets = load_regen_targets(problems_path, target_ids)
+    prefix = f"R{round_no}"
+    for t in targets:
+        row = next(p for p in problems if p["id"] == t.problem_id)
+        if str(row["cand_id"]).startswith(prefix):
+            raise RegenError(f"{t.problem_id}는 이미 {round_no}회차 후보로 교체됐다")
+        archive = archive_dir / f"{t.problem_id}_{row['cand_id']}.json"
+        if archive.exists():
+            raise RegenError(f"보관 파일이 이미 있다(덮어쓰지 않는다): {archive}")
+    candidates = load_candidates(run_dir / "candidates.jsonl")
+    allowed = (regen_id_prefix(round_no, "A") + "-", regen_id_prefix(round_no, "B") + "-")
+    stray = sorted(
+        str(c["cand_id"]) for c in candidates if not str(c["cand_id"]).startswith(allowed)
+    )
+    if stray:
+        raise RegenError(f"{round_no}회차 후보가 아닌 ID {stray[:3]}")
+    fake = sorted(str(c["cand_id"]) for c in candidates if c.get("generation_method") == "fake")
+    if fake and not allow_fake:
+        raise RegenError(
+            f"가짜 생성기 후보 {fake[:3]} — 가짜 모드(GOLDEN_FAKE_LLM=1)가 아니면 받지 않는다"
+        )
+    report: Any = json.loads((run_dir / "verify_report.json").read_text(encoding="utf-8"))
+    if report.get("candidates") != len(candidates) or report.get("stopped_after") != "v4":
+        raise RegenError("검증 보고가 후보 파일과 맞지 않거나 V4까지 돌지 않았다")
+    reviewed: dict[str, Any] = report["reviewed"]
+    unknown = sorted(set(reviewed) - {str(c["cand_id"]) for c in candidates})
+    if unknown:
+        raise RegenError(f"검증 보고에 후보 파일에 없는 ID {unknown[:3]}")
+    consensus = {cid for cid, v in reviewed.items() if v["bucket"] == "consensus"}
+    disagree = {cid for cid, v in reviewed.items() if v["bucket"] == "disagree"}
+    decisions_path = run_dir / "review_decisions.txt"
+    minutes: float | None = None
+    minutes_note: str | None = None
+    saved: set[str] = set()
+    if decisions_path.is_file():
+        decisions = parse_decisions(decisions_path.read_text(encoding="utf-8"), disagree)
+        saved = set(decisions.saved)
+        minutes = decisions.minutes
+        if minutes is None:
+            minutes_note = "측정 실패 — 판정 글의 시작·종료 시각이 같다"
+    elif not disagree:
+        minutes_note = "불일치 0개 — Kiki 검토 없음"
+    else:
+        trial = pick_replacements(targets, problems, candidates, consensus, set(), spec)
+        if any(p.new is None for p in trial):
+            raise RegenError(
+                f"불일치 {len(disagree)}개를 Kiki가 봐야 한다(합의 통과로 다 채우지 못함) — "
+                f"판정 파일이 없다: {decisions_path}"
+            )
+        minutes_note = f"불일치 {len(disagree)}개는 보지 않음 — 합의 통과로 모두 교체됨"
+    picks = pick_replacements(targets, problems, candidates, consensus, saved, spec)
+    new_problems = apply_replacements(problems, picks, spec)
+    problems_out = validate_problems(new_problems, spec)
+    if problems_out:
+        raise RegenError(f"교체 뒤 확정 파일 검사 실패: {problems_out[:3]}")
+    replaced = [p for p in picks if p.new is not None]
+    failed = [p for p in picks if p.new is None]
+    archives: dict[str, str] = {}
+    for p in replaced:
+        old = next(row for row in problems if row["id"] == p.problem_id)
+        assert p.new is not None
+        archive = archive_dir / f"{p.problem_id}_{p.old_cand_id}.json"
+        archives[p.problem_id] = _rel(archive)
+        record = {
+            "archived": today,
+            "round": round_no,
+            "replaced_by": p.new["cand_id"],
+            "regen_dir": _rel(run_dir),
+            "problem": old,
+        }
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        archive.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    if replaced:
+        problems_path.write_text(_dump_problems(new_problems), encoding="utf-8")
+    entry = {
+        "round": round_no,
+        "date": today,
+        "regen_dir": _rel(run_dir),
+        "targets": list(target_ids),
+        "replaced": [
+            {
+                "id": p.problem_id,
+                "old_cand_id": p.old_cand_id,
+                "new_cand_id": p.new["cand_id"] if p.new else None,
+                "bucket": p.bucket,
+                "archive": archives[p.problem_id],
+            }
+            for p in replaced
+        ],
+        "failed": [{"id": p.problem_id, "reason": p.reason} for p in failed],
+        "candidates": len(candidates),
+        "kiki_review_minutes": minutes,
+        "kiki_review_minutes_note": minutes_note,
+    }
+    meta: Any = json.loads(provenance_path.read_text(encoding="utf-8"))
+    meta["regeneration"] = [*list(meta.get("regeneration") or []), entry]
+    provenance_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    v4 = report.get("v4") or {}
+    return {
+        **entry,
+        "success_rate": round(len(replaced) / len(targets), 4),
+        "regen_yield": round(len(replaced) / len(candidates), 4) if candidates else None,
+        "v1_fail": report.get("v1_fail"),
+        "v2_fail": report.get("v2_fail"),
+        "v3_fail": report.get("v3_fail"),
+        "v4": {k: v4.get(k) for k in ("consensus", "disagree", "reject")},
+        "saved_disagree": len(saved),
+        "tokens_generate": _gen_tokens(run_dir),
+        "tokens_review": report.get("tokens"),
+        "cost_usd": None,  # cloud_mid·cloud_high 단가 미등재 — 토큰만 기록(S38과 같다)
+        "skipped": {p.problem_id: p.skipped for p in picks},
+    }
+
+
+def regen_main(args: argparse.Namespace) -> int:
+    """`--regenerate SE-06` 교체 단계. 거부는 exit 2(아무것도 쓰지 않음) · 실패 자리가 있어도 0."""
+    run_dir: Path = args.regen_dir or regen_run_dir(args.round)
+    result_path = run_dir / "regen_result.json"
+    if result_path.exists():
+        print(f"REGEN_REFUSED 이미 교체 단계를 돌렸다(덮어쓰지 않는다): {result_path}")
+        return 2
+    try:
+        result = run_regenerate(
+            parse_target_ids(args.regenerate),
+            round_no=args.round,
+            run_dir=run_dir,
+            problems_path=args.out,
+            provenance_path=args.provenance,
+            archive_dir=args.archive_dir,
+            spec=load_spec(args.spec),
+            today=datetime.now(UTC).date().isoformat(),
+            allow_fake=os.environ.get("GOLDEN_FAKE_LLM") == "1",
+        )
+    except (RegenError, DecisionError, ValueError, FileNotFoundError) as exc:
+        print(f"REGEN_REFUSED {type(exc).__name__}: {exc}")
+        return 2
+    result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    print(
+        f"REGEN_REPLACE_DONE round={result['round']} targets={len(result['targets'])} "
+        f"replaced={len(result['replaced'])} failed={len(result['failed'])} "
+        f"success_rate={result['success_rate']} candidates={result['candidates']} "
+        f"regen_yield={result['regen_yield']} minutes={result['kiki_review_minutes']}"
+    )
+    for f in result["failed"]:
+        print(f"REGEN_FAILED {f['id']} {f['reason']}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI — `python -m golden.content.review --decisions <판정 파일>`."""
+    """CLI — `python -m golden.content.review --decisions <판정 파일>`(S39 확정) ·
+    `--regenerate SE-06`(S48 결함 자리 교체)."""
     parser = argparse.ArgumentParser(description="S39 불일치 검토 반영 · 30개 확정")
     parser.add_argument("--decisions", type=Path, default=DECISIONS_PATH)
     parser.add_argument("--report", type=Path, default=REPORT_PATH)
@@ -307,7 +616,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=PROBLEMS_PATH)
     parser.add_argument("--provenance", type=Path, default=PROVENANCE_PATH)
     parser.add_argument("--force", action="store_true", help="이미 있는 문항 파일을 덮어쓴다")
+    parser.add_argument(
+        "--regenerate",
+        default=None,
+        help="결함 자리 교체(S48) — 대상 ID(SE-06,SE-11). 회차 폴더의 후보·검증 보고·판정을 읽어 "
+        "같은 ID로 교체하고 교체 전 문항은 보관 폴더로 옮긴다",
+    )
+    parser.add_argument("--round", type=int, default=1, help="재생성 회차(S48)")
+    parser.add_argument(
+        "--regen-dir", type=Path, default=None, help="회차 폴더(기본 regen/r<회차>)"
+    )
+    parser.add_argument("--archive-dir", type=Path, default=ARCHIVE_DIR)
     args = parser.parse_args(argv)
+    if args.regenerate is not None:
+        return regen_main(args)
 
     existing = [p for p in (args.out, args.provenance) if p.exists()]
     if existing and not args.force:
