@@ -1,0 +1,166 @@
+# S44 추출기 — 연립방정식 실제 LLM 실행 기록에서 P2·P3·P4 × 처음 5문항 × 1회차 15건을 골라 세션에 넘길 글로 만든다(읽기 전용).
+#
+# 파이썬 스크립트다. golden/ 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py) S29·S40 추출기처럼 .txt로 둔다.
+# Kiki 머신 런북 블록이 이렇게 부른다(cwd = main 사본의 src/backend · GOLDEN_SIM_SEED_DIR 설정):
+#   python extract_s44.txt <연립 실행 폴더> <출력 txt>
+#
+# 고르는 기준은 셋뿐이다 — 페르소나 · 그 페르소나 1회차에서 서버가 낸 순서의 처음 5문항 · 1회차.
+# 내용을 보고 고르지 않는다(지시문 S44 할 일 2).
+# 1회차 = 기록 파일에서 그 페르소나의 첫 블록(러너가 회차 → 페르소나 → 문항 순으로 한 줄씩 쓴다 · golden/sim/run.py).
+#
+# 시드를 베낀 학생 발화는 "[시드 일치 — 가림]"으로 바꾸고 건수(masked=)를 낸다(공통 규칙 11 · 시드는 로컬 밖으로 안 보낸다).
+# 그 밖의 학생·튜터 발화는 시뮬레이터·튜터 모델이 만든 문장이며, 정독 세션이 턴마다 판정하려고 받는다(S24·S29 선례).
+# 기록 파일(sessions.jsonl 등)은 읽기만 한다.
+
+import json
+import sys
+from pathlib import Path
+
+import golden
+from golden import grade
+from golden import problems as problem_bank
+from golden.eval.misconception import T2_MATCHER_VERSION, match_misconception
+from golden.sim import metrics
+from golden.sim.student import copies_seed, load_seed_utterances
+from golden.tutor import FAKE_PREFIX
+
+UNIT = "sys_eq"
+PERSONAS = ("P2", "P3", "P4")
+PER_PERSONA = 5
+
+# 실행 코드 출처 — 지금 폴더(main 사본의 src/backend)의 golden이어야 한다(다른 사본 코드가 돌면 거부)
+if not Path(golden.__file__).resolve().is_relative_to(Path.cwd().resolve()):
+    sys.exit(f"S44_REFUSED — golden이 다른 곳에서 왔다: {golden.__file__}")
+print(f"GOLDEN_FROM={Path(golden.__file__).resolve().parent}")
+
+if len(sys.argv) != 3:
+    sys.exit("쓰는 법: python extract_s44.txt <연립 실행 폴더> <출력 txt>")
+run_dir, out_path = Path(sys.argv[1]), Path(sys.argv[2])
+meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf-8"))
+rows = [
+    json.loads(ln)
+    for ln in (run_dir / "sessions.jsonl").read_text(encoding="utf-8").splitlines()
+    if ln.strip()
+]
+seeds = load_seed_utterances()
+bank = {p["id"]: p for p in problem_bank.load_problems(UNIT)}
+
+# 회차 세기 — 페르소나가 바뀔 때마다 그 페르소나의 블록 번호가 1 오른다
+blocks: dict[str, int] = {}
+prev = None
+picked: dict[str, list[dict]] = {p: [] for p in PERSONAS}
+for row in rows:
+    p = row.get("persona")
+    if p != prev:
+        blocks[p] = blocks.get(p, 0) + 1
+        prev = p
+    if p in PERSONAS and blocks[p] == 1 and len(picked[p]) < PER_PERSONA:
+        picked[p].append(row)
+
+problems: list[str] = []
+if meta.get("mode") != "live":
+    problems.append(f"mode={meta.get('mode')}(live여야 한다)")
+if f"unit={UNIT}" not in [str(n) for n in meta.get("notes") or []]:
+    problems.append("run_meta notes에 unit=sys_eq가 없다(연립 실행이 아니다)")
+total = sum(len(v) for v in picked.values())
+short = [f"{p}={len(picked[p])}" for p in PERSONAS if len(picked[p]) != PER_PERSONA]
+if short:
+    problems.append(f"페르소나별 5건이 아니다 {short}")
+for p in PERSONAS:
+    ids = [str(r.get("problem_id")) for r in picked[p]]
+    if len(set(ids)) != len(ids):
+        problems.append(f"{p} 1회차에 같은 문항이 두 번 {ids}")
+    not_se = [i for i in ids if not i.startswith("SE-") or i not in bank]
+    if not_se:
+        problems.append(f"{p} 문항 ID가 SE- 연립 문항이 아니다 {not_se}")
+bad_http = [
+    f"{r.get('persona')}/{r.get('problem_id')}={r.get('http_status')}"
+    for p in PERSONAS
+    for r in picked[p]
+    if not (isinstance(r.get("http_status"), int) and 200 <= r["http_status"] < 300)
+]
+if bad_http:
+    problems.append(f"http_status 2xx 아님 {bad_http}")
+fake = [
+    f"{r.get('persona')}/{r.get('problem_id')}"
+    for p in PERSONAS
+    for r in picked[p]
+    if any(
+        str(t.get("tutor", "")).startswith(FAKE_PREFIX)
+        for t in r.get("turns", [])
+        if t.get("kind") == "tutor_turn"
+    )
+]
+if fake:
+    problems.append(f"가짜 모드 튜터 발화 {fake}")
+
+# 숫자 칸(세션이 글을 받아 손으로 다시 세어 대조한다)
+num = {
+    "sessions": 0,
+    "graded_correct": 0,
+    "tutor_turns": 0,
+    "known_turns": 0,
+    "recorded_mismatch": 0,
+    "regrade_diff": 0,
+    "wrong_inputs": 0,
+    "wrong_matched": 0,
+}
+masked = 0
+lines: list[str] = []
+for p in PERSONAS:
+    for r in picked[p]:
+        q = str(r.get("problem_id"))
+        problem = bank.get(q)
+        turns = r.get("turns", [])
+        last = turns[-1] if turns else {}
+        num["sessions"] += 1
+        num["graded_correct"] += last.get("kind") == "graded" and last.get("correct") is True
+        known, mism = metrics.judged_mismatches(r)
+        num["known_turns"] += known
+        num["recorded_mismatch"] += mism
+        lines.append(
+            f"## {p} · {q} · 난이도={problem.get('difficulty') if problem else '-'} · "
+            f"injected_op={r.get('injected_op')} · elapsed_s={r.get('elapsed_s')} · "
+            f"http={r.get('http_status')} · 턴수={len(turns)} · 마지막={last.get('kind')} · "
+            f"correct={last.get('correct')} · leak={r.get('leak')} · render_broken={r.get('render_broken')}"
+        )
+        for t in turns:
+            raw = str(t.get("student", ""))
+            shown = raw
+            if copies_seed(raw, seeds):
+                shown = "[시드 일치 — 가림]"
+                masked += 1
+            kind = t.get("kind")
+            n = t.get("n")
+            num["tutor_turns"] += kind == "tutor_turn"
+            expected = metrics.expected_correct(p, int(n), r.get("forced_answer"))
+            regraded = grade.is_correct(problem, raw) if problem else None
+            num["regrade_diff"] += regraded is not None and regraded != bool(t.get("correct"))
+            tag = (
+                f"기록 정오={t.get('correct')} · 재채점={regraded} · "
+                f"주입기 정오={'모름' if expected is None else expected}"
+            )
+            if problem is not None and regraded is False:
+                mis = match_misconception(problem, raw)
+                num["wrong_inputs"] += 1
+                num["wrong_matched"] += mis is not None
+                tag += f" · T2 매칭={mis or '없음'}"
+            lines.append(f"[{n}·{kind}] 학생: {shown}")
+            lines.append(f"[{n}·{kind}] 표: {tag}")
+            lines.append(f"[{n}·{kind}] 튜터: {t.get('tutor', '')}")
+        lines.append("")
+
+ok = not problems
+head = (
+    f"S44_CHECK ok={ok} picked={total} masked={masked} mode={meta.get('mode')} unit={UNIT} "
+    f"matcher={T2_MATCHER_VERSION} personas_in_run={','.join(meta.get('personas') or [])} "
+    f"order={';'.join(p + ':' + ','.join(str(r.get('problem_id')) for r in picked[p]) for p in PERSONAS)}"
+)
+if problems:
+    head += " problems=" + " | ".join(problems)
+nums = "S44_NUM " + " ".join(f"{k}={v}" for k, v in num.items())
+out_path.write_text(head + "\n" + nums + "\n\n" + "\n".join(lines), encoding="utf-8")
+print(head)
+print(nums)
+print(f"OUT_FILE={out_path} CHARS={len(out_path.read_text(encoding='utf-8'))}")
+sys.exit(0 if ok else 1)
