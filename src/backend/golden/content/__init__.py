@@ -2,6 +2,11 @@
 
 - `spec`     : 스펙 yaml 로더(`golden/content/spec_sys_eq.yaml`) · 스펙 해시 · 난이도 배분
 - `generate` : 생성기 — 모델 좌석 하나가 후보 N개를 낸다(`candidates.jsonl`에 한 줄씩 즉시 기록)
+- `verify`   : 검증 V1~V4 — 합의 통과·불일치·탈락(S38)
+- `review`   : Kiki 판정 반영·30개 확정(S39) · `--regenerate`로 결함 자리 교체(S48)
+
+결함 문항은 `generate --regenerate SE-xx`(스펙 부분집합) → `verify` → `review --regenerate SE-xx`로
+같은 파이프라인을 다시 탄다(S48 · 회차 폴더 `golden/content/regen/r<회차>/`).
 
 문항은 이 파이프라인으로만 만든다(손으로 쓰지 않는다 · 지시문 공통 규칙 6).
 """
