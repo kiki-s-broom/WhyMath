@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -38,8 +37,23 @@ def _spec() -> Spec:
     return load_spec(SPEC_PATH)
 
 
+# S48 r1 교체(2026-12-02) 뒤에는 실제 확정 파일의 SE-06이 이미 새 후보다. 이 테스트들은 교체 **전** 모양을
+# 재현해야 하므로, 보관 파일이 있으면 그 자리만 교체 전 문항으로 되돌린 사본을 쓴다(실제 파일은 건드리지 않음).
+_ARCHIVE = _REPO / "golden" / "content" / "replaced" / "SE-06_A-022.json"
+
+
 def _problems() -> list[dict[str, Any]]:
     data: list[dict[str, Any]] = json.loads(_PROBLEMS.read_text(encoding="utf-8"))
+    if _ARCHIVE.is_file():
+        before = json.loads(_ARCHIVE.read_text(encoding="utf-8"))["problem"]
+        data = [before if p["id"] == before["id"] else p for p in data]
+    return data
+
+
+def _provenance_before() -> dict[str, Any]:
+    """교체 전 사이드카 — 회차 기록(`regeneration`) 칸을 뺀 사본."""
+    data: dict[str, Any] = json.loads(_PROVENANCE.read_text(encoding="utf-8"))
+    data.pop("regeneration", None)
     return data
 
 
@@ -202,8 +216,10 @@ def _setup(tmp_path: Path) -> tuple[Path, Path]:
     (tmp_path / "regen").mkdir()
     problems = tmp_path / "problems_sys_eq.json"
     provenance = tmp_path / "problems_sys_eq_provenance.json"
-    shutil.copyfile(_PROBLEMS, problems)
-    shutil.copyfile(_PROVENANCE, provenance)
+    problems.write_text(rv._dump_problems(_problems()), encoding="utf-8")
+    provenance.write_text(
+        json.dumps(_provenance_before(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     return problems, provenance
 
 
@@ -494,3 +510,20 @@ def test_decisions_read_regen_ids() -> None:
     text = "시작: 2026-12-03T10:00+09:00\n종료: 2026-12-03T10:05+09:00\n살림: R1A-001 R1B-002\n"
     d = rv.parse_decisions(text, {"R1A-001", "R1B-002", "R1B-003"})
     assert d.saved == {"R1A-001", "R1B-002"}
+
+
+def test_committed_r1_replacement_agrees_with_the_live_file() -> None:
+    """S48 r1 실제 교체 기록(결과 파일 · 보관 파일 · 사이드카)이 확정 파일과 서로 맞는다."""
+    result_path = _REPO / "golden" / "content" / "regen" / "r1" / "regen_result.json"
+    if not result_path.is_file():
+        pytest.skip("r1 실제 교체 전(결과 파일 없음)")
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    live = {p["id"]: p for p in json.loads(_PROBLEMS.read_text(encoding="utf-8"))}
+    assert len(live) == 30
+    for item in result["replaced"]:
+        assert live[item["id"]]["cand_id"] == item["new_cand_id"]
+        archived = json.loads((_REPO / item["archive"]).read_text(encoding="utf-8"))
+        assert archived["problem"]["id"] == item["id"]
+        assert archived["problem"]["cand_id"] == item["old_cand_id"]
+    meta = json.loads(_PROVENANCE.read_text(encoding="utf-8"))
+    assert meta["record_count"] == 30 and "regeneration" in meta
