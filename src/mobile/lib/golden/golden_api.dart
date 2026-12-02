@@ -52,6 +52,7 @@ class GoldenProblem {
     required this.index,
     required this.total,
     this.answerKind = kAnswerKindNumber,
+    this.unit = '',
   });
 
   /// 문항 ID (예: "LF-07").
@@ -67,12 +68,17 @@ class GoldenProblem {
   /// 답 유형(`number`·`expression`·`pair`). 옛 서버처럼 필드가 없으면 `number`로 읽는다.
   final String answerKind;
 
+  /// 이 문항의 단원 — 서버 `unit` 값 그대로(S46 · 혼합 세션은 문항마다 다르다).
+  /// 결과 화면에 표시만 한다. 옛 서버처럼 필드가 없으면 빈 문자열(표시 안 함).
+  final String unit;
+
   factory GoldenProblem.fromJson(Map<String, dynamic> json) => GoldenProblem(
         id: json['id'] as String,
         stem: json['stem'] as String,
         index: json['index'] as int,
         total: json['total'] as int,
         answerKind: json['answer_kind'] as String? ?? kAnswerKindNumber,
+        unit: json['unit'] as String? ?? '',
       );
 }
 

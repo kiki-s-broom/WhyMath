@@ -1,6 +1,8 @@
 """골든 패스 e2e — 학생 한 명이 문제 하나를 끝까지 푼다.
 이 테스트가 빨간불이면 어떤 PR도 머지하지 않는다."""
 
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -62,3 +64,35 @@ def test_student_solves_one_problem_end_to_end(unit, prefix, nickname):
     # 다음 문제로 돌아간다 (GP-6 → GP-2 루프)
     r = client.get(f"/golden/next?session_id={session_id}")
     assert r.json()["id"] != problem["id"]
+
+
+# S46 혼합 세션(B7) — 한 세션에서 두 단원이 번갈아 나오고 숙련도는 단원마다 따로 오른다.
+# 숙련도를 한 줄로 쌓았다면 0.10·0.20·0.30·0.40이 되었을 것이다. 단원별이면 0.10·0.10·0.20·0.20.
+def test_mixed_session_alternates_units_and_keeps_mastery_per_unit():
+    nickname = "혼합-" + uuid.uuid4().hex[:10]  # 새 학생(이전 실행의 숙련도와 섞이지 않게)
+    r = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"})
+    assert r.status_code == 200
+    assert r.json()["unit"] == "mixed" and r.json()["mastery"] == 0.0
+    session_id = r.json()["session_id"]
+
+    seen = []
+    for _ in range(4):
+        problem = client.get(f"/golden/next?session_id={session_id}").json()
+        r = client.post(
+            "/golden/answer",
+            json={
+                "session_id": session_id,
+                "problem_id": problem["id"],
+                "text": problem["_test_answer"],
+            },
+        )
+        body = r.json()
+        assert body["kind"] == "graded" and body["correct"] is True
+        seen.append((problem["id"], problem["unit"], problem["answer_kind"], body["mastery"]))
+
+    assert seen == [
+        ("LF-01", "linear_fn", "number", 0.10),
+        ("SE-01", "sys_eq", "pair", 0.10),
+        ("LF-02", "linear_fn", "number", 0.20),
+        ("SE-02", "sys_eq", "pair", 0.20),
+    ]

@@ -22,6 +22,13 @@ UNIT_PROBLEM_FILES: dict[str, str] = {
 # 서버가 아는 단원 목록 환경변수(공유 계약 · 기본 "linear_fn,sys_eq")
 UNITS_ENV = "GOLDEN_UNITS"
 
+# 혼합 세션 이름 → 번갈아 낼 단원 순서(설정 · S46). 커서 0·2·4…는 첫 단원, 1·3·5…는 둘째 단원.
+# 단원 하나짜리 세션은 이 표에 없다 — 그 단원 하나만 낸다(`session_units`).
+# 적응형 선택(약한 단원 우선 등)은 넣지 않는다 — 번갈아만(지시문 S46 「하지 말 것」).
+SESSION_MIXES: dict[str, tuple[str, ...]] = {
+    "mixed": ("linear_fn", "sys_eq"),
+}
+
 # 일차함수 문항 파일(1단계부터의 이름 — 옛 호출부·테스트가 쓴다)
 PROBLEMS_PATH = DATA_DIR / UNIT_PROBLEM_FILES[DEFAULT_UNIT]
 
@@ -38,6 +45,46 @@ def known_units() -> tuple[str, ...]:
     raw = os.environ.get(UNITS_ENV)
     names = [n.strip() for n in raw.split(",")] if raw else list(UNIT_PROBLEM_FILES)
     return tuple(n for n in names if n in UNIT_PROBLEM_FILES)
+
+
+def known_session_units() -> tuple[str, ...]:
+    """세션을 열 때 받는 단원 값 — 아는 단원 + 구성 단원을 모두 아는 혼합 이름(S46).
+
+    `GOLDEN_UNITS=linear_fn`처럼 한 단원만 켜 두면 `mixed`도 받지 않는다
+    (빠진 단원 파일로 터지지 않게).
+    """
+    units = known_units()
+    mixes = tuple(name for name, members in SESSION_MIXES.items() if set(members) <= set(units))
+    return units + mixes
+
+
+def session_units(session_unit: str) -> tuple[str, ...]:
+    """세션 단원 값 → 이 세션이 내는 단원들(순서대로). 혼합 표에 없으면 그 단원 하나다."""
+    return SESSION_MIXES.get(session_unit, (session_unit,))
+
+
+def pick(session_unit: str, cursor: int) -> tuple[Problem, int, int]:
+    """세션 cursor 위치의 문항 → (문항, 그 단원 안의 위치(0부터), 그 단원 문항 수).
+
+    단원이 k개면 cursor % k로 단원을 고르고, cursor // k로 그 단원 안에서 순환한다(S46).
+    단원 하나짜리 세션은 k=1이라 S41까지와 같다(cursor % 문항 수).
+    """
+    units = session_units(session_unit)
+    items = load_problems(units[cursor % len(units)])
+    position = (cursor // len(units)) % len(items)
+    return items[position], position, len(items)
+
+
+def find_problem(session_unit: str, problem_id: str) -> Problem | None:
+    """이 세션이 내는 단원들의 문항 중 ID가 같은 것.
+
+    없으면 None — 다른 단원 문항은 이 세션에 없다.
+    """
+    for unit in session_units(session_unit):
+        for problem in load_problems(unit):
+            if problem["id"] == problem_id:
+                return problem
+    return None
 
 
 def problems_path(unit: str = DEFAULT_UNIT) -> Path:
