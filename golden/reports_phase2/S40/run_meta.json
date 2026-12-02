@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-02",
+  "mode": "live",
+  "planned_sessions": 720,
+  "personas": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "rounds": 3,
+  "problems_per_round": 30,
+  "skipped_sessions": 28,
+  "error_lines": 3,
+  "leak_undecidable_sessions": 0,
+  "degraded_tutor_turns": 7,
+  "seed_copy_fallbacks": 5,
+  "blocking_failures": [
+    "M1",
+    "M4"
+  ],
+  "notes": [
+    "unit=sys_eq"
+  ],
+  "count_sessions": 692,
+  "count_leaked_sessions": 1,
+  "count_m2_sessions": 98,
+  "count_m3_known_turns": 532,
+  "count_m3_mismatched_turns": 0,
+  "count_crashed_sessions": 3,
+  "count_render_broken_sessions": 0
+}
