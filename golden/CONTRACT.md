@@ -54,3 +54,6 @@
 | S42 | `git diff --numstat <S41 커밋 4d7d0026> -- src/backend/golden src/mobile/lib/golden`(`.py`·`.dart`만) | 41 | 0 | `grade.py` +41/−0 |
 | S43 | `git diff --numstat a1d20c2c -- src/backend/golden src/mobile/lib/golden`(`.py`·`.dart`만 · 기준 main `a1d20c2c`) | 169 | 34 | `eval/misconception.py` +58/−24 · `tutor.py` +45/−2 · `sim/errors.py` +27/−7 · `problems.py` +10/−0 · `eval/__init__.py` +2/−1 · `golden_api.dart` +14/−0 · `problem_screen.dart` +13/−0 |
 | S41~S43 합계 | 위 세 줄의 합 | 309 | 60 | 파이썬 9개(`api.py`·`problems.py`·`sim/run.py`·`store.py`·`grade.py`·`eval/misconception.py`·`eval/__init__.py`·`tutor.py`·`sim/errors.py`) + Dart 2개 — 데이터·설정(`tutor_glossary.yaml`·`misconception_answers_sys_eq.json`)과 테스트는 세지 않는다 |
+
+- **S41~S43 줄 수 확정(S45 · 관문 ②):** `git diff --numstat a0477512 8bb7b282 -- src/backend/golden src/mobile/lib/golden`(S40 머지 #2039 → S43 머지 #2042 · `.py`·`.dart`만) → **+309 / −60 · 11파일**. 위 세 세션 합계와 같다(그 사이 #2041은 골든 코드를 바꾸지 않았다).
+- **S45 분기 집계(잠정 분류 · 세기만 · 정리하지 않음):** 본문 6줄 — 코드 2(B5 주입기 · B2 판정 pair) · 설정 2(B1 문항 로더 · B3 튜터 용어) · 데이터 2(B4 오개념 매칭 · B9 앱 입력 안내 — S53 재분류 대상). 예상 B6·B7(BKT 파라미터·숙련도 저장 — S51 단계)은 아직 본문에 없고, B8은 S43이 「없음」으로 판단했다. `F-Q1` 잠정 판정 칸: 코드 2 → 0~3 「예」 구간(확정은 S53·S54).
