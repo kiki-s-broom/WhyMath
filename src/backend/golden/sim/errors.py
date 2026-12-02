@@ -37,6 +37,7 @@ from pathlib import Path
 import sympy
 
 from golden import grade
+from golden.eval.misconception import answers_path
 from golden.problems import Problem, load_problems
 from golden.sim.seed_extract import OP_CODES, classify_error
 
@@ -1068,12 +1069,16 @@ def misconception_answer_rows(problems: list[Problem]) -> list[dict[str, str]]:
 
     OP 코드만으로 부른 답(오개념 ID 없음)은 넣지 않는다. 매칭은 "틀린 답 → 오개념 ID"라서
     ID가 없는 답은 쓸 데가 없다.
+
+    S43: 입력 목록은 `inputs_for(problem)`(B5 — 이미 단원으로 갈리는 자리)에서 받고 오개념 ID가 붙은
+    결과만 남긴다. 일차함수는 `ALL_INPUTS = ALL_MISCONCEPTIONS + OP`라 S27 표와 글자까지 같다
+    (테스트가 커밋본과 대조). 연립 문항은 연립 표의 오개념 ID 순서다. 새 단원 분기는 없다.
     """
     rows: list[dict[str, str]] = []
     for problem in problems:
-        for mis_id in ALL_MISCONCEPTIONS:
+        for mis_id in inputs_for(problem):
             result = inject(problem, mis_id)
-            if result is None:
+            if result is None or result.misconception_id is None:
                 continue
             rows.append(
                 {
@@ -1086,12 +1091,22 @@ def misconception_answer_rows(problems: list[Problem]) -> list[dict[str, str]]:
     return rows
 
 
-def misconception_answers_document(problems: list[Problem]) -> str:
-    """매칭용 표 파일의 글 전체(UTF-8 · 들여쓰기 2 · 끝 줄바꿈 1개) — 테스트가 커밋본과 대조한다."""
+# 매칭용 표 파일의 출처 줄(단원 → made_by 문자열 · 데이터) — 일차함수는 S27 커밋본 그대로
+ANSWERS_MADE_BY: dict[str, str] = {
+    LINEAR_UNIT: "python -m golden.sim.errors --answers-json (S27)",
+    SYS_EQ_UNIT: "python -m golden.sim.errors --answers-json --unit sys_eq (S43)",
+}
+
+
+def misconception_answers_document(problems: list[Problem], unit: str = LINEAR_UNIT) -> str:
+    """매칭용 표 파일의 글 전체(UTF-8 · 들여쓰기 2 · 끝 줄바꿈 1개) — 테스트가 커밋본과 대조한다.
+
+    `unit`은 파일 머리(schema·made_by)만 정한다 — schema는 매칭용 표 파일 이름에서 온다(S43 · B4).
+    """
     rows = misconception_answer_rows(problems)
     document = {
-        "schema": "golden.misconception_answers_lf.v1",
-        "made_by": "python -m golden.sim.errors --answers-json (S27)",
+        "schema": f"golden.{answers_path(unit).stem}.v1",
+        "made_by": ANSWERS_MADE_BY[unit],
         "count": len(rows),
         "answers": rows,
     }
@@ -1105,12 +1120,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--answers-json", type=Path, help="S27 매칭용 오개념별 틀린 답 표(JSON)를 쓸 경로"
     )
+    parser.add_argument(
+        "--unit",
+        default=LINEAR_UNIT,
+        help="--answers-json의 단원(S43 · 기본 linear_fn · --csv는 일차함수 표 그대로)",
+    )
     args = parser.parse_args(argv)
     if args.csv is None and args.answers_json is None:
         parser.error("--csv 또는 --answers-json 중 하나는 있어야 한다")
     if args.answers_json is not None:
         args.answers_json.parent.mkdir(parents=True, exist_ok=True)
-        text = misconception_answers_document(load_problems())
+        text = misconception_answers_document(load_problems(args.unit), args.unit)
         args.answers_json.write_text(text, encoding="utf-8")
         print(f"매칭용 표 {json.loads(text)['count']}행 · 파일 {args.answers_json}")
         if args.csv is None:

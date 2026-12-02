@@ -85,6 +85,19 @@ class _ProblemScreenState extends ConsumerState<ProblemScreen> {
             ),
           ),
           if (s.loading) const LinearProgressIndicator(),
+          // S43(B9): 순서쌍 문항이면 입력 모양 안내 한 줄 — 서버 `answer_kind` 값만 읽는다(판정 없음)
+          if (problem != null && problem.answerKind == kAnswerKindPair)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  kPairInputGuide,
+                  key: const Key('golden_pair_input_guide'),
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            ),
           // 아래: 입력창 + 보내기
           SafeArea(
             top: false,

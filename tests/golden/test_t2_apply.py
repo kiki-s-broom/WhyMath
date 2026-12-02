@@ -4,7 +4,7 @@ S28은 매칭된 오개념 한 줄을 튜터 사용자 프롬프트에 넣었다
 지시서 S30 할 일 ④대로 그 한 줄을 되돌렸다. 매칭은 S27처럼 기록만 한다.
 
 무엇을 고정하는가
-1. 튜터 사용자 프롬프트가 S28 이전과 한 글자도 같다.
+1. 튜터 사용자 프롬프트가 S28 이전 글에 S43 단원 용어 한 줄(B3 설정)만 더한 것과 한 글자도 같다.
 2. 튜터에는 오개념 한 줄을 받을 자리가 없다(`T2_HINT_TEMPLATE`·`misconception` 인자 없음).
 3. api는 플래그 1이고 매칭이 있어도 튜터에 오개념을 넘기지 않는다.
 4. 오개념 한 줄 설명(데이터)에는 숫자가 없고, 검출 낱말은 행마다 있다.
@@ -52,6 +52,12 @@ _BEFORE_S28 = (
     "위 학생 말에 대한 튜터의 다음 한 마디를 써라."
 )
 
+# S43(B3)이 힌트 다음에 넣은 단원 용어 블록 한 줄(설정 golden/tutor_glossary.yaml) — 오개념 줄이 아니다.
+# S30 되돌림의 기준은 "오개념 한 줄이 없다"이므로, 기준 글에 이 줄만 더한 것과 한 글자도 같아야 한다.
+# 용어 값은 설정에서 읽는다(B3를 설정으로 고쳐도 이 1단계 테스트가 깨지지 않게 · PR 전 검토 참고)
+_GLOSSARY_LINE_LF = f"단원 용어: {tutor.unit_glossary('linear_fn')}\n"
+_HINT_LINE_END = "주의해 볼래?\n"
+
 # S28이 넣었다가 S30이 되돌린 문장의 앞부분 — 튜터 프롬프트에 다시 나오면 안 된다
 _HINT_HEAD = "유형의 실수일 수 있다"
 
@@ -60,10 +66,18 @@ _HINT_HEAD = "유형의 실수일 수 있다"
 
 
 def test_prompt_is_unchanged_from_before_s28() -> None:
-    """튜터 사용자 프롬프트는 S28 이전 글과 한 글자도 같다(S30 되돌림 뒤)."""
+    """튜터 사용자 프롬프트는 S28 이전 글에 S43 단원 용어 한 줄만 더한 글과 한 글자도 같다(S30 되돌림 뒤).
+
+    S43 수정 이유: 단원 용어 블록(B3)은 지시서 S43 할 일 1이 일차함수에도 넣으라고 정한 설정 줄이다
+    (일차함수: 기울기·절편·대입). 이 테스트가 지키는 것은 "오개념 한 줄이 다시 들어가지 않았다"이므로,
+    용어 줄을 뺀 나머지가 S28 이전 글과 같은지로 그대로 지킨다.
+    """
     lf14 = PROBLEMS["LF-14"]
     got = tutor.build_user_prompt(lf14, _HISTORY, "6/(-9)요")
-    assert got == _BEFORE_S28
+    assert _BEFORE_S28.count(_HINT_LINE_END) == 1
+    expected = _BEFORE_S28.replace(_HINT_LINE_END, _HINT_LINE_END + _GLOSSARY_LINE_LF)
+    assert got == expected
+    assert got.replace(_GLOSSARY_LINE_LF, "") == _BEFORE_S28
     assert _HINT_HEAD not in got
 
 
