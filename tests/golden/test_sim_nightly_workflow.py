@@ -1,0 +1,92 @@
+"""야간 스모크 워크플로 `.github/workflows/golden-sim-nightly.yml` — 240 = 120 × 2단원(S47 · 인용 F-Q1).
+
+무엇을 고정하는가(지시문 S47 할 일 · 완료 기준 ③)
+1. YAML로 읽힌다 · 잡 `sim-smoke`는 가짜 모드(`GOLDEN_FAKE_LLM=1`)다 — CI는 실제 LLM을 부르지 않는다.
+2. 러너 스텝이 단원마다 하나씩 둘이다(일차함수 · 연립) · 각 120세션 · 합계 240.
+3. 결과 폴더가 단원마다 다르다(같은 폴더면 둘째 실행이 첫째 보고서를 지운다 — run.py).
+4. 둘째 스텝은 첫째가 빨강이어도 돈다(`!cancelled()`) — 앞 단원 실패가 뒤 단원을 숨기지 않게.
+5. 러너 스텝은 러너 명령 자신이다(파이프·echo·`|| true`가 종료 코드를 가리지 않게) · 잡의 마지막
+   스텝도 러너다.
+6. 빨강이면 열린 PR에 `sim-red` 라벨을 붙이는 잡은 그대로다.
+"""
+
+from __future__ import annotations
+
+import re
+import shlex
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from golden.sim import run
+
+_WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "golden-sim-nightly.yml"
+_RUNNER = "python -m golden.sim.run"
+
+
+@pytest.fixture(scope="module")
+def workflow() -> dict[str, Any]:
+    data = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))
+    assert isinstance(data, dict)
+    return data
+
+
+def _runner_steps(workflow: dict[str, Any]) -> list[dict[str, Any]]:
+    steps = workflow["jobs"]["sim-smoke"]["steps"]
+    return [s for s in steps if _RUNNER in str(s.get("run", ""))]
+
+
+def _args(step: dict[str, Any]) -> dict[str, str]:
+    """러너 명령의 `--이름 값` 쌍."""
+    tokens = shlex.split(str(step["run"]))
+    assert tokens[:3] == ["python", "-m", "golden.sim.run"], tokens
+    rest = tokens[3:]
+    assert len(rest) % 2 == 0, rest
+    return {rest[i]: rest[i + 1] for i in range(0, len(rest), 2)}
+
+
+def test_fake_mode_and_schedule(workflow: dict[str, Any]) -> None:
+    job = workflow["jobs"]["sim-smoke"]
+    assert job["env"]["GOLDEN_FAKE_LLM"] == "1"
+    assert job["defaults"]["run"]["working-directory"] == "src/backend"
+    on = workflow.get("on", workflow.get(True))  # PyYAML은 `on:`을 True로 읽는다
+    assert on["schedule"] and "workflow_dispatch" in on
+
+
+def test_two_units_120_each_total_240(workflow: dict[str, Any]) -> None:
+    steps = _runner_steps(workflow)
+    args = [_args(s) for s in steps]
+    assert [a["--unit"] for a in args] == ["linear_fn", "sys_eq"]
+    assert all(int(a["--sessions"]) == run.SMOKE_SESSIONS for a in args)
+    assert sum(int(a["--sessions"]) for a in args) == 240
+    assert {a["--unit"] for a in args} == set(run.unit_choices()) - {"mixed"}
+    # 1단계 스모크와 같은 페르소나 넷(120 = 30문항 × 4 × 1회)
+    assert all(a["--personas"] == "P1,P2,P5,P7" for a in args)
+    assert all(int(a["--sessions"]) == 30 * len(a["--personas"].split(",")) for a in args)
+
+
+def test_out_dirs_differ_per_unit(workflow: dict[str, Any]) -> None:
+    dirs = [_args(s)["--out-dir"] for s in _runner_steps(workflow)]
+    assert len(set(dirs)) == len(dirs) == 2
+    assert all(d.endswith(u) for d, u in zip(dirs, ("linear_fn", "sys_eq"), strict=True))
+
+
+def test_second_unit_runs_even_if_first_fails(workflow: dict[str, Any]) -> None:
+    first, second = _runner_steps(workflow)
+    assert "if" not in first
+    assert re.fullmatch(r"\$\{\{\s*!cancelled\(\)\s*\}\}", str(second.get("if", "")))
+
+
+def test_runner_steps_are_the_bare_runner_command(workflow: dict[str, Any]) -> None:
+    steps = workflow["jobs"]["sim-smoke"]["steps"]
+    for step in _runner_steps(workflow):
+        text = str(step["run"]).strip()
+        assert "\n" not in text and not re.search(r"[|;&]|\becho\b|\|\|", text), text
+    assert _RUNNER in str(steps[-1].get("run", ""))
+
+
+def test_label_job_still_follows_failure(workflow: dict[str, Any]) -> None:
+    label = workflow["jobs"]["label-sim-red"]
+    assert label["needs"] == "sim-smoke" and label["if"] == "failure()"

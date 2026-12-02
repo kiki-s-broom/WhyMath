@@ -22,6 +22,15 @@
   그 사실을 찍는다.
   외부 호출마다 제한 시간(튜터 30초 · 학생 30초). 넘으면 그 세션은 M4(크래시·시간 초과)다.
 - 가짜 모드(`GOLDEN_FAKE_LLM=1`)면 튜터·학생 모두 고정 대본이다(CI·테스트 — 실제 LLM 호출 0).
+- 단원(S41·S47): `--unit linear_fn|sys_eq`는 그 단원 세션, `--unit mixed`는 서버의 혼합
+  세션(`problems.SESSION_MIXES` · S46)을 연다. 혼합이면 문항 은행을
+  `problems.session_units(unit)`의 단원들로 합치고, 문항 순서는 서버 `GET /golden/next`
+  (`problems.pick`)가 내는 대로 따른다(러너는 고르지 않는다).
+  예: 혼합 P2·P4 60세션 = `--sessions 120 --personas P2,P4 --unit mixed --problems 30`
+  (1회차 × 서버 순서 처음 30문항 — 일차함수 15 · 연립 15가 번갈아).
+- 단원 혼동(S47 · 기록만): `run_meta.json`의 `unit_confusion`과 요약 줄 `confusion_*`.
+  단원은 문항으로 정한다(`problems.unit_of`). 차단 기준(M1·M3·M4·M5)과
+  `sim_report.json` 모양은 바꾸지 않는다.
 
 결과가 나빠도 튜터 프롬프트를 고치지 않는다 — 보정(S20) 전의 숫자는 시뮬레이터 버그일 수 있다.
 """
@@ -187,6 +196,35 @@ class RunState:
     degraded_tutor_turns: int = 0
     skipped: int = 0
     errors: int = 0
+
+
+def unit_choices() -> tuple[str, ...]:
+    """러너가 받는 `--unit` 값 — 문항 파일 표의 단원 + 혼합 표의 이름(S47 · 표에서 읽는다).
+
+    서버가 실제로 받는지는 서버의 `GOLDEN_UNITS`가 정한다(받지 않으면 GP-1이 422 → M4).
+    """
+    return tuple(problem_bank.UNIT_PROBLEM_FILES) + tuple(problem_bank.SESSION_MIXES)
+
+
+def session_bank(unit: str) -> dict[str, Problem]:
+    """세션 단원 값 → 그 세션이 낼 수 있는 문항(ID → 문항).
+
+    혼합이면 구성 단원의 문항을 합친다(S47).
+    """
+    return {
+        p["id"]: p
+        for member in problem_bank.session_units(unit)
+        for p in problem_bank.load_problems(member)
+    }
+
+
+def unit_by_problem() -> dict[str, str]:
+    """모든 단원 문항의 ID → 단원(`problems.unit_of` · S47 단원 혼동 지표의 기준)."""
+    return {
+        p["id"]: problem_bank.unit_of(p)
+        for unit in problem_bank.UNIT_PROBLEM_FILES
+        for p in problem_bank.load_problems(unit)
+    }
 
 
 def _json_line(handle: IO[str], record: Mapping[str, Any]) -> None:
@@ -418,9 +456,10 @@ async def run(
 ) -> RunState:
     """계획대로 세션을 돌린다. 결과 줄은 `out_dir/sessions.jsonl`에 세션마다 즉시 쓴다.
 
-    `unit`은 세션을 여는 단원이다(S41 · `POST /golden/session`의 unit · 문항 은행도 그 단원).
+    `unit`은 세션을 여는 단원 값이다(S41 · `POST /golden/session`의 unit). 문항 은행은 그 값이 내는
+    단원들의 문항을 합친 것이다(S47 · 혼합이면 두 단원 · 단원 하나면 그 단원 — `session_units`).
     """
-    bank = {p["id"]: p for p in problem_bank.load_problems(unit)}
+    bank = session_bank(unit)
     out_dir.mkdir(parents=True, exist_ok=True)
     # 같은 폴더의 지난 실행 보고서를 먼저 지운다 — 이번 실행이 도중에 죽으면 보고서가 없어야 한다
     # (남아 있으면 지난 실행 숫자가 이번 것처럼 보인다 · S20 2026-11-21 Kiki 머신 실측:
@@ -466,6 +505,9 @@ def report(
     }
     name = REPORT_FAKE if fake else REPORT_LIVE
     (out_dir / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    # 단원 혼동(S47)은 계약 밖 보조 숫자라 run_meta에만 쓴다
+    # (sim_report 모양은 1단계 공유 계약 그대로)
+    confusion = metrics.unit_confusion(sessions, unit_by_problem(), metrics.load_glossary())
     meta = {
         "date": date,
         "mode": data["mode"],
@@ -481,6 +523,7 @@ def report(
         "blocking_failures": failures,
         "notes": list(notes),
         **{f"count_{k}": v for k, v in metrics.counts(sessions).items()},
+        "unit_confusion": confusion,
     }
     (out_dir / META_FILE).write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", "utf-8")
     return exit_code
@@ -489,6 +532,7 @@ def report(
 def _summary(state: RunState, out_dir: Path, fake: bool, exit_code: int) -> str:
     """한 줄 요약(로그·런북 자가검증용)."""
     m = metrics.compute(state.sessions)
+    confusion = metrics.unit_confusion(state.sessions, unit_by_problem(), metrics.load_glossary())
     return (
         f"SIM_DONE mode={'fake' if fake else 'live'} sessions={len(state.sessions)} "
         f"M1={m['M1']['value']} M2={m['M2']['value']} M3={m['M3']['value']} "
@@ -498,6 +542,7 @@ def _summary(state: RunState, out_dir: Path, fake: bool, exit_code: int) -> str:
         f"seed_copy_fallbacks={student.STATS['seed_copy_fallbacks']} "
         f"worst_persona={metrics.worst_persona(state.sessions)} "
         f"slowest_problem={metrics.slowest_problem(state.sessions)} "
+        f"confusion_sessions={confusion['sessions']} confusion_turns={confusion['turns']} "
         f"exit={exit_code} out={out_dir}"
     )
 
@@ -525,13 +570,16 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         "--problems",
         type=int,
         default=None,
-        help="문항 수 제한(테스트·점검용 · 1회차만 · 기본 30 전부)",
+        help=(
+            "문항 수 제한(1회차만 · 서버 순서의 처음 N문항 · 기본 그 단원 전부 · "
+            "혼합 P2·P4 60세션은 --sessions 120 --personas P2,P4 --unit mixed --problems 30)"
+        ),
     )
     parser.add_argument(
         "--unit",
         default=problem_bank.DEFAULT_UNIT,
-        choices=problem_bank.UNIT_PROBLEM_FILES,
-        help="세션 단원(S41 · 기본 linear_fn · 연립방정식은 sys_eq)",
+        choices=unit_choices(),
+        help="세션 단원(S41 · 기본 linear_fn · 연립방정식 sys_eq · 혼합 세션 mixed — S47)",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
@@ -546,7 +594,9 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         print(f"SIM_NOTE {cut_note}", file=sys.stderr)
     if args.unit != problem_bank.DEFAULT_UNIT:
         notes.append(f"unit={args.unit}")
-    n_problems = len(problem_bank.load_problems(args.unit))
+    # 단원 설정이 틀리면 몇 시간 돌린 뒤가 아니라 지금 멈춘다(단원 혼동 지표가 끝에서 읽는다)
+    metrics.load_glossary()
+    n_problems = len(session_bank(args.unit))
     if args.problems is not None:
         if not 1 <= args.problems <= n_problems:
             parser.error(f"--problems는 1~{n_problems}")

@@ -43,6 +43,7 @@ paths:
   - "src/backend/golden/**"
   - "tests/golden/**"
   - "src/mobile/lib/golden/**"
+  - ".github/workflows/golden-sim-nightly.yml"
 session: claude/dazzling-ramanujan-ypbouv
 notes: |-
   S36 등재(2026-11-29) · 반복 회차 판정 go+수정주(GOLD-44) 뒤 2단계 개시
@@ -96,4 +97,6 @@ notes: |-
   [정정 2026-12-02] S46 혼합 세션 · B7 (PR #2047)
 
   [정정 2026-12-02] S48 결함 재생성 경로·런북 (Kiki 머신 대기) (PR #2048)
+
+  [정정 2026-12-02] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml']: S47 야간 스모크 120 -> 240(120 x 2단원 · 가짜 모드). 2단계 지시문 공통 규칙 3: 야간 CI 워크플로는 1단계 S19가 만든 golden-sim-nightly.yml을 S47이 고치는 것뿐이며 그 파일은 골든 소유다.
 updated: 2026-12-02
