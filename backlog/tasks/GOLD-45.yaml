@@ -39,6 +39,7 @@ artifacts:
   - "#2047"
   - "#2048"
   - "#2049"
+  - "#2050"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -102,4 +103,6 @@ notes: |-
   [정정 2026-12-02] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml']: S47 야간 스모크 120 -> 240(120 x 2단원 · 가짜 모드). 2단계 지시문 공통 규칙 3: 야간 CI 워크플로는 1단계 S19가 만든 golden-sim-nightly.yml을 S47이 고치는 것뿐이며 그 파일은 골든 소유다.
 
   [정정 2026-12-02] S47 AI 전체 회귀 도구·런북 (Kiki 머신 대기) (PR #2049)
+
+  [정정 2026-12-02] S48 SE-06 재생성 교체 완료 (PR #2050)
 updated: 2026-12-02

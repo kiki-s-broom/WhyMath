@@ -1,0 +1,173 @@
+{
+ "spec_version": 1,
+ "spec_hash": "ee4d35ee0d19",
+ "candidates": 4,
+ "v1_fail": 0,
+ "v2_fail": 2,
+ "v3_fail": 0,
+ "reached_v4": 2,
+ "v4": {
+  "consensus": 0,
+  "disagree": 2,
+  "reject": 0
+ },
+ "yield": 0.0,
+ "yield_max": 0.5,
+ "auto_pass_rate": 0.0,
+ "disagree_rate": 1.0,
+ "most_failed_stage": "v2",
+ "tokens": {
+  "A": {
+   "seat": "A",
+   "model": "deepseek/deepseek-v4-pro",
+   "calls": 2,
+   "errors": 0,
+   "error_kinds": {},
+   "input_tokens": 2821,
+   "output_tokens": 233,
+   "tokens_unknown_calls": 0,
+   "elapsed_s": 28.1
+  },
+  "B": {
+   "seat": "B",
+   "model": "qwen2.5:7b",
+   "calls": 2,
+   "errors": 0,
+   "error_kinds": {},
+   "input_tokens": 2998,
+   "output_tokens": 130,
+   "tokens_unknown_calls": 0,
+   "elapsed_s": 4.2
+  }
+ },
+ "cost_usd": null,
+ "by_difficulty": {
+  "consensus": {
+   "1": 0,
+   "2": 0,
+   "3": 0
+  },
+  "disagree": {
+   "1": 2,
+   "2": 0,
+   "3": 0
+  }
+ },
+ "difficulty_fill": {
+  "1": {
+   "target": 8,
+   "consensus": 0
+  },
+  "2": {
+   "target": 14,
+   "consensus": 0
+  },
+  "3": {
+   "target": 8,
+   "consensus": 0
+  }
+ },
+ "by_seat": {
+  "A": {
+   "candidates": 2,
+   "v1": 0,
+   "v2": 0,
+   "v3": 0,
+   "consensus": 0,
+   "disagree": 2,
+   "reject": 0
+  },
+  "B": {
+   "candidates": 2,
+   "v1": 0,
+   "v2": 2,
+   "v3": 0,
+   "consensus": 0,
+   "disagree": 0,
+   "reject": 0
+  }
+ },
+ "reviewer_full_rate_by_gen_seat": {
+  "A": {
+   "A": {
+    "scored": 2,
+    "full": 0,
+    "rate": 0.0
+   },
+   "B": {
+    "scored": 0,
+    "full": 0,
+    "rate": null
+   }
+  },
+  "B": {
+   "A": {
+    "scored": 2,
+    "full": 1,
+    "rate": 0.5
+   },
+   "B": {
+    "scored": 0,
+    "full": 0,
+    "rate": null
+   }
+  }
+ },
+ "duplicates_reaching_v4": [],
+ "inequality_bank_checked": 600,
+ "stopped_after": "v4",
+ "started_at": "2026-12-02T12:56:08+00:00",
+ "finished_at": "2026-12-02T12:56:36+00:00",
+ "rejects": [
+  {
+   "cand_id": "R1B-001",
+   "stage": "v2",
+   "reasons": [
+    "식 1에 x·y 밖의 미지수 ['i', 'p']"
+   ]
+  },
+  {
+   "cand_id": "R1B-002",
+   "stage": "v2",
+   "reasons": [
+    "answer가 해와 다름(해 (500, 100))"
+   ]
+  }
+ ],
+ "reviewed": {
+  "R1A-001": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 0,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  },
+  "R1A-002": {
+   "A": {
+    "standards": 1,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 0,
+    "style_natural": 1
+   },
+   "B": {
+    "standards": 0,
+    "unambiguous": 1,
+    "difficulty_fit": 1,
+    "distractor_valid": 1,
+    "style_natural": 1
+   },
+   "bucket": "disagree"
+  }
+ }
+}

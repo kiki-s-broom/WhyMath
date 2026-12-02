@@ -20,5 +20,28 @@
     "chosen_from_consensus": 13,
     "chosen_from_saved": 17,
     "shortfall_by_difficulty": {}
-  }
+  },
+  "regeneration": [
+    {
+      "round": 1,
+      "date": "2026-12-02",
+      "regen_dir": "golden/content/regen/r1",
+      "targets": [
+        "SE-06"
+      ],
+      "replaced": [
+        {
+          "id": "SE-06",
+          "old_cand_id": "A-022",
+          "new_cand_id": "R1A-001",
+          "bucket": "saved",
+          "archive": "golden/content/replaced/SE-06_A-022.json"
+        }
+      ],
+      "failed": [],
+      "candidates": 4,
+      "kiki_review_minutes": 5.0,
+      "kiki_review_minutes_note": null
+    }
+  ]
 }
