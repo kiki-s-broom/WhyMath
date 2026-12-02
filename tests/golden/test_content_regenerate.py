@@ -64,10 +64,14 @@ def _forbidden_needles() -> list[str]:
         *[str(e) for e in row["equations"]],
     ]
     # S45 재생성 목록 표의 「결함 종류」·「근거」 칸(사람이 보는 기록 — 프롬프트에 넣지 않는다)
-    for line in _REGEN_LIST.read_text(encoding="utf-8").splitlines():
-        if line.startswith(f"| {_TARGET} "):
-            cells = [c.strip() for c in line.strip("|").split("|")]
-            needles += [cells[5], cells[6][:40]]
+    rows = [
+        line
+        for line in _REGEN_LIST.read_text(encoding="utf-8").splitlines()
+        if line.startswith(f"| {_TARGET} ")
+    ]
+    assert len(rows) == 1, "S45 재생성 목록에서 대상 줄을 찾지 못했다(검사가 공허해진다)"
+    cells = [c.strip() for c in rows[0].strip("|").split("|")]
+    needles += [cells[5], cells[6][:40]]
     return needles
 
 
@@ -403,6 +407,40 @@ def test_failure_is_recorded_and_the_file_keeps_30(
     assert "맞는 후보 없음" in entry["failed"][0]["reason"]
     result = json.loads((tmp_path / "regen" / "regen_result.json").read_text("utf-8"))
     assert result["success_rate"] == 0.0
+
+
+def test_zero_candidates_are_recorded_as_failure_and_the_file_keeps_30(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 두 좌석이 모두 0개 — 런북이 검증을 건너뛰어 후보 파일은 비고 검증 보고가 없다
+    problems, provenance = _setup(tmp_path)
+    snapshot = problems.read_bytes()
+    (tmp_path / "regen" / "candidates.jsonl").write_text("", encoding="utf-8")
+    assert _review_cli(tmp_path, problems, provenance) == 0
+    out = capsys.readouterr().out
+    assert "failed=1" in out and f"REGEN_FAILED {_TARGET}" in out
+    assert problems.read_bytes() == snapshot
+    assert len(json.loads(problems.read_text("utf-8"))) == 30
+    assert not (tmp_path / "replaced").exists()
+    (entry,) = json.loads(provenance.read_text("utf-8"))["regeneration"]
+    assert entry["replaced"] == [] and entry["candidates"] == 0
+    assert entry["failed"] == [{"id": _TARGET, "reason": rv.ZERO_CANDIDATES_REASON}]
+    result = json.loads((tmp_path / "regen" / "regen_result.json").read_text("utf-8"))
+    assert result["success_rate"] == 0.0 and result["regen_yield"] is None
+    assert result["verified"] is False
+    assert result["failed"][0]["reason"] == rv.ZERO_CANDIDATES_REASON
+
+
+def test_candidates_without_verify_report_are_refused(tmp_path: Path) -> None:
+    # 대조 — 후보는 있는데 검증 보고만 없으면 검증을 안 돌린 것이라 거부(실패로 기록하지 않는다)
+    problems, provenance = _setup(tmp_path)
+    snap = (problems.read_bytes(), provenance.read_bytes())
+    (tmp_path / "regen" / "candidates.jsonl").write_text(
+        json.dumps(_cand("R1A-001", 7, -3), ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    assert _review_cli(tmp_path, problems, provenance) == 2
+    assert (problems.read_bytes(), provenance.read_bytes()) == snap
+    assert not (tmp_path / "regen" / "regen_result.json").exists()
 
 
 def test_disagreement_without_decisions_refuses_and_writes_nothing(tmp_path: Path) -> None:

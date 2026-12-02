@@ -323,6 +323,10 @@ def build_provenance(
 # 교체할 후보가 없으면 그 자리는 **실패로 기록**하고 원 문항을 그대로 둔다(29개로 줄이지 않는다).
 
 
+# 두 좌석이 모두 후보 0개일 때 실패 사유(검증 보고 없음 — 런북 블록 R이 검증을 건너뛴다)
+ZERO_CANDIDATES_REASON = "재생성 후보 0개 — 생성 A·B 모두 0"
+
+
 class RegenError(ValueError):
     """교체 단계를 계약대로 돌릴 수 없다 — 아무 파일도 쓰지 않고 멈춘다."""
 
@@ -466,7 +470,15 @@ def run_regenerate(
         archive = archive_dir / f"{t.problem_id}_{row['cand_id']}.json"
         if archive.exists():
             raise RegenError(f"보관 파일이 이미 있다(덮어쓰지 않는다): {archive}")
-    candidates = load_candidates(run_dir / "candidates.jsonl")
+    if not run_dir.is_dir():
+        raise RegenError(f"회차 폴더가 없다: {run_dir}")
+    cand_path = run_dir / "candidates.jsonl"
+    report_path = run_dir / "verify_report.json"
+    candidates = load_candidates(cand_path) if cand_path.is_file() else []
+    # 두 좌석이 모두 0개를 내면 런북이 검증을 건너뛴다 — 후보도 검증 보고도 없다. 이것은 거부가
+    # 아니라 교체 실패다(지시문 「교체 실패면 실패로 기록」). 후보는 있는데 보고만 없으면 검증을
+    # 안 돌린 것이라 아래에서 그대로 거부한다(둘을 가른다)
+    zero_candidates = not candidates and not report_path.exists()
     allowed = (regen_id_prefix(round_no, "A") + "-", regen_id_prefix(round_no, "B") + "-")
     stray = sorted(
         str(c["cand_id"]) for c in candidates if not str(c["cand_id"]).startswith(allowed)
@@ -478,9 +490,13 @@ def run_regenerate(
         raise RegenError(
             f"가짜 생성기 후보 {fake[:3]} — 가짜 모드(GOLDEN_FAKE_LLM=1)가 아니면 받지 않는다"
         )
-    report: Any = json.loads((run_dir / "verify_report.json").read_text(encoding="utf-8"))
-    if report.get("candidates") != len(candidates) or report.get("stopped_after") != "v4":
-        raise RegenError("검증 보고가 후보 파일과 맞지 않거나 V4까지 돌지 않았다")
+    report: Any
+    if zero_candidates:
+        report = {"candidates": 0, "stopped_after": "none", "reviewed": {}, "tokens": None}
+    else:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        if report.get("candidates") != len(candidates) or report.get("stopped_after") != "v4":
+            raise RegenError("검증 보고가 후보 파일과 맞지 않거나 V4까지 돌지 않았다")
     reviewed: dict[str, Any] = report["reviewed"]
     unknown = sorted(set(reviewed) - {str(c["cand_id"]) for c in candidates})
     if unknown:
@@ -491,7 +507,9 @@ def run_regenerate(
     minutes: float | None = None
     minutes_note: str | None = None
     saved: set[str] = set()
-    if decisions_path.is_file():
+    if zero_candidates:
+        minutes_note = "재생성 후보 0개 — 검토할 것이 없다"
+    elif decisions_path.is_file():
         decisions = parse_decisions(decisions_path.read_text(encoding="utf-8"), disagree)
         saved = set(decisions.saved)
         minutes = decisions.minutes
@@ -508,6 +526,9 @@ def run_regenerate(
             )
         minutes_note = f"불일치 {len(disagree)}개는 보지 않음 — 합의 통과로 모두 교체됨"
     picks = pick_replacements(targets, problems, candidates, consensus, saved, spec)
+    if zero_candidates:
+        for p in picks:
+            p.reason = ZERO_CANDIDATES_REASON
     new_problems = apply_replacements(problems, picks, spec)
     problems_out = validate_problems(new_problems, spec)
     if problems_out:
@@ -558,6 +579,7 @@ def run_regenerate(
     return {
         **entry,
         "success_rate": round(len(replaced) / len(targets), 4),
+        "verified": not zero_candidates,
         "regen_yield": round(len(replaced) / len(candidates), 4) if candidates else None,
         "v1_fail": report.get("v1_fail"),
         "v2_fail": report.get("v2_fail"),
