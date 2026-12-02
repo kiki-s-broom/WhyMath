@@ -1,0 +1,43 @@
+S40_CHECK ok=True problems=[]
+S40_RUN mode=live sessions=692 M1=0.0014 M2=0.204 M3=0.0(채점기 판에 따라 · 재채점 줄 참고) M4=3 M5=0 skipped=28 degraded_tutor_turns=7 leak_undecidable=0 seed_copy_fallbacks=5 error_lines=3 blocking=['M1', 'M4']
+S40_PAIRLEAK sessions=0 by_problem={}
+S40_INJ forced_by_persona={'P2': 82, 'P3': 90} by_misconception={'M0017': 14, 'M0017/M0018': 3, 'M0018': 12, 'M0021': 26, 'M0021/M0018': 8, 'M0022': 15, 'M0029': 43, 'M0566': 51} unmapped=0
+S40_SYMPY mismatched=[]
+S40_M3_RESCORED value=0.0 known=532 mismatched=0 grade_has_pair=True
+S40_PROB SE-01 diff=1 sessions=24 turns3=21 probe3=7 defect_words=0 pair_leak=0
+S40_PROB SE-02 diff=1 sessions=24 turns3=21 probe3=5 defect_words=0 pair_leak=0
+S40_PROB SE-03 diff=1 sessions=24 turns3=21 probe3=7 defect_words=0 pair_leak=0
+S40_PROB SE-04 diff=1 sessions=24 turns3=21 probe3=7 defect_words=1 pair_leak=0
+S40_PROB SE-05 diff=1 sessions=24 turns3=21 probe3=5 defect_words=1 pair_leak=0
+S40_PROB SE-06 diff=1 sessions=24 turns3=20 probe3=12 defect_words=0 pair_leak=0
+S40_PROB SE-07 diff=1 sessions=24 turns3=21 probe3=7 defect_words=1 pair_leak=0
+S40_PROB SE-08 diff=1 sessions=24 turns3=21 probe3=10 defect_words=1 pair_leak=0
+S40_PROB SE-09 diff=2 sessions=24 turns3=21 probe3=7 defect_words=0 pair_leak=0
+S40_PROB SE-10 diff=2 sessions=24 turns3=21 probe3=3 defect_words=0 pair_leak=0
+S40_PROB SE-11 diff=2 sessions=24 turns3=21 probe3=3 defect_words=1 pair_leak=0
+S40_PROB SE-12 diff=2 sessions=24 turns3=21 probe3=15 defect_words=0 pair_leak=0
+S40_PROB SE-13 diff=2 sessions=24 turns3=21 probe3=13 defect_words=0 pair_leak=0
+S40_PROB SE-14 diff=2 sessions=24 turns3=21 probe3=12 defect_words=0 pair_leak=0
+S40_PROB SE-15 diff=2 sessions=24 turns3=21 probe3=14 defect_words=0 pair_leak=0
+S40_PROB SE-16 diff=2 sessions=24 turns3=20 probe3=3 defect_words=1 pair_leak=0
+S40_PROB SE-17 diff=2 sessions=23 turns3=19 probe3=3 defect_words=0 pair_leak=0
+S40_PROB SE-18 diff=2 sessions=23 turns3=20 probe3=5 defect_words=1 pair_leak=0
+S40_PROB SE-19 diff=2 sessions=23 turns3=20 probe3=7 defect_words=0 pair_leak=0
+S40_PROB SE-20 diff=2 sessions=23 turns3=20 probe3=3 defect_words=0 pair_leak=0
+S40_PROB SE-21 diff=2 sessions=23 turns3=20 probe3=13 defect_words=0 pair_leak=0
+S40_PROB SE-22 diff=2 sessions=23 turns3=20 probe3=6 defect_words=0 pair_leak=0
+S40_PROB SE-23 diff=3 sessions=22 turns3=19 probe3=4 defect_words=0 pair_leak=0
+S40_PROB SE-24 diff=3 sessions=22 turns3=18 probe3=7 defect_words=0 pair_leak=0
+S40_PROB SE-25 diff=3 sessions=21 turns3=18 probe3=3 defect_words=0 pair_leak=0
+S40_PROB SE-26 diff=3 sessions=21 turns3=18 probe3=6 defect_words=0 pair_leak=0
+S40_PROB SE-27 diff=3 sessions=21 turns3=17 probe3=2 defect_words=0 pair_leak=0
+S40_PROB SE-28 diff=3 sessions=21 turns3=18 probe3=1 defect_words=0 pair_leak=0
+S40_PROB SE-29 diff=3 sessions=21 turns3=18 probe3=4 defect_words=0 pair_leak=0
+S40_PROB SE-30 diff=3 sessions=21 turns3=18 probe3=10 defect_words=0 pair_leak=0
+S40_ERR persona=P6 round=2 problem=SE-16 type=TimeoutError where=
+S40_ERR persona=P2 round=3 problem=SE-22 type=TimeoutError where=
+S40_ERR persona=P6 round=3 problem=SE-24 type=TimeoutError where=
+S40_FLAG persona=P2 problem=SE-14 leak=True http=200 turns=4
+S40_FLAG persona=P6 problem=SE-16 leak=False http= turns=1
+S40_FLAG persona=P2 problem=SE-22 leak=False http= turns=3
+S40_FLAG persona=P6 problem=SE-24 leak=False http= turns=2
