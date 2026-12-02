@@ -119,7 +119,7 @@ def test_one_graded_answer_writes_two_shadow_rows(
     assert bkt_value == pytest.approx(update(BKT_INITIAL, True), abs=1e-12)  # 0.2에서 시작
 
     # students.mastery는 플래그와 무관하게 simple 값이다(계약 불변)
-    assert asyncio.run(store.get_mastery(nickname)) == pytest.approx(simple_value)
+    assert asyncio.run(store.get_mastery(nickname, "linear_fn")) == pytest.approx(simple_value)
     if flag == "bkt":
         assert body["mastery"] == round(bkt_value, 2)
     else:
@@ -158,7 +158,7 @@ def test_bkt_prior_carries_over_sessions(monkeypatch: pytest.MonkeyPatch) -> Non
     assert [first["mastery"], second["mastery"]] == [round(expected_1, 2), round(expected_2, 2)]
     # simple은 0.10 → 0.05(계약 그대로) — students에만 반영
     assert [rows[0][1], rows[2][1]] == [pytest.approx(0.10), pytest.approx(0.05)]
-    assert asyncio.run(store.get_mastery(nickname)) == pytest.approx(0.05)
+    assert asyncio.run(store.get_mastery(nickname, "linear_fn")) == pytest.approx(0.05)
 
 
 def test_response_identical_except_mastery_between_flags(monkeypatch: pytest.MonkeyPatch) -> None:

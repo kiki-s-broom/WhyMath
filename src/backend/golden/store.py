@@ -2,6 +2,9 @@
 
 S22: T1 평가기 기록용 표 `golden.eval_log`가 하나 더 있다(턴 표에는 열을 더하지 않는다).
 S32: T3 숙련도 섀도 표 `golden.mastery_shadow`가 하나 더 있다(학생 표에는 열을 더하지 않는다).
+S46: 숙련도를 단원별로 쌓는 표 `golden.student_units`(복합 키 nickname+unit · 분기 장부 B7).
+     `golden.students`는 닉네임 대장으로 남고 그 `mastery` 열은 더 갱신하지 않는다(옛 값은
+     시작 시 1회 `migrate_mastery_to_units`가 `unit='linear_fn'` 행으로 옮긴다).
 """
 
 from __future__ import annotations
@@ -27,7 +30,9 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID, insert
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from golden import problems
 
 # 엔진은 골든 복사본을 쓴다(S20A 전이 의존 절단 · HARVEST.md) — 연결 주소는 WHYMATH_DATABASE_URL
 from golden.db import get_engine
@@ -35,10 +40,26 @@ from golden.db import get_engine
 # 공유 계약의 표 3개 — Alembic 리비전 없이 앱 시작 시 create_all로 만든다
 metadata = MetaData(schema="golden")
 
+# 옛 숙련도(닉네임당 1행)를 옮겨 갈 단원 — 2단계 전에는 일차함수 단원만 있었다(S46 · B7)
+LEGACY_MASTERY_UNIT = "linear_fn"
+
 students = Table(
     "students",
     metadata,
     Column("nickname", Text, primary_key=True),
+    Column("mastery", Numeric(3, 2), nullable=False, server_default=text("0")),
+    Column("attempts", Integer, nullable=False, server_default=text("0")),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)
+
+# S46(B7): 숙련도를 (닉네임, 단원)마다 1행. students와 열 모양이 같고 키에 unit만 더했다.
+# 기존 표에 unit 열 + 복합 키를 거는 대신 새 표로 둔 이유: 옛 PK(nickname)를 바꾸는 ALTER가
+# 필요 없고, 옛 코드로 되돌려도 students가 그대로 남아 있다(결정 기록 S46).
+student_units = Table(
+    "student_units",
+    metadata,
+    Column("nickname", Text, primary_key=True),
+    Column("unit", Text, primary_key=True),
     Column("mastery", Numeric(3, 2), nullable=False, server_default=text("0")),
     Column("attempts", Integer, nullable=False, server_default=text("0")),
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
@@ -96,6 +117,8 @@ mastery_shadow = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("session_id", UUID(as_uuid=True), nullable=False),
     Column("problem_id", Text, nullable=False),
+    # 이 판정 문항의 단원(S46 · B7) — bkt prior를 단원별로 잇는다. 옛 표에는 ensure_schema의 ALTER
+    Column("unit", Text, nullable=False, server_default=text("'linear_fn'")),
 )
 
 _schema_ready = False
@@ -150,7 +173,43 @@ async def ensure_schema() -> None:
                 "ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'"
             )
         )
+        await migrate_mastery_to_units(conn)
     _schema_ready = True
+
+
+async def migrate_mastery_to_units(conn: AsyncConnection) -> None:
+    """S46(B7) 멱등 마이그레이션 — 앱 시작 시 ensure_schema가 1회 부른다(Alembic 없이).
+
+    1. `golden.students`의 숙련도·시도 수·시각을 `golden.student_units`의 `unit='linear_fn'` 행으로
+       복사한다. 이미 그 행이 있으면 건드리지 않는다(ON CONFLICT DO NOTHING) — 두 번 불러도 같고,
+       옮긴 뒤 단원 표에서 바뀐 값을 옛 값으로 덮지 않는다.
+    2. `golden.mastery_shadow`에 `unit` 열을 더한다(옛 행은 기본값 `linear_fn`).
+    3. 섀도 행의 단원을 문항 ID로 다시 적는다 — 섀도는 문항 ID를 가지고 있어 정확히 알 수 있다
+       (S40·S44처럼 S46 전에 연립 문항을 푼 행이 있다). 단원 → 문항 ID는 문항 파일에서 읽는다
+       (단원 이름으로 갈라지지 않고 문항 표를 그대로 쓴다). 이미 맞는 행은 고치지 않는다.
+    students 표에는 문항 ID가 없어 단원을 나눌 수 없다 — 지시문대로 전부 `linear_fn`이다.
+    """
+    await conn.execute(
+        text(
+            "INSERT INTO golden.student_units (nickname, unit, mastery, attempts, updated_at) "
+            "SELECT nickname, :unit, mastery, attempts, updated_at FROM golden.students "
+            "ON CONFLICT (nickname, unit) DO NOTHING"
+        ),
+        {"unit": LEGACY_MASTERY_UNIT},
+    )
+    await conn.execute(
+        text(
+            "ALTER TABLE golden.mastery_shadow "
+            "ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'"
+        )
+    )
+    for unit in problems.UNIT_PROBLEM_FILES:
+        ids = [problem["id"] for problem in problems.load_problems(unit)]
+        await conn.execute(
+            update(mastery_shadow)
+            .where(mastery_shadow.c.problem_id.in_(ids), mastery_shadow.c.unit != unit)
+            .values(unit=unit)
+        )
 
 
 def _to_float(value: Decimal | float | None) -> float:
@@ -158,10 +217,14 @@ def _to_float(value: Decimal | float | None) -> float:
     return float(value) if value is not None else 0.0
 
 
-async def create_session(nickname: str, unit: str = "linear_fn") -> tuple[uuid.UUID, float]:
+async def create_session(
+    nickname: str, unit: str = "linear_fn", mastery_unit: str | None = None
+) -> tuple[uuid.UUID, float]:
     """세션을 새로 발급한다. 같은 닉네임이 다시 오면 숙련도는 이어받고 session_id만 새로 만든다.
 
-    `unit`은 세션의 단원이다(S41). 숙련도는 아직 닉네임당 하나다(단원별은 S46 · B7).
+    `unit`은 세션의 단원이다(S41 · 혼합이면 `mixed` · S46). 돌려주는 숙련도는 `mastery_unit`
+    단원의 값이다(S46 · B7 — 주지 않으면 `unit`). 혼합 세션은 api가 첫 문항의 단원을 넘긴다.
+    `students`에는 닉네임 대장 행만 만든다(그 mastery 열은 더 쓰지 않는다).
     """
     await ensure_schema()
     session_id = uuid.uuid4()
@@ -174,10 +237,20 @@ async def create_session(nickname: str, unit: str = "linear_fn") -> tuple[uuid.U
         await conn.execute(
             sessions.insert().values(session_id=session_id, nickname=nickname, unit=unit)
         )
-        mastery = (
-            await conn.execute(select(students.c.mastery).where(students.c.nickname == nickname))
-        ).scalar_one()
+        mastery = await _unit_mastery(conn, nickname, mastery_unit or unit)
     return session_id, _to_float(mastery)
+
+
+async def _unit_mastery(conn: AsyncConnection, nickname: str, unit: str) -> Decimal | None:
+    """단원 표에서 이 학생·단원의 숙련도(행이 없으면 None — 아직 그 단원을 푼 적 없음)."""
+    value: Decimal | None = (
+        await conn.execute(
+            select(student_units.c.mastery).where(
+                student_units.c.nickname == nickname, student_units.c.unit == unit
+            )
+        )
+    ).scalar_one_or_none()
+    return value
 
 
 async def get_session(session_id: uuid.UUID) -> SessionRow | None:
@@ -296,37 +369,45 @@ async def open_turns(session_id: uuid.UUID, problem_id: str) -> list[TurnRow]:
     return current
 
 
-async def get_mastery(nickname: str) -> float:
-    """학생의 숙련도(0.0~1.0). 학생 행이 없으면 0.0."""
+async def get_mastery(nickname: str, unit: str) -> float:
+    """학생의 그 단원 숙련도(0.0~1.0 · S46 단원별). 그 단원 행이 없으면 0.0."""
     await ensure_schema()
     async with _engine().connect() as conn:
-        value = (
-            await conn.execute(select(students.c.mastery).where(students.c.nickname == nickname))
-        ).scalar_one_or_none()
+        value = await _unit_mastery(conn, nickname, unit)
     return _to_float(value)
 
 
-async def set_mastery(nickname: str, value: float) -> float:
-    """숙련도를 0.0~1.0으로 잘라내고 소수 둘째 자리로 반올림해 저장한다. 저장한 값을 돌려준다."""
+async def set_mastery(nickname: str, unit: str, value: float) -> float:
+    """그 단원 숙련도를 0.0~1.0으로 잘라내고 소수 둘째 자리로 반올림해 저장한다(행이 없으면 만든다).
+
+    저장한 값을 돌려준다. 키는 (닉네임, 단원)이다(S46 · B7) — 단원 값은 키로만 쓴다.
+    """
     await ensure_schema()
     clamped = round(min(1.0, max(0.0, value)), 2)
+    statement = insert(student_units).values(
+        nickname=nickname, unit=unit, mastery=Decimal(str(clamped))
+    )
+    statement = statement.on_conflict_do_update(
+        index_elements=[student_units.c.nickname, student_units.c.unit],
+        set_={"mastery": statement.excluded.mastery, "updated_at": func.now()},
+    )
     async with _engine().begin() as conn:
-        await conn.execute(
-            update(students)
-            .where(students.c.nickname == nickname)
-            .values(mastery=Decimal(str(clamped)), updated_at=func.now())
-        )
+        await conn.execute(statement)
     return clamped
 
 
-async def get_shadow_mastery(nickname: str, engine: str) -> float | None:
-    """섀도 표에서 이 학생·엔진의 가장 최근 숙련도. 기록이 없으면 None(호출자가 시작값을 정한다)."""
+async def get_shadow_mastery(nickname: str, engine: str, unit: str) -> float | None:
+    """섀도 표에서 이 학생·엔진·단원의 가장 최근 숙련도. 없으면 None(호출자가 시작값을 정한다)."""
     await ensure_schema()
     async with _engine().connect() as conn:
         value = (
             await conn.execute(
                 select(mastery_shadow.c.mastery)
-                .where(mastery_shadow.c.nickname == nickname, mastery_shadow.c.engine == engine)
+                .where(
+                    mastery_shadow.c.nickname == nickname,
+                    mastery_shadow.c.engine == engine,
+                    mastery_shadow.c.unit == unit,
+                )
                 .order_by(mastery_shadow.c.id.desc())
                 .limit(1)
             )
@@ -339,9 +420,13 @@ async def record_mastery_shadow(
     nickname: str,
     session_id: uuid.UUID,
     problem_id: str,
+    unit: str,
     values: dict[str, float],
 ) -> None:
-    """판정 1건의 엔진별 숙련도(엔진 이름 → 값)를 한 트랜잭션에 함께 쌓는다(엔진마다 1행)."""
+    """판정 1건의 엔진별 숙련도(엔진 이름 → 값)를 한 트랜잭션에 함께 쌓는다.
+
+    엔진마다 1행이고 문항의 단원을 함께 적는다(S46).
+    """
     await ensure_schema()
     async with _engine().begin() as conn:
         await conn.execute(
@@ -353,6 +438,7 @@ async def record_mastery_shadow(
                     "mastery": value,
                     "session_id": session_id,
                     "problem_id": problem_id,
+                    "unit": unit,
                 }
                 for engine, value in values.items()
             ],

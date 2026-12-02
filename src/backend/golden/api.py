@@ -72,6 +72,7 @@ class SessionIn(BaseModel):
 
     nickname: str = Field(min_length=1, max_length=20)
     # 세션의 단원(S41 · 선택 · 기본 일차함수 — 옛 클라이언트는 무변경). GOLDEN_UNITS 밖이면 422
+    # S46: 혼합 `mixed`도 받는다(두 단원을 번갈아 낸다 · problems.SESSION_MIXES)
     unit: str = problems.DEFAULT_UNIT
 
 
@@ -101,10 +102,14 @@ async def _require_session(raw: str) -> store.SessionRow:
 
 @router.post("/session")
 async def start_session(body: SessionIn) -> dict[str, object]:
-    """GP-1 세션 시작 — 같은 닉네임이면 숙련도를 이어받고 session_id만 새로 발급한다."""
-    if body.unit not in problems.known_units():
+    """GP-1 세션 시작 — 같은 닉네임이면 숙련도를 이어받고 session_id만 새로 발급한다.
+
+    응답 `mastery`는 첫 문항(cursor 0)의 단원 숙련도다(S46 · B7 — 혼합이면 첫 단원).
+    """
+    if body.unit not in problems.known_session_units():
         raise HTTPException(status_code=422, detail=f"모르는 단원: {body.unit}")
-    session_id, mastery = await store.create_session(body.nickname, body.unit)
+    first_unit = problems.unit_of(problems.pick(body.unit, 0)[0])
+    session_id, mastery = await store.create_session(body.nickname, body.unit, first_unit)
     return {
         "session_id": str(session_id),
         "nickname": body.nickname,
@@ -118,14 +123,15 @@ async def next_problem(session_id: str) -> dict[str, object]:
     """GP-2 문제 제시 — 세션 cursor 위치의 문제. 30개를 다 풀면 처음부터 순환한다.
 
     조회만 하고 cursor를 옮기지 않는다(판정이 나야 다음 문제로 넘어간다).
+    S46: 혼합 세션은 cursor 홀짝으로 두 단원을 번갈아 내고 단원마다 따로 순환한다(`problems.pick`).
+    `index`·`total`은 그 단원 안의 번호다.
     """
     row = await _require_session(session_id)
-    items = problems.load_problems(row.unit)
-    position = row.cursor % len(items)
-    view = problems.public_view(items[position], index=position + 1, total=len(items))
-    # S41 — 앱이 입력 안내를 바꾸는 데만 쓴다(판정은 서버)
-    view["unit"] = row.unit
-    view["answer_kind"] = items[position]["answer_kind"]
+    problem, position, total = problems.pick(row.unit, row.cursor)
+    view = problems.public_view(problem, index=position + 1, total=total)
+    # S41 — 앱이 입력 안내를 바꾸는 데만 쓴다(판정은 서버) · S46 — `unit`은 이 문항의 단원
+    view["unit"] = problems.unit_of(problem)
+    view["answer_kind"] = problem["answer_kind"]
     return view
 
 
@@ -137,8 +143,8 @@ async def answer(body: AnswerIn) -> dict[str, object]:
     ④오답이고 3회를 이미 썼으면 graded(정답 공개, 비난 표현 금지).
     """
     row = await _require_session(body.session_id)
-    items = problems.load_problems(row.unit)
-    problem = next((p for p in items if p["id"] == body.problem_id), None)
+    # 이 세션이 내는 단원(혼합이면 둘)의 문항에서만 찾는다 — 다른 단원 문항은 404(S41·S46)
+    problem = problems.find_problem(row.unit, body.problem_id)
     if problem is None:
         raise HTTPException(status_code=404, detail="알 수 없는 problem_id")
 
@@ -301,7 +307,7 @@ async def _record_t3r(turn_id: int, problem: problems.Problem, guard: dict[str, 
 
 
 async def _shadow_mastery(
-    row: store.SessionRow, problem_id: str, correct: bool, simple_mastery: float
+    row: store.SessionRow, problem_id: str, unit: str, correct: bool, simple_mastery: float
 ) -> float:
     """T3 섀도(S32 · 다섯 걸음 ④): 두 엔진을 모두 계산해 golden.mastery_shadow에 1행씩 쌓는다.
 
@@ -311,13 +317,15 @@ async def _shadow_mastery(
     - 응답의 bkt 값은 simple과 같은 모양(둘째 자리 반올림)이다. 표에는 반올림 전 값을 둔다.
     - 섀도 기록 실패를 삼키지 않는다 — 다른 저장소 호출처럼 오류가 올라간다
       (bkt 플래그일 때 응답 값이 이 기록에 기대므로, 조용히 simple로 바꿔 내지 않는다).
+    - S46(B7): prior와 기록은 문항의 단원(`unit`)별이다 — 단원 값은 키로만 쓴다.
     """
-    prior = await store.get_shadow_mastery(row.nickname, mastery.ENGINE_BKT)
+    prior = await store.get_shadow_mastery(row.nickname, mastery.ENGINE_BKT, unit)
     bkt_mastery = mastery.update(mastery.BKT_INITIAL if prior is None else prior, correct)
     await store.record_mastery_shadow(
         nickname=row.nickname,
         session_id=row.session_id,
         problem_id=problem_id,
+        unit=unit,
         values={mastery.ENGINE_SIMPLE: simple_mastery, mastery.ENGINE_BKT: bkt_mastery},
     )
     if mastery.response_engine() == mastery.ENGINE_BKT:
@@ -343,14 +351,15 @@ async def _graded(
         kind="graded",
         correct=correct,
     )
-    items = problems.load_problems(row.unit)
-    if items[row.cursor % len(items)]["id"] == problem["id"]:
+    if problems.pick(row.unit, row.cursor)[0]["id"] == problem["id"]:
         await store.advance_cursor(row.session_id)
     # GP-6 숙련도 갱신: 맞으면 +0.10, 틀리면 −0.05 → set_mastery가 0.0~1.0 잘라내기·둘째 자리 반올림
-    current = await store.get_mastery(row.nickname)
+    # S46(B7): 문항의 단원 행을 갱신하고 응답 `mastery`도 그 단원 값이다(단원 값은 키로만 쓴다)
+    unit = problems.unit_of(problem)
+    current = await store.get_mastery(row.nickname, unit)
     delta = MASTERY_GAIN if correct else -MASTERY_LOSS
-    simple_mastery = await store.set_mastery(row.nickname, current + delta)
-    mastery_value = await _shadow_mastery(row, problem["id"], correct, simple_mastery)
+    simple_mastery = await store.set_mastery(row.nickname, unit, current + delta)
+    mastery_value = await _shadow_mastery(row, problem["id"], unit, correct, simple_mastery)
     if not correct and misconception_enabled():
         # S27 T2(플래그 켜짐 · 3턴을 다 쓴 마지막 오답): 기록만 한다 — 응답 불변.
         # cursor·숙련도 갱신 뒤에 부른다 — 좁은 except 밖의 예외가 나도 판정 상태가 반쯤 남지 않게.
