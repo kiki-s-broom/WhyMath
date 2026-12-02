@@ -3,8 +3,9 @@
 - `rubric_copy` : 옛 `whymath_backend.harness.pedagogical_rubric`의 함수 2개 사본(복사: 의존 과다).
 - `rubric`      : `evaluate_tutor_reply(reply, answer) -> RubricVerdict`
                   · 플래그 `GOLDEN_T1_RUBRIC`.
-- `misconception`: `match_misconception(problem, student_text) -> str | None`
+- `misconception`: `match_misconception(problem, student_text, unit=None) -> str | None`
                   · 플래그 `GOLDEN_T2_MISCONCEPTION`(S27 · 주입기 규칙을 거꾸로 쓴 매칭).
+                  단원 파일은 `misconceptions_path(unit)`·`answers_path(unit)`(S43 · B4 · 데이터).
                   `misconception_description(mis_id) -> str`(S28 · 오개념 한 줄 설명 데이터
                   — 튜터 프롬프트 주입은 S30이 되돌림).
 - `value_exposure`: 옛 `l3.verify_solution.scan_value_exposure` 골든 사본(S32R · 복사: 의존 과다).

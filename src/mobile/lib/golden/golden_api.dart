@@ -35,6 +35,15 @@ class GoldenSession {
       );
 }
 
+/// 답 유형 — 서버 `answer_kind` 값(S41 응답 필드). 앱은 입력 안내 문구를 고르는 데만 쓴다(판정은 서버).
+const String kAnswerKindNumber = 'number';
+
+/// 순서쌍 답 유형(연립일차방정식 · S42 서버 판정 B2).
+const String kAnswerKindPair = 'pair';
+
+/// 순서쌍 문항일 때 입력창 위에 보여 줄 안내 문구(S43 · 분기 장부 B9 · 데이터).
+const String kPairInputGuide = 'x, y 순서로 쉼표로 구분해 입력';
+
 /// `GET /golden/next` 응답 — 문제 1개. 정답·힌트 필드는 받지 않는다(서버도 평소엔 안 보낸다).
 class GoldenProblem {
   const GoldenProblem({
@@ -42,6 +51,7 @@ class GoldenProblem {
     required this.stem,
     required this.index,
     required this.total,
+    this.answerKind = kAnswerKindNumber,
   });
 
   /// 문항 ID (예: "LF-07").
@@ -54,11 +64,15 @@ class GoldenProblem {
   final int index;
   final int total;
 
+  /// 답 유형(`number`·`expression`·`pair`). 옛 서버처럼 필드가 없으면 `number`로 읽는다.
+  final String answerKind;
+
   factory GoldenProblem.fromJson(Map<String, dynamic> json) => GoldenProblem(
         id: json['id'] as String,
         stem: json['stem'] as String,
         index: json['index'] as int,
         total: json['total'] as int,
+        answerKind: json['answer_kind'] as String? ?? kAnswerKindNumber,
       );
 }
 

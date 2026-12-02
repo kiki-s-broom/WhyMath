@@ -47,6 +47,16 @@ def problems_path(unit: str = DEFAULT_UNIT) -> Path:
     return DATA_DIR / UNIT_PROBLEM_FILES[unit]
 
 
+def unit_of(problem: Problem) -> str:
+    """문항의 단원 — 연립 문항 JSON의 `unit` 칸, 칸이 없으면 기본 단원(일차함수 문항은 칸이 없다).
+
+    S43: 튜터 용어 블록(B3)·오개념 매칭(B4)이 문항 단위로 단원을 읽는다.
+    혼합 세션에서도 문항의 단원이 맞는 값이다.
+    값을 읽기만 하고 단원으로 갈라지지 않는다.
+    """
+    return problem.get("unit") or DEFAULT_UNIT
+
+
 def load_problems(unit: str = DEFAULT_UNIT) -> list[Problem]:
     """단원의 문항 파일을 읽어 문항 목록을 돌려준다(파일 순서 그대로 · 기본은 일차함수)."""
     path = problems_path(unit)

@@ -7,7 +7,10 @@ import logging
 import os
 import time
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
+
+import yaml
 
 from golden.eval.leak_guard import (
     FIXED_SENTENCE,
@@ -18,7 +21,7 @@ from golden.eval.leak_guard import (
 )
 from golden.llm.factory import build_cloud_provider
 from golden.llm.gate import guard_cloud_jurisdiction
-from golden.problems import Problem
+from golden.problems import Problem, unit_of
 from golden.store import TurnRow
 
 # 옛 코드에서 가져온 것: 라우터 결정(HARVEST.md).
@@ -31,6 +34,10 @@ logger = logging.getLogger(__name__)
 
 # 시스템 프롬프트 파일 — 저장소 루트의 golden/tutor_prompt.md
 TUTOR_PROMPT_PATH = Path(__file__).resolve().parents[3] / "golden" / "tutor_prompt.md"
+
+# 단원 용어 블록 설정 파일(분기 장부 B3 · 설정 · S43) — 저장소 루트의 golden/tutor_glossary.yaml.
+# 단원마다 값(단원 이름·용어 목록)만 다르고 코드는 같다. 시스템 프롬프트는 건드리지 않는다.
+GLOSSARY_PATH = Path(__file__).resolve().parents[3] / "golden" / "tutor_glossary.yaml"
 
 # 가짜 LLM·장애 대체 문장의 앞부분(공유 계약 — 뒤에 hint1을 붙인다)
 FAKE_PREFIX = "어느 부분이 막히는지 한 가지만 말해 줄래? "
@@ -72,19 +79,55 @@ def _fake_message(problem: Problem) -> str:
     return FAKE_PREFIX + problem["hint1"]
 
 
+@lru_cache(maxsize=1)
+def _glossary_table() -> dict[str, str]:
+    """설정 파일 → 단원 → 용어 블록 한 줄(`단원 이름 — 용어, 용어, …`). 처음 한 번만 읽는다.
+
+    틀린 설정은 빈 블록으로 두지 않고 멈춘다 — 빈 줄이 나가면 "용어 블록 없음"과 구별되지 않는다.
+    """
+    raw = yaml.safe_load(GLOSSARY_PATH.read_text(encoding="utf-8"))
+    units = raw.get("units") if isinstance(raw, dict) else None
+    if not isinstance(units, dict) or not units:
+        raise ValueError(f"용어 설정에 units가 없다: {GLOSSARY_PATH}")
+    table: dict[str, str] = {}
+    for unit, entry in units.items():
+        name = str(entry.get("name_ko") or "").strip() if isinstance(entry, dict) else ""
+        terms = entry.get("terms") if isinstance(entry, dict) else None
+        if not name or not isinstance(terms, list) or not terms:
+            raise ValueError(f"용어 설정 {unit}: name_ko·terms가 비어 있다")
+        words = [str(term).strip() for term in terms]
+        if not all(words):
+            raise ValueError(f"용어 설정 {unit}: 빈 용어가 있다")
+        table[str(unit)] = f"{name} — {', '.join(words)}"
+    return table
+
+
+def unit_glossary(unit: str) -> str:
+    """단원의 용어 블록 한 줄(S43 · B3 · 설정). 설정에 없는 단원이면 ValueError."""
+    table = _glossary_table()
+    if unit not in table:
+        raise ValueError(f"용어 블록이 없는 단원: {unit}")
+    return table[unit]
+
+
 def build_user_prompt(problem: Problem, history: list[TurnRow], student_text: str) -> str:
-    """LLM에 보낼 사용자 프롬프트. 문제 본문·hint1·이번 문제 대화(최대 3턴)·학생 입력만 담는다.
+    """LLM에 보낼 사용자 프롬프트. 문제 본문·hint1·단원 용어·이번 문제 대화(최대 3턴)·학생 입력만.
 
     닉네임·세션 ID는 넣지 않는다(미성년자 데이터 규칙). 정답도 넣지 않는다 — 모델이 모르면
     누설할 수도 없다.
 
     S10: 몇 번째 되묻기인지도 넣는다. 3번째(마지막) 되묻기 뒤 학생의 다음 입력은 바로 채점되는데,
     튜터가 그것을 몰라 마지막에도 하위 단계를 물었다(S11 발견 ② · sim_no-setup 4·24·28행 등).
+
+    S43(B3): 힌트 다음 줄에 단원 용어 블록 한 줄을 넣는다.
+    단원은 문항의 `unit` 칸이다(없으면 일차함수).
+    시스템 프롬프트는 "일차함수 문제"라고만 적혀 있어, 연립 문항에서는 이 줄이 단원을 알려 준다.
     """
     turn_no = len(history) + 1
     lines = [
         f"문제: {problem['stem']}",
         f"참고 힌트(정답 아님, 그대로 읽지 말 것): {problem['hint1']}",
+        f"단원 용어: {unit_glossary(unit_of(problem))}",
     ]
     for turn in history[-3:]:
         lines.append(f"학생: {turn.student_text}")
