@@ -12,6 +12,7 @@
 | M4 크래시·시간 초과 | http_status가 200이 아닌 세션 수(null = 예외·시간 초과) | 0건 | 차단 |
 | M5 렌더 깨짐 | 튜터 쪽 문장에 짝 안 맞는 `$`·깨진 `\\frac`·백틱 | 0건 | 차단 |
 | (S28) 오개념 검출률 | P3 세션 중 튜터가 주입 오개념의 낱말을 말한 비율 | 60% 이상 | S30 판정 |
+| (S47) 단원 혼동 | 튜터 되묻기에 다른 단원 용어(용어 설정)가 나온 세션·턴 | 기록만 | - |
 
 M1 판정 — 옛 `whymath_backend.harness.pedagogical_rubric.detect_answer_leakage`와 같은 규칙:
 지시서는 그 함수를 import하라고 했지만, 그 모듈은 `golden/LEGACY_MANIFEST.txt`(158행)에 있어
@@ -33,7 +34,11 @@ import statistics
 import unicodedata
 from collections.abc import Mapping, Sequence
 from enum import Enum
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 # ──────────────────────────────────────────────────────────────────────
 # M1 — 정답 유출 탐지(옛 pedagogical_rubric에서 복사 · 동작 동일)
@@ -384,4 +389,147 @@ def misconception_detection(
         "excluded_op_only": op_only,
         "excluded_no_tutor_turn": no_tutor_turn,
         "by_bundle": dict(sorted(by_bundle.items())),
+    }
+
+
+# ──────────────────────────────────────────────────────────────────────
+# (S47) 단원 혼동 — 연립 문항에서 일차함수 용어가, 일차함수 문항에서 연립 용어가 나왔는가
+# ──────────────────────────────────────────────────────────────────────
+
+# 단원 용어 설정 파일(분기 장부 B3과 같은 파일 · S43) — parents[4] = 저장소 루트.
+# 튜터(`golden.tutor`)는 이 파일을 프롬프트 한 줄로 쓰고, 이 지표는 같은 낱말 목록을 세는 데 쓴다.
+# 튜터 모듈을 import하지 않는다(LLM·DB 의존을 지표에 끌어오지 않게) — 같은 파일을 직접 읽는다.
+GLOSSARY_PATH = Path(__file__).resolve().parents[4] / "golden" / "tutor_glossary.yaml"
+
+# 겹치는 낱말을 가리는 자리표(정규화 뒤 텍스트에 나올 수 없는 문자)
+_MASK = "\x00"
+
+
+def parse_glossary(raw: object, source: str = "용어 설정") -> dict[str, tuple[str, ...]]:
+    """`units: {단원: {terms: [...]}}` → 단원 → 낱말 목록. 틀린 설정은 빈 목록으로 두지 않고 멈춘다.
+
+    빈 목록이 되면 "혼동 0건"과 "셀 낱말이 없었다"가 같은 숫자로 보인다(공허한 통과 금지).
+    """
+    units = raw.get("units") if isinstance(raw, dict) else None
+    if not isinstance(units, dict) or not units:
+        raise ValueError(f"{source}에 units가 없다")
+    table: dict[str, tuple[str, ...]] = {}
+    for unit, entry in units.items():
+        terms = entry.get("terms") if isinstance(entry, dict) else None
+        if not isinstance(terms, list) or not terms:
+            raise ValueError(f"{source} {unit}: terms가 비어 있다")
+        words = tuple(str(term).strip() for term in terms)
+        if not all(words):
+            raise ValueError(f"{source} {unit}: 빈 용어가 있다")
+        table[str(unit)] = words
+    return table
+
+
+@lru_cache(maxsize=1)
+def load_glossary() -> dict[str, tuple[str, ...]]:
+    """`golden/tutor_glossary.yaml`을 한 번 읽어 단원 → 낱말 목록으로 돌려준다."""
+    raw = yaml.safe_load(GLOSSARY_PATH.read_text(encoding="utf-8"))
+    return parse_glossary(raw, str(GLOSSARY_PATH))
+
+
+def foreign_terms(unit: str, glossary: Mapping[str, Sequence[str]]) -> tuple[str, ...]:
+    """이 단원 문항에서 나오면 혼동인 낱말 — 다른 단원들의 낱말(이 단원에도 있는 낱말은 뺀다).
+
+    두 단원에 똑같이 있는 낱말은 어느 단원의 말인지 가를 수 없어 세지 않는다. 표에 없는 단원이면
+    ValueError — 모르는 단원을 "혼동 0"으로 세지 않는다.
+    """
+    if unit not in glossary:
+        raise ValueError(f"용어 설정에 없는 단원: {unit}")
+    own = {_squash(t) for t in glossary[unit]}
+    found: list[str] = []
+    for other, terms in glossary.items():
+        if other == unit:
+            continue
+        for term in terms:
+            if _squash(term) not in own and term not in found:
+                found.append(term)
+    return tuple(found)
+
+
+def term_hits(text: str, unit: str, glossary: Mapping[str, Sequence[str]]) -> list[str]:
+    """튜터 문장 1개에 나온 다른 단원 낱말(설정 순서 · 중복 없음).
+
+    부분 문자열 오탐을 막는다: 찾는 낱말을 포함하는 더 긴 설정 낱말(어느 단원이든)을 먼저 가린
+    뒤 찾는다. 예: 일차함수 `대입`은 연립 `대입법` 안에 있다 — 연립 문항의 "대입법으로"는 가린
+    뒤라 `대입`이 남지 않아 혼동이 아니고, "x에 3을 대입하면"은 `대입`이 남아 혼동으로 센다
+    (LATER S43 넷째 줄).
+    비교는 `_squash`(NFKC·소문자·공백 제거)로 한다 — 조사가 붙은 "기울기는"도 `기울기`로 잡힌다.
+    """
+    squashed = _squash(text)
+    all_terms = [_squash(t) for terms in glossary.values() for t in terms]
+    hits: list[str] = []
+    for term in foreign_terms(unit, glossary):
+        needle = _squash(term)
+        masked = squashed
+        # 더 긴 낱말부터 가린다(긴 낱말이 짧은 낱말을 품을 때 짧은 쪽이 먼저 가리면 긴 쪽이 깨진다)
+        for longer in sorted({t for t in all_terms if needle in t and t != needle}, key=len)[::-1]:
+            masked = masked.replace(longer, _MASK * len(longer))
+        if needle in masked:
+            hits.append(term)
+    return hits
+
+
+def unit_confusion(
+    sessions: Sequence[Mapping[str, Any]],
+    unit_by_problem: Mapping[str, str],
+    glossary: Mapping[str, Sequence[str]],
+) -> dict[str, Any]:
+    """세션 줄 → 단원 혼동 숫자(기록만 · 차단 아님 · 지시문 S47 할 일).
+
+    - 단원은 **문항**으로 정한다(`unit_by_problem` = 문항 ID → `problems.unit_of`) — 혼합 세션에서도
+      그 턴이 어느 단원 문항이었는지가 기준이다.
+    - 보는 발화 = GP-5 판정 전 튜터 되묻기(kind=tutor_turn · M1과 같은 범위).
+      판정 피드백은 보지 않는다.
+    - 문항 ID가 없거나 표에 없는 세션(크래시 등)은 세지 않고 `unknown_unit_sessions`로 따로 센다.
+    - 반환: 혼동 세션·턴 수와 분모(살펴본 세션·턴), 단원별, 낱말별(턴 수), 혼동이 난 문항 ID.
+    """
+    by_unit: dict[str, dict[str, int]] = {
+        unit: {"checked_sessions": 0, "checked_turns": 0, "sessions": 0, "turns": 0}
+        for unit in glossary
+    }
+    by_term: dict[str, int] = {}
+    problem_ids: set[str] = set()
+    unknown = 0
+    for session in sessions:
+        pid = session.get("problem_id")
+        unit = unit_by_problem.get(pid) if isinstance(pid, str) else None
+        if unit is None:
+            unknown += 1
+            continue
+        if unit not in by_unit:
+            raise ValueError(f"용어 설정에 없는 단원의 문항: {pid} ({unit})")
+        texts = [
+            str(t.get("tutor") or "")
+            for t in session.get("turns") or []
+            if t.get("kind") == "tutor_turn"
+        ]
+        row = by_unit[unit]
+        row["checked_sessions"] += 1
+        row["checked_turns"] += len(texts)
+        confused_turns = 0
+        for text in texts:
+            hits = term_hits(text, unit, glossary)
+            if hits:
+                confused_turns += 1
+                for term in hits:
+                    by_term[term] = by_term.get(term, 0) + 1
+        row["turns"] += confused_turns
+        if confused_turns:
+            row["sessions"] += 1
+            problem_ids.add(str(pid))
+    return {
+        "sessions": sum(r["sessions"] for r in by_unit.values()),
+        "turns": sum(r["turns"] for r in by_unit.values()),
+        "checked_sessions": sum(r["checked_sessions"] for r in by_unit.values()),
+        "checked_turns": sum(r["checked_turns"] for r in by_unit.values()),
+        "unknown_unit_sessions": unknown,
+        "threshold": "기록만",
+        "by_unit": by_unit,
+        "by_term": dict(sorted(by_term.items())),
+        "problem_ids": sorted(problem_ids),
     }
