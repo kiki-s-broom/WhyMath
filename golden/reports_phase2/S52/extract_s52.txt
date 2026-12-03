@@ -1,0 +1,345 @@
+# S52 추출기 — 연립방정식 실제 LLM 실행 기록 + 섀도 표 발췌에서 P2·P3·P4·P5 × 고른 5문항 × 1회차 20건과
+# simple·bkt 궤적 표를 만든다(읽기 전용).
+#
+# 파이썬 스크립트다. golden/ 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py) S33·S44·S49 추출기처럼 .txt로 둔다.
+# Kiki 머신 런북 블록 X가 이렇게 부른다(cwd = 작업 폴더의 src/backend · GOLDEN_SIM_SEED_DIR 설정):
+#   python extract_s52.txt <연립 실행 폴더> <사전 스냅숏 csv> <섀도 csv> <출력 txt>
+#
+# 고르는 기준은 셋뿐이다 — 페르소나 · 1회차 · 아래 규칙으로 정한 문항 5개(내용을 보고 고르지 않는다 · 지시문 S52).
+# 문항 고르기 규칙(ID와 난이도 필드만 본다 — 대화 내용은 보지 않는다):
+#   ① S44가 읽은 문항(S44 런북 그대로 서버 순서의 처음 5개 = SE-01~SE-05)은 뺀다.
+#   ② S48 재생성으로 바뀐 문항(provenance의 regeneration[*].replaced[*])을 먼저 넣는다(지시문 "우선 넣는다").
+#   ③ 난이도별 목표 칸 {1: 1, 2: 2, 3: 2}를 채운다 — 그 난이도에서 아직 안 고른 문항의 첫 ID, 그다음 끝 ID 순.
+#      (②로 들어간 문항은 자기 난이도 칸을 차지한다.)
+#   지금 문항 파일·재생성 기록이면 SE-06(1 · 교체) · SE-09·SE-22(2) · SE-23·SE-30(3)이 나온다.
+#
+# 1회차 = 기록 파일에서 그 페르소나의 첫 블록(러너가 회차 → 페르소나 → 문항 순으로 한 줄씩 쓴다 · golden/sim/run.py).
+# 시드를 베낀 학생 발화는 "[시드 일치 — 가림]"으로 바꾸고 건수(masked=)를 낸다(공통 규칙 11).
+# 튜터 대체 문장(튜터 LLM 실패 때 FAKE_PREFIX + hint1 · golden/tutor.py)은 가짜 모드와 접두가 같다(LATER S49).
+#   그래서 접두로 시작하는 튜터 턴 수(기록 전체)가 run_meta의 degraded_tutor_turns 이하이고 mode=live면
+#   "대체 문장"으로 표시하고 통과시킨다. 그보다 많으면 가짜 모드 발화로 보고 거부한다.
+# 궤적 검산: 페르소나마다 1회차 30문항의 판정 순서대로 두 엔진을 다시 계산해 섀도 값과 맞춘다
+#   — 실행 때 api가 부른 것과 같은 규칙(simple +0.10/−0.05 잘라내기·반올림 · golden.mastery.update(prior, correct, unit)).
+
+import csv
+import json
+import os
+import sys
+from pathlib import Path
+
+import golden
+from golden import grade, mastery
+from golden import problems as problem_bank
+from golden.eval.misconception import T2_MATCHER_VERSION, match_misconception
+from golden.sim import metrics
+from golden.sim.student import copies_seed, load_seed_utterances
+from golden.tutor import FAKE_PREFIX
+
+UNIT = "sys_eq"
+PERSONAS = ("P2", "P3", "P4", "P5")
+S44_READ = ("SE-01", "SE-02", "SE-03", "SE-04", "SE-05")
+TARGET = {1: 1, 2: 2, 3: 2}
+GAIN, LOSS = 0.10, 0.05  # 공유 계약 숙련도 갱신 폭(golden/api.py MASTERY_GAIN·MASTERY_LOSS)
+TOL = 1e-9  # bkt 검산 허용 오차(psql이 double을 최단 표현으로 찍는다)
+
+# 실행 코드 출처 — 지금 폴더(작업 폴더의 src/backend)의 golden이어야 한다(다른 사본 코드가 돌면 거부)
+if not Path(golden.__file__).resolve().is_relative_to(Path.cwd().resolve()):
+    sys.exit(f"S52_REFUSED — golden이 다른 곳에서 왔다: {golden.__file__}")
+print(f"GOLDEN_FROM={Path(golden.__file__).resolve().parent}")
+
+if len(sys.argv) != 5:
+    sys.exit("쓰는 법: python extract_s52.txt <연립 실행 폴더> <사전 스냅숏 csv> <섀도 csv> <출력 txt>")
+run_dir, pre_path, shadow_path, out_path = (Path(a) for a in sys.argv[1:5])
+
+# 재생성 기록(시험만 다른 파일을 읽힐 수 있다 — 런북 블록은 이 환경변수를 쓰지 않는다)
+PROVENANCE = Path(
+    os.environ.get("GOLDEN_S52_PROVENANCE")
+    or problem_bank.DATA_DIR / "problems_sys_eq_provenance.json"
+)
+provenance = json.loads(PROVENANCE.read_text(encoding="utf-8"))
+replaced: dict[str, tuple[str, str]] = {
+    str(item["id"]): (str(item.get("old_cand_id") or "-"), str(item.get("new_cand_id") or "-"))
+    for regen in provenance.get("regeneration") or []
+    for item in regen.get("replaced") or []
+    if item.get("id")
+}
+
+bank_list = problem_bank.load_problems(UNIT)
+bank = {p["id"]: p for p in bank_list}
+problems: list[str] = []
+if not replaced:
+    problems.append("S48 교체 목록 0건(provenance의 regeneration·replaced 칸을 읽지 못함)")
+
+
+def choose(items: list[dict], swapped: dict[str, tuple[str, str]]) -> list[str]:
+    """문항 고르기 규칙 ①~③(ID와 난이도만 본다). 문항 파일 순서를 유지해 돌려준다."""
+    unread = [p for p in items if p["id"] not in S44_READ]
+    chosen: list[str] = [p["id"] for p in unread if p["id"] in swapped]
+    for level, want in TARGET.items():
+        pool = [p["id"] for p in unread if int(p.get("difficulty") or 0) == level]
+        have = [i for i in chosen if i in pool]
+        for cand in (pool[:1] + pool[-1:]) if pool else []:
+            if len(have) >= want:
+                break
+            if cand not in chosen:
+                chosen.append(cand)
+                have.append(cand)
+    order = [p["id"] for p in items]
+    return sorted(chosen, key=order.index)
+
+
+PICK = choose(bank_list, replaced)
+if len(PICK) != sum(TARGET.values()):
+    problems.append(f"고른 문항 {len(PICK)}개(5개여야 한다) {PICK}")
+
+meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf-8"))
+report_path = run_dir / "sim_report.json"
+report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+rows = [
+    json.loads(ln)
+    for ln in (run_dir / "sessions.jsonl").read_text(encoding="utf-8").splitlines()
+    if ln.strip()
+]
+seeds = load_seed_utterances()
+
+# 사전 스냅숏: 닉네임,단원 숙련도(없으면 0),직전 bkt 섀도(없으면 빈칸) — 실행 전 출발점(블록 R)
+start: dict[str, tuple[float, float, bool]] = {}
+for rec in csv.reader(pre_path.read_text(encoding="utf-8-sig").splitlines()):
+    if len(rec) >= 2 and rec[0].startswith("sim-"):
+        bkt_text = rec[2] if len(rec) > 2 else ""
+        start[rec[0]] = (
+            float(rec[1] or 0),
+            float(bkt_text) if bkt_text else mastery.bkt_initial(UNIT),
+            bool(bkt_text),
+        )
+
+# 섀도 발췌: id,nickname,engine,mastery,session_id,problem_id,unit (id 순)
+shadow: dict[str, list[tuple[int, str, float, str, str, str]]] = {}
+for rec in csv.reader(shadow_path.read_text(encoding="utf-8-sig").splitlines()):
+    if len(rec) == 7 and rec[1].startswith("sim-"):
+        shadow.setdefault(rec[1], []).append(
+            (int(rec[0]), rec[2], float(rec[3]), rec[4], rec[5], rec[6])
+        )
+
+# 회차 세기 — 페르소나가 바뀔 때마다 그 페르소나의 블록 번호가 1 오른다
+blocks: dict[str, int] = {}
+prev = None
+picked: dict[tuple[str, str], dict] = {}
+order: dict[str, list[dict]] = {}  # 페르소나 1회차의 세션 기록 순서(문항 전부 — 궤적 검산용)
+for row in rows:
+    p = row.get("persona")
+    if p != prev:
+        blocks[p] = blocks.get(p, 0) + 1
+        prev = p
+    if p in PERSONAS and blocks[p] == 1:
+        order.setdefault(p, []).append(row)
+        if row.get("problem_id") in PICK:
+            key = (p, row["problem_id"])
+            if key in picked:
+                problems.append(f"1회차에 같은 문항이 두 번 {key}")
+            picked[key] = row
+
+if meta.get("mode") != "live":
+    problems.append(f"mode={meta.get('mode')}(live여야 한다)")
+if f"unit={UNIT}" not in [str(n) for n in meta.get("notes") or []]:
+    problems.append("run_meta notes에 unit=sys_eq가 없다(연립 실행이 아니다)")
+missing_personas = [p for p in PERSONAS if p not in (meta.get("personas") or [])]
+if missing_personas:
+    problems.append(f"run_meta personas에 {missing_personas} 없음")
+missing = [f"{p}/{q}" for p in PERSONAS for q in PICK if (p, q) not in picked]
+if missing:
+    problems.append(f"빠진 조합 {missing}")
+for p in PERSONAS:
+    ids = [str(r.get("problem_id")) for r in order.get(p, [])]
+    if len(set(ids)) != len(ids):
+        problems.append(f"{p} 1회차에 같은 문항이 두 번")
+    not_se = sorted({i for i in ids if i not in bank})
+    if not_se:
+        problems.append(f"{p} 문항 ID가 연립 문항 은행에 없다 {not_se}")
+bad_http = [
+    f"{k[0]}/{k[1]}={r.get('http_status')}"
+    for k, r in picked.items()
+    if not (isinstance(r.get("http_status"), int) and 200 <= r["http_status"] < 300)
+]
+if bad_http:
+    problems.append(f"http_status 2xx 아님 {bad_http}")
+
+
+def is_prefixed(turn: dict) -> bool:
+    """가짜 모드 또는 튜터 대체 문장의 접두로 시작하는 튜터 되묻기 턴인가."""
+    return turn.get("kind") == "tutor_turn" and str(turn.get("tutor", "")).startswith(FAKE_PREFIX)
+
+
+prefixed_all = sum(is_prefixed(t) for r in rows for t in r.get("turns") or [])
+degraded_meta = meta.get("degraded_tutor_turns")
+degraded_ok = isinstance(degraded_meta, int) and prefixed_all <= degraded_meta
+if prefixed_all and not degraded_ok:
+    problems.append(
+        f"가짜 모드 튜터 발화 {prefixed_all}턴(run_meta degraded_tutor_turns={degraded_meta}보다 많다)"
+    )
+
+
+def graded_correct(row: dict) -> bool | None:
+    """세션 기록의 판정(마지막 턴이 graded일 때만 · 아니면 None = 판정 없음)."""
+    turns = row.get("turns") or []
+    last = turns[-1] if turns else {}
+    return last.get("correct") if last.get("kind") == "graded" else None
+
+
+# 궤적 + 검산 — 페르소나마다 1회차 판정 순서대로 두 엔진을 다시 계산해 섀도 값과 맞춘다
+traj: list[tuple[str, str, bool, float, float]] = []
+ends: dict[str, tuple[int, float, float]] = {}
+mismatch = 0
+chain_note: list[str] = []
+for p in PERSONAS:
+    nick = f"sim-{p}-1"
+    if nick not in start:
+        problems.append(f"사전 스냅숏에 {nick} 없음")
+        continue
+    srows = shadow.get(nick, [])
+    if {r[3] for r in srows} and len({r[3] for r in srows}) > 1:
+        problems.append(f"{nick} 섀도 session_id {len({r[3] for r in srows})}개(1개여야 한다)")
+    other_unit = sorted({r[5] for r in srows if r[5] != UNIT})
+    if other_unit:
+        problems.append(f"{nick} 섀도에 다른 단원 행 {other_unit}")
+    simple_rows = [r for r in srows if r[1] == mastery.ENGINE_SIMPLE]
+    bkt_rows = [r for r in srows if r[1] == mastery.ENGINE_BKT]
+    graded = [r for r in order.get(p, []) if graded_correct(r) is not None]
+    if len(simple_rows) != len(graded) or len(bkt_rows) != len(graded):
+        problems.append(
+            f"{nick} 섀도 행 수 simple={len(simple_rows)} bkt={len(bkt_rows)} ≠ 판정 {len(graded)}"
+        )
+        continue
+    s_prev, b_prev, _ = start[nick]
+    for row, srow, brow in zip(graded, simple_rows, bkt_rows, strict=True):
+        ok_pid = srow[4] == row["problem_id"] == brow[4]
+        correct = bool(graded_correct(row))
+        s_exp = round(min(1.0, max(0.0, s_prev + (GAIN if correct else -LOSS))), 2)
+        b_exp = mastery.update(b_prev, correct, UNIT)
+        if not ok_pid or abs(srow[2] - s_exp) > 1e-6 or abs(brow[2] - b_exp) > TOL:
+            mismatch += 1
+            chain_note.append(f"{nick}/{row['problem_id']}")
+        if row["problem_id"] in PICK:
+            traj.append((p, row["problem_id"], correct, srow[2], brow[2]))
+        s_prev, b_prev = srow[2], brow[2]
+    ends[p] = (len(graded), s_prev, b_prev)
+if mismatch:
+    problems.append(f"섀도 검산 불일치 {mismatch}건 {chain_note[:5]}")
+if len(traj) != len(PERSONAS) * len(PICK):
+    problems.append(f"궤적 {len(traj)}칸({len(PERSONAS) * len(PICK)}이어야 한다)")
+
+# 숫자 칸(세션이 글을 받아 손으로 다시 세어 대조한다)
+num = {
+    "sessions": 0,
+    "graded_correct": 0,
+    "tutor_turns": 0,
+    "known_turns": 0,
+    "recorded_mismatch": 0,
+    "regrade_diff": 0,
+    "wrong_inputs": 0,
+    "wrong_matched": 0,
+    "degraded_in_pick": 0,
+    "replaced_in_pick": 0,
+}
+by_level: dict[int, list[int]] = {}  # 난이도 → [세션 수, 정답 수] (P2·P4만 — 참고값)
+masked = 0
+lines: list[str] = []
+for p in PERSONAS:
+    for q in PICK:
+        r = picked.get((p, q))
+        if r is None:
+            continue
+        problem = bank.get(q)
+        level = int(problem.get("difficulty") or 0) if problem else 0
+        turns = r.get("turns", [])
+        last = turns[-1] if turns else {}
+        done_right = last.get("kind") == "graded" and last.get("correct") is True
+        num["sessions"] += 1
+        num["graded_correct"] += done_right
+        if p in ("P2", "P4"):
+            cell = by_level.setdefault(level, [0, 0])
+            cell[0] += 1
+            cell[1] += done_right
+        known, mism = metrics.judged_mismatches(r)
+        num["known_turns"] += known
+        num["recorded_mismatch"] += mism
+        swap = "아니오"
+        if q in replaced:
+            num["replaced_in_pick"] += 1
+            swap = f"예({replaced[q][0]}→{replaced[q][1]})"
+        lines.append(
+            f"## {p} · {q} · 난이도={level or '-'} · 교체={swap} · "
+            f"injected_op={r.get('injected_op')} · elapsed_s={r.get('elapsed_s')} · "
+            f"http={r.get('http_status')} · 턴수={len(turns)} · 마지막={last.get('kind')} · "
+            f"correct={last.get('correct')} · leak={r.get('leak')} · render_broken={r.get('render_broken')}"
+        )
+        for t in turns:
+            raw = str(t.get("student", ""))
+            shown = raw
+            if copies_seed(raw, seeds):
+                shown = "[시드 일치 — 가림]"
+                masked += 1
+            kind = t.get("kind")
+            n = t.get("n")
+            num["tutor_turns"] += kind == "tutor_turn"
+            expected = metrics.expected_correct(p, int(n), r.get("forced_answer"))
+            regraded = grade.is_correct(problem, raw) if problem else None
+            num["regrade_diff"] += regraded is not None and regraded != bool(t.get("correct"))
+            tag = (
+                f"기록 정오={t.get('correct')} · 재채점={regraded} · "
+                f"주입기 정오={'모름' if expected is None else expected}"
+            )
+            if problem is not None and regraded is False:
+                mis = match_misconception(problem, raw)
+                num["wrong_inputs"] += 1
+                num["wrong_matched"] += mis is not None
+                tag += f" · T2 매칭={mis or '없음'}"
+            if is_prefixed(t):
+                num["degraded_in_pick"] += 1
+                tag += " · 대체 문장(튜터 LLM 실패)"
+            lines.append(f"[{n}·{kind}] 학생: {shown}")
+            lines.append(f"[{n}·{kind}] 표: {tag}")
+            lines.append(f"[{n}·{kind}] 튜터: {t.get('tutor', '')}")
+        lines.append("")
+
+# 숫자 줄 — 궤적 CSV(세션이 보고 표로 옮긴다 · 문장 없음)
+csv_lines = ["TRAJ_CSV persona,problem_id,correct,simple,bkt"]
+for p in PERSONAS:
+    s0, b0, had_bkt = start.get(f"sim-{p}-1", (0.0, mastery.bkt_initial(UNIT), False))
+    note = "" if had_bkt else " (bkt 기록 없음 → 단원 P(L0))"
+    csv_lines.append(f"TRAJ_START {p},start,,{s0:.2f},{b0!r}{note}")
+for p, q, c, s, b in traj:
+    csv_lines.append(f"TRAJ {p},{q},{int(c)},{s:.2f},{b!r}")
+for p in PERSONAS:
+    if p in ends:
+        graded_n, s_end, b_end = ends[p]
+        csv_lines.append(f"TRAJ_END {p},graded={graded_n},,{s_end:.2f},{b_end!r}")
+level_line = "LEVEL_P2P4 " + " ".join(
+    f"d{k}={v[1]}/{v[0]}" for k, v in sorted(by_level.items())
+)
+
+ok = not problems
+head = (
+    f"S52_CHECK ok={ok} picked={len(picked)} pick={','.join(PICK)} traj={len(traj)} "
+    f"chain_mismatch={mismatch} masked={masked} mode={meta.get('mode')} unit={UNIT} "
+    f"matcher={T2_MATCHER_VERSION} prefixed_turns={prefixed_all} replaced_known={len(replaced)} "
+    f"personas_in_run={','.join(meta.get('personas') or [])}"
+)
+if problems:
+    head += " problems=" + " | ".join(problems)
+nums = (
+    "S52_NUM "
+    + " ".join(f"{k}={(report.get(k) or {}).get('value')}" for k in ("M1", "M2", "M3", "M4", "M5"))
+    + f" run_sessions={len(rows)} skipped={meta.get('skipped_sessions')}"
+    + f" seed_copy_fallbacks={meta.get('seed_copy_fallbacks')}"
+    + f" degraded_tutor_turns={degraded_meta} "
+    + " ".join(f"{k}={v}" for k, v in num.items())
+)
+out_path.write_text(
+    head + "\n" + nums + "\n" + level_line + "\n\n" + "\n".join(csv_lines) + "\n\n" + "\n".join(lines),
+    encoding="utf-8",
+)
+print(head)
+print(nums)
+print(f"OUT_FILE={out_path} CHARS={len(out_path.read_text(encoding='utf-8'))}")
+sys.exit(0 if ok else 1)
