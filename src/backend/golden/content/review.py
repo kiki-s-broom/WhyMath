@@ -11,6 +11,14 @@
 - 고른 30개는 V2(`verify.v2_reasons`)를 다시 돌려 하나라도 걸리면 쓰지 않고 멈춘다(할 일 3).
 - 문항 본문·식·답·힌트를 고치지 않는다. 후보 칸을 그대로 옮기고 계약 칸만 덧붙인다.
 - 모자라면 채운 만큼만 쓰고 난이도별 부족 수를 돌려준다(할 일 5 — 스펙 완화 금지).
+
+[범위 답 단원(S58 · 3단계 일차부등식 · `--spec golden/content/spec_linear_ineq.yaml`)]
+- 같은 절차를 스펙의 답 유형(`answer_type`)으로 갈라 쓴다: 경로는 스펙의 `unit`에서(`unit_paths`),
+  ID 접두는 스펙 `id_prefix`에서(`LI-`), 식 칸은 `inequality`, 답은 `x <op> <정수>` 꼴 문자열
+  (ASCII 부등호 `<`·`>`·`<=`·`>=` · 공백 하나씩 — `canonical_range`).
+- 중복은 `verify.combo_key(cand, "range")`(계수·상수·부등호 방향), 힌트 검사는 경계값 하나를
+  정답 성분으로 본다(값 기준 · 부호 포함 — `-5`는 5와 다르다).
+- 2단계(연립 · pair) 동작과 기본 경로는 그대로다(`--spec`을 주지 않으면 연립 스펙).
 """
 
 from __future__ import annotations
@@ -27,6 +35,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from golden.content import range_answer
 from golden.content.generate import (
     RegenTarget,
     load_regen_targets,
@@ -35,13 +44,25 @@ from golden.content.generate import (
     regen_run_dir,
 )
 from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
-from golden.content.verify import coefficient_key, load_candidates, v2_reasons
+from golden.content.verify import combo_key, load_candidates, v2_reasons
 
-CANDIDATES_PATH = REPO_ROOT / "golden" / "content" / "candidates.jsonl"
-REPORT_PATH = REPO_ROOT / "golden" / "content" / "verify_report.json"
-DECISIONS_PATH = REPO_ROOT / "golden" / "content" / "review_decisions.txt"
-PROBLEMS_PATH = REPO_ROOT / "golden" / "data" / "problems_sys_eq.json"
-PROVENANCE_PATH = REPO_ROOT / "golden" / "data" / "problems_sys_eq_provenance.json"
+CONTENT_ROOT = REPO_ROOT / "golden" / "content"
+DATA_DIR = REPO_ROOT / "golden" / "data"
+CANDIDATES_PATH = CONTENT_ROOT / "candidates.jsonl"
+REPORT_PATH = CONTENT_ROOT / "verify_report.json"
+DECISIONS_PATH = CONTENT_ROOT / "review_decisions.txt"
+PROBLEMS_PATH = DATA_DIR / "problems_sys_eq.json"
+PROVENANCE_PATH = DATA_DIR / "problems_sys_eq_provenance.json"
+
+# 단원 → 후보·검증 보고·판정 파일이 사는 폴더(데이터 표). 2단계 연립은 content/ 바로 아래에 두었고
+# (S37~S39 · 옮기지 않는다) 3단계부터는 파이프라인(S57)이 단원 폴더 content/<unit>/에 쓴다.
+# 표에 없는 단원은 단원 폴더를 쓴다.
+UNIT_CONTENT_DIRS: dict[str, Path] = {"sys_eq": CONTENT_ROOT}
+
+# 단원 → 모든 문항에 붙이는 성취기준 코드(데이터 표).
+# 표에 없는 단원은 본문으로 고른다(`concept_of`).
+# 일차부등식 30문항은 모두 "일차부등식을 푸시오" 꼴이라 [9수02-12](풀이·활용)다(S58 결정).
+UNIT_FIXED_CONCEPTS: dict[str, str] = {"linear_ineq": "[9수02-12]"}
 
 # 교체 전 문항 보관 폴더(S48 · 삭제 금지 — 교체된 문항은 여기로 옮겨 남는다)
 ARCHIVE_DIR = REPO_ROOT / "golden" / "content" / "replaced"
@@ -57,6 +78,37 @@ _LINE = re.compile(r"^\s*(시작|종료|살림|탈락)\s*[:：]\s*(.*)$")
 # 1회차 후보(A-001)와 재생성 후보(R1A-001 · S48)를 함께 읽는다 — 재생성 ID를 놓쳐
 # "살림"이 조용히 빈 목록이 되지 않게
 _CAND_ID = re.compile(r"\b(?:R\d+)?[AB]-\d{3}\b")
+
+
+@dataclass(frozen=True)
+class UnitPaths:
+    """단원 하나의 검토 입력·출력 파일 경로."""
+
+    candidates: Path
+    report: Path
+    decisions: Path
+    problems: Path
+    provenance: Path
+
+
+def unit_paths(spec: Spec) -> UnitPaths:
+    """스펙의 `unit`으로 경로를 정한다 — 연립(2단계)은 위 상수 그대로, 그 밖은 단원 폴더.
+
+    확정 파일은 어느 단원이든 `golden/data/problems_<unit>.json`과 `…_provenance.json`이다.
+    """
+    content = UNIT_CONTENT_DIRS.get(spec.unit, CONTENT_ROOT / spec.unit)
+    return UnitPaths(
+        candidates=content / "candidates.jsonl",
+        report=content / "verify_report.json",
+        decisions=content / "review_decisions.txt",
+        problems=DATA_DIR / f"problems_{spec.unit}.json",
+        provenance=DATA_DIR / f"problems_{spec.unit}_provenance.json",
+    )
+
+
+def id_prefix(spec: Spec) -> str:
+    """확정 문항 ID 접두 — 스펙 `id_prefix`(예: `LI-`), 없으면 2단계 규칙 `SE-`."""
+    return spec.id_prefix or ID_PREFIX
 
 
 class DecisionError(ValueError):
@@ -119,28 +171,80 @@ def parse_decisions(text: str, disagree_ids: set[str]) -> Decisions:
     return Decisions(started, ended, frozenset(saved), frozenset(rejected))
 
 
-def _answer_tokens(cand: dict[str, Any]) -> list[str]:
+# 범위 답 — 공백을 걷은 뒤 `x 부등호 수`(정수 또는 분자/분모)
+# · 확정 파일의 꼴(공백 하나씩 · 정수 경계)
+_RANGE_PARTS = re.compile(r"^x(<=|>=|<|>)(-?\d+(?:/\d+)?)$")
+_CANONICAL_RANGE = re.compile(r"^x (<|>|<=|>=) -?\d+$")
+
+
+def range_parts(answer: str) -> tuple[str, Fraction]:
+    """범위 답 문자열 → (부등호, 경계). 표기는 `range_answer.normalize`로 맞춘다(`≤`→`<=` 등).
+
+    꼴이 `x 부등호 수`가 아니면 ValueError(x가 오른쪽·두 겹 부등식·다른 미지수는 받지 않는다).
+    """
+    found = _RANGE_PARTS.match(re.sub(r"\s+", "", range_answer.normalize(answer)))
+    if not found:
+        raise ValueError(f"'x 부등호 수' 꼴이 아님: {answer!r}")
+    return found.group(1), Fraction(found.group(2))
+
+
+def canonical_range(answer: str) -> str:
+    """확정 파일의 답 꼴 — `x <op> <경계>`(ASCII 부등호 · 공백 하나씩). 예: `x <= -5`."""
+    op, bound = range_parts(answer)
+    return f"x {op} {bound}"
+
+
+def _answer_tokens(cand: dict[str, Any], answer_type: str = "pair") -> list[str]:
+    """힌트 검사에 쓰는 정답 성분 — pair는 x·y 두 값, range는 경계값 하나."""
+    if answer_type == "range":
+        return [str(range_parts(str(cand["answer"]))[1])]
     return [str(a).strip() for a in cand["answer"]]
 
 
 _HINT_NUMBER = re.compile(r"(?<![\d.])-?\d+(?:/\d+)?(?![\d.])")
 
 
-def hint_leaks_answer(cand: dict[str, Any]) -> bool:
-    """힌트에 정답 성분(x 값 또는 y 값)과 **값이 같은** 수가 있는가(부호 포함 · 분수 포함).
+def hint_leaks_answer(cand: dict[str, Any], answer_type: str = "pair") -> bool:
+    """힌트에 정답 성분(pair: x 값 또는 y 값 · range: 경계값)과 **값이 같은** 수가 있는가
+    (부호 포함 · 분수 포함).
 
     `-3`은 3과 다른 수라 걸리지 않는다. 우연히 같은 값(곱하는 수 6과 해 y=6)도 걸린다 —
     정답 성분은 값으로 본다 — 우연히 같은 값도 걸러
     "hint1에 정답 성분 미포함"을 느슨하게 하지 않는다.
     """
     hint = str(cand.get("hint1") or "")
-    answers = {Fraction(t.replace(" ", "")) for t in _answer_tokens(cand)}
+    answers = {Fraction(t.replace(" ", "")) for t in _answer_tokens(cand, answer_type)}
     return any(Fraction(n) in answers for n in _HINT_NUMBER.findall(hint))
 
 
 def concept_of(cand: dict[str, Any]) -> str:
     """성취기준 코드 — 그래프·교점을 묻는 문항은 [9수02-18], 그 밖은 [9수02-13]."""
     return "[9수02-18]" if _GRAPH_WORDS.search(str(cand.get("stem") or "")) else "[9수02-13]"
+
+
+def concept_for(cand: dict[str, Any], spec: Spec) -> str:
+    """문항의 성취기준 코드 — 단원 고정값 표(`UNIT_FIXED_CONCEPTS`)에 있으면 그 값,
+    없으면 본문으로(`concept_of`)."""
+    return UNIT_FIXED_CONCEPTS.get(spec.unit) or concept_of(cand)
+
+
+# 답 유형 → 문항의 식 칸 이름(후보 칸을 그대로 옮긴다)
+EXPR_FIELDS: dict[str, str] = {"pair": "equations", "range": "inequality"}
+
+
+def _answer_text(cand: dict[str, Any], answer_type: str) -> str:
+    """확정 파일의 `answer` 문자열 — pair `(x, y)` · range `x <op> <경계>`."""
+    if answer_type == "range":
+        return canonical_range(str(cand["answer"]))
+    x, y = _answer_tokens(cand)
+    return f"({x}, {y})"
+
+
+def _expr_value(cand: dict[str, Any], answer_type: str) -> Any:
+    """확정 파일의 식 칸 값 — pair는 식 2개 목록, range는 부등식 문자열 1개."""
+    if answer_type == "range":
+        return str(cand["inequality"])
+    return list(cand["equations"])
 
 
 @dataclass
@@ -175,11 +279,11 @@ def select(
             level = cand.get("difficulty")
             if level not in picked or picked[level] >= spec.difficulty[level]:
                 continue
-            key = coefficient_key(list(cand["equations"]))
+            key = combo_key(cand, spec.answer_type)
             if key in keys:
                 skipped.append((cid, "이미 고른 문항과 식이 같다"))
                 continue
-            if hint_leaks_answer(cand):
+            if hint_leaks_answer(cand, spec.answer_type):
                 skipped.append((cid, "힌트가 정답 성분을 말한다"))
                 continue
             chosen.append(cand)
@@ -199,17 +303,17 @@ def problem_row(cand: dict[str, Any], spec: Spec, problem_id: str) -> dict[str, 
     """
     for reason in v2_reasons(cand, spec):  # 확정 직전 재검산(S39 할 일 3)
         raise ValueError(f"{cand['cand_id']} 재검산 실패: {reason}")
-    x, y = _answer_tokens(cand)
+    kind = spec.answer_type
     return {
         "id": problem_id,
         "stem": cand["stem"],
-        "answer": f"({x}, {y})",
-        "answer_kind": "pair",
+        "answer": _answer_text(cand, kind),
+        "answer_kind": kind,
         "hint1": cand["hint1"],
-        "concept": concept_of(cand),
+        "concept": concept_for(cand, spec),
         "source": f"pipeline:{cand['gen_model']}:{cand['cand_id']}",
         "unit": spec.unit,
-        "equations": list(cand["equations"]),
+        EXPR_FIELDS[kind]: _expr_value(cand, kind),
         "difficulty": int(cand["difficulty"]),
         "misconception_ids": list(cand["misconception_ids"]),
         "cand_id": cand["cand_id"],
@@ -217,21 +321,65 @@ def problem_row(cand: dict[str, Any], spec: Spec, problem_id: str) -> dict[str, 
 
 
 def to_problems(chosen: Sequence[dict[str, Any]], spec: Spec) -> list[dict[str, Any]]:
-    """고른 후보 → 문항(공유 계약 7칸 + 2단계 칸). 난이도·cand_id 순으로 SE-01부터 번호."""
+    """고른 후보 → 문항(공유 계약 7칸 + 단원 칸). 난이도·cand_id 순으로 `<접두>01`부터 번호."""
     ordered = sorted(chosen, key=lambda c: (int(c["difficulty"]), str(c["cand_id"])))
-    return [
-        problem_row(cand, spec, f"{ID_PREFIX}{i:02d}") for i, cand in enumerate(ordered, start=1)
-    ]
+    prefix = id_prefix(spec)
+    return [problem_row(cand, spec, f"{prefix}{i:02d}") for i, cand in enumerate(ordered, start=1)]
 
 
 _PAIR_ANSWER = re.compile(r"^\((-?\d+(?:/\d+)?), (-?\d+(?:/\d+)?)\)$")
 
 
+def _pair_row_reasons(p: dict[str, Any], spec: Spec) -> tuple[list[str], bool]:
+    """pair 문항 한 줄의 위반 사유 · 난이도를 셀지(꼴이 깨지면 세지 않는다 — S39 그대로)."""
+    pid = p.get("id")
+    out: list[str] = []
+    m = _PAIR_ANSWER.match(str(p.get("answer")))
+    if not m:
+        return [f"{pid}: answer 꼴이 (a, b)가 아님"], False
+    if not isinstance(p.get("equations"), list) or len(p["equations"]) != 2:
+        return [f"{pid}: equations가 2개가 아님"], False
+    if not str(p.get("source", "")).startswith("pipeline:"):
+        out.append(f"{pid}: source가 pipeline:으로 시작하지 않음")
+    as_cand = {**p, "answer": [m.group(1), m.group(2)]}
+    if hint_leaks_answer(as_cand):
+        out.append(f"{pid}: 힌트에 정답 성분")
+    out += [f"{pid}: 재검산 {r}" for r in v2_reasons(as_cand, spec)]
+    return out, True
+
+
+def _range_row_reasons(p: dict[str, Any], spec: Spec) -> tuple[list[str], bool]:
+    """range 문항 한 줄의 위반 사유 · 난이도를 셀지.
+
+    답 꼴 `x <op> <정수>`(공백 하나씩 · ASCII 부등호) · `inequality` 문자열 있음 · `pipeline:` ·
+    힌트에 경계값 없음 · V2(`range_reasons` — 부등식이 x 하나의 일차식이고 해가 반직선 하나이며
+    경계가 정수이고 답과 같은 집합인가).
+    """
+    pid = p.get("id")
+    out: list[str] = []
+    if not _CANONICAL_RANGE.match(str(p.get("answer"))):
+        return [f"{pid}: answer 꼴이 'x 부등호 정수'가 아님"], False
+    if not isinstance(p.get("inequality"), str) or not p["inequality"].strip():
+        return [f"{pid}: inequality가 없음"], False
+    if not str(p.get("source", "")).startswith("pipeline:"):
+        out.append(f"{pid}: source가 pipeline:으로 시작하지 않음")
+    if hint_leaks_answer(p, "range"):
+        out.append(f"{pid}: 힌트에 정답 성분")
+    out += [f"{pid}: 재검산 {r}" for r in v2_reasons(p, spec)]
+    return out, True
+
+
+# 답 유형 → 문항 한 줄 검사(데이터 표 — 단원 이름이 아니라 답 유형으로 고른다)
+_ROW_CHECKS = {"pair": _pair_row_reasons, "range": _range_row_reasons}
+
+
 def validate_problems(problems: Sequence[dict[str, Any]], spec: Spec) -> list[str]:
     """확정 문항 파일 검사(할 일 3 · 스키마 테스트가 부른다) — 위반 사유 목록(없으면 빈 목록).
 
-    개수·ID 중복·`answer_kind=pair`·`answer` 꼴 `(a, b)`·`equations` 2개·힌트에 정답 성분 없음 ·
-    난이도 분포가 스펙과 같음 · `source`가 `pipeline:`으로 시작 · SymPy 재검산(V2).
+    공통: 개수 · ID 중복 · ID 접두(스펙 `id_prefix`, 없으면 `SE-`) · `answer_kind`가 스펙 답 유형 ·
+    난이도 분포가 스펙과 같음. 답 유형별(`_ROW_CHECKS`): pair는 `answer` 꼴 `(a, b)`·`equations`
+    2개, range는 `answer` 꼴 `x <op> <정수>`·`inequality` 있음. 둘 다 `source`가 `pipeline:` ·
+    힌트에 정답 성분 없음 · SymPy 재검산(V2).
     """
     out: list[str] = []
     if len(problems) != spec.count:
@@ -239,24 +387,18 @@ def validate_problems(problems: Sequence[dict[str, Any]], spec: Spec) -> list[st
     ids = [str(p.get("id")) for p in problems]
     if len(set(ids)) != len(ids):
         out.append("ID 중복")
+    prefix = id_prefix(spec)
     counts = {level: 0 for level in spec.difficulty}
     for p in problems:
         pid = p.get("id")
-        if p.get("answer_kind") != "pair":
-            out.append(f"{pid}: answer_kind가 pair가 아님")
-        m = _PAIR_ANSWER.match(str(p.get("answer")))
-        if not m:
-            out.append(f"{pid}: answer 꼴이 (a, b)가 아님")
+        if not str(pid).startswith(prefix):
+            out.append(f"{pid}: ID 접두가 {prefix}가 아님")
+        if p.get("answer_kind") != spec.answer_type:
+            out.append(f"{pid}: answer_kind가 {spec.answer_type}가 아님")
+        reasons, counted = _ROW_CHECKS[spec.answer_type](p, spec)
+        out += reasons
+        if not counted:
             continue
-        if not isinstance(p.get("equations"), list) or len(p["equations"]) != 2:
-            out.append(f"{pid}: equations가 2개가 아님")
-            continue
-        if not str(p.get("source", "")).startswith("pipeline:"):
-            out.append(f"{pid}: source가 pipeline:으로 시작하지 않음")
-        as_cand = {**p, "answer": [m.group(1), m.group(2)]}
-        if hint_leaks_answer(as_cand):
-            out.append(f"{pid}: 힌트에 정답 성분")
-        out += [f"{pid}: 재검산 {r}" for r in v2_reasons(as_cand, spec)]
         level = p.get("difficulty")
         if level in counts:
             counts[level] += 1
@@ -276,7 +418,7 @@ def build_provenance(
 ) -> dict[str, Any]:
     """사이드카 — 옛 문제은행 폴더 관례의 칸 + 2단계 검토 기록(공통 규칙 10)."""
     prov = dict(spec.raw.get("provenance") or {})
-    return {
+    meta: dict[str, Any] = {
         "pool": "whymath-original",
         "source_citation": (
             "출처: WhyMath 자체 생성(문항 파이프라인 · 생성 모델 2개 → 검증 V1~V4 → "
@@ -289,7 +431,7 @@ def build_provenance(
         "license": prov.get("license", "WHYMATH_GENERATED"),
         "source_type": prov.get("source_type", "자체생성"),
         "generation_type": prov.get("generation_type", "FULLY_GENERATED"),
-        "corpus_name": "problems_sys_eq",
+        "corpus_name": f"problems_{spec.unit}",
         "record_count": len(problems),
         "generated": today,
         "generation_method": (
@@ -313,6 +455,26 @@ def build_provenance(
             "shortfall_by_difficulty": {str(k): v for k, v in selection.shortfall.items()},
         },
     }
+    target = spec.inequality_signs
+    if target is not None:
+        # 범위 답 — 정답 부등호 분포를 스펙 제안값과 나란히 적는다(기록만 · 강제하지 않는다:
+        # 스펙이 "제안값"이라 부르고 S58 완료 기준에 없다)
+        meta["answer_signs"] = answer_sign_counts(problems)
+        meta["answer_signs_target"] = dict(target)
+        meta["answer_signs_note"] = "스펙 inequality_signs는 제안값 — 대조 기록만(강제 안 함)"
+    return meta
+
+
+def answer_sign_counts(problems: Sequence[dict[str, Any]]) -> dict[str, int]:
+    """확정 문항의 정답 부등호 라벨(`<`·`>`·`≤`·`≥`) 수 — 부등식을 풀어 센다
+    (검증 보고와 같은 셈)."""
+    counts = {label: 0 for label in range_answer.SIGN_LABELS}
+    for p in problems:
+        label = range_answer.answer_sign(str(p["inequality"]))
+        if label is None:  # 재검산을 통과한 문항이면 나올 수 없다 — 조용히 빼면 분포가 줄어든다
+            raise ValueError(f"{p.get('id')}: 해가 반직선 하나가 아니라 부등호를 셀 수 없다")
+        counts[label] += 1
+    return counts
 
 
 # ── 재생성 교체(S48 · --regenerate) ──────────────────────────────────────────
@@ -358,7 +520,7 @@ def pick_replacements(
     """
     by_id = {str(c["cand_id"]): c for c in candidates}
     target_ids = {t.problem_id for t in targets}
-    keys = {coefficient_key(list(p["equations"])) for p in problems if p["id"] not in target_ids}
+    keys = {combo_key(p, spec.answer_type) for p in problems if p["id"] not in target_ids}
     rows = {str(p["id"]): p for p in problems}
     used: set[str] = set()
     picks: list[RegenPick] = []
@@ -373,11 +535,11 @@ def pick_replacements(
                     str(m) for m in cand.get("misconception_ids") or []
                 }:
                     continue
-                key = coefficient_key(list(cand["equations"]))
+                key = combo_key(cand, spec.answer_type)
                 if key in keys:
                     pick.skipped.append((cid, "남은 문항·앞서 고른 후보와 식이 같다"))
                     continue
-                if hint_leaks_answer(cand):
+                if hint_leaks_answer(cand, spec.answer_type):
                     pick.skipped.append((cid, "힌트가 정답 성분을 말한다"))
                     continue
                 if v2_reasons(cand, spec):
@@ -629,14 +791,22 @@ def regen_main(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI — `python -m golden.content.review --decisions <판정 파일>`(S39 확정) ·
-    `--regenerate SE-06`(S48 결함 자리 교체)."""
-    parser = argparse.ArgumentParser(description="S39 불일치 검토 반영 · 30개 확정")
-    parser.add_argument("--decisions", type=Path, default=DECISIONS_PATH)
-    parser.add_argument("--report", type=Path, default=REPORT_PATH)
-    parser.add_argument("--candidates", type=Path, default=CANDIDATES_PATH)
+    `--spec golden/content/spec_linear_ineq.yaml`(S58 · 범위 답 단원 확정) ·
+    `--regenerate SE-06`(S48 결함 자리 교체 — 대상 ID·회차 폴더가 연립 전용이라 지금은 연립만).
+
+    경로 칸(`--decisions`·`--report`·`--candidates`·`--out`·`--provenance`)을 주지 않으면 스펙의
+    단원으로 정한다(`unit_paths` — 연립 스펙이면 2단계 경로 그대로)."""
+    parser = argparse.ArgumentParser(description="S39·S58 불일치 검토 반영 · 30개 확정")
     parser.add_argument("--spec", type=Path, default=SPEC_PATH)
-    parser.add_argument("--out", type=Path, default=PROBLEMS_PATH)
-    parser.add_argument("--provenance", type=Path, default=PROVENANCE_PATH)
+    parser.add_argument("--decisions", type=Path, default=None, help="기본: 단원 폴더의 판정 파일")
+    parser.add_argument("--report", type=Path, default=None, help="기본: 단원 폴더의 검증 보고")
+    parser.add_argument("--candidates", type=Path, default=None, help="기본: 단원 폴더의 후보")
+    parser.add_argument(
+        "--out", type=Path, default=None, help="기본: golden/data/problems_<단원>.json"
+    )
+    parser.add_argument(
+        "--provenance", type=Path, default=None, help="기본: problems_<단원>_provenance.json"
+    )
     parser.add_argument("--force", action="store_true", help="이미 있는 문항 파일을 덮어쓴다")
     parser.add_argument(
         "--regenerate",
@@ -650,6 +820,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--archive-dir", type=Path, default=ARCHIVE_DIR)
     args = parser.parse_args(argv)
+    spec = load_spec(args.spec)
+    paths = unit_paths(spec)
+    for name in ("decisions", "report", "candidates"):
+        if getattr(args, name) is None:
+            setattr(args, name, getattr(paths, name))
+    args.out = args.out or paths.problems
+    args.provenance = args.provenance or paths.provenance
     if args.regenerate is not None:
         return regen_main(args)
 
@@ -657,7 +834,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     if existing and not args.force:
         print(f"REVIEW_REFUSED 이미 있다(덮어쓰지 않는다): {[str(p) for p in existing]}")
         return 2
-    spec = load_spec(args.spec)
     report: Any = json.loads(args.report.read_text(encoding="utf-8"))
     reviewed: dict[str, Any] = report["reviewed"]
     consensus = {cid for cid, v in reviewed.items() if v["bucket"] == "consensus"}
