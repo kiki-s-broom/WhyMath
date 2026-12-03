@@ -1,4 +1,7 @@
-"""문항 스펙 로더 — `golden/content/spec_sys_eq.yaml`(S36)을 읽는다(S37 · 인용 F-Q2).
+"""문항 스펙 로더 — `golden/content/spec_sys_eq.yaml`(S36)·`spec_linear_ineq.yaml`(S56)을 읽는다.
+
+(S37 · 인용 F-Q2 · S57에서 range 답 유형의 선택 키 `id_prefix`·`boundary_domain`·
+`inequality_signs`·`similarity_reference`를 읽는 속성을 더했다 — 필수 키는 늘리지 않았다.)
 
 생성기(S37)와 검증기(S38)가 같은 파일을 읽는다. 스펙을 바꾸면 `spec_version`을 올린다.
 `spec_hash`는 파일 내용(yaml을 읽은 값)의 해시라, 같은 판 번호에서 내용만 바뀌어도
@@ -35,6 +38,15 @@ REQUIRED_KEYS: tuple[str, ...] = (
     "style",
     "forbidden",
 )
+
+
+# 생성기·검증기가 아는 답 유형(조사표 `golden/core/ANSWER_TYPES.md`) — 모르는 값이면 멈춘다
+#: pair  = 순서쌍 (x, y) · 연립일차방정식(2단계 S36)
+#: range = x 하나의 범위(일차부등식의 해) · 일차부등식(3단계 S56·S57)
+ANSWER_TYPES: tuple[str, ...] = ("pair", "range")
+
+# 범위 답의 정답 부등호 라벨(스펙 `inequality_signs`의 키)
+INEQUALITY_SIGN_KEYS: frozenset[str] = frozenset({"<", ">", "≤", "≥"})
 
 
 class SpecError(ValueError):
@@ -86,6 +98,40 @@ class Spec:
         if slots is None:
             return None
         return tuple(str(s) for s in slots)
+
+    @property
+    def answer_type(self) -> str:
+        """답 유형(`pair`·`range`) — 생성 출력 모양·V1·V2·V3·검토 표시가 이 값으로 갈린다."""
+        return str(self.raw["answer_type"])
+
+    @property
+    def id_prefix(self) -> str | None:
+        """확정 문항 ID 접두(예: `LI-`) — 없으면 None(2단계 스펙 · 확정 단계의 기존 규칙 `SE-`)."""
+        value = self.raw.get("id_prefix")
+        return None if value is None else str(value)
+
+    @property
+    def boundary_domain(self) -> str | None:
+        """범위 답 경계값의 수 범위(예: `integer`) — 없으면 None(검사하지 않는다)."""
+        value = self.raw.get("boundary_domain")
+        return None if value is None else str(value)
+
+    @property
+    def inequality_signs(self) -> dict[str, int] | None:
+        """정답 부등호 종류 → 목표 문항 수(범위 답 · 보고의 분포 대조용) — 없으면 None."""
+        value = self.raw.get("inequality_signs")
+        if value is None:
+            return None
+        return {str(k): int(v) for k, v in dict(value).items()}
+
+    @property
+    def similarity_reference(self) -> Path | None:
+        """V3 유사도 대조군 파일(뿌리 기준 · 폴더면 그 안의 `problems.jsonl`) — 없으면 None."""
+        rel = self.raw.get("similarity_reference")
+        if rel is None:
+            return None
+        path = REPO_ROOT / str(rel)
+        return path / "problems.jsonl" if path.suffix != ".jsonl" else path
 
     @property
     def hash(self) -> str:
@@ -161,4 +207,15 @@ def load_spec(path: Path = SPEC_PATH) -> Spec:
     spec = Spec(raw=raw, path=path)
     if sum(spec.difficulty.values()) != spec.count:
         raise SpecError(f"난이도 배분 합 {sum(spec.difficulty.values())} ≠ count {spec.count}")
+    if spec.answer_type not in ANSWER_TYPES:
+        raise SpecError(f"모르는 answer_type {spec.answer_type!r} — 아는 값 {list(ANSWER_TYPES)}")
+    if "inequality_signs" in raw:
+        if not isinstance(raw["inequality_signs"], dict) or not raw["inequality_signs"]:
+            raise SpecError("inequality_signs는 부등호 → 문항 수 표여야 한다")
+        signs = spec.inequality_signs or {}
+        unknown = sorted(set(signs) - INEQUALITY_SIGN_KEYS)
+        if unknown:
+            raise SpecError(f"inequality_signs에 모르는 부등호 {unknown}")
+        if sum(signs.values()) != spec.count:
+            raise SpecError(f"부등호 배분 합 {sum(signs.values())} ≠ count {spec.count}")
     return spec

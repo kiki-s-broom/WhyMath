@@ -233,7 +233,10 @@ def usable_misconceptions(spec: Spec) -> list[dict[str, str]]:
 
 # ── 프롬프트 ───────────────────────────────────────────────────────────────────
 
-_SYSTEM_HEAD = (
+# 시스템 프롬프트 = 머리(_HEAD_INTRO) + 답 유형별 출력 모양(_SHAPE_BY_TYPE) + 꼬리(_HEAD_TAIL).
+# pair 조립 결과(`_SYSTEM_HEAD`)는 2단계(S37) 글과 바이트까지 같다 — 프롬프트를 손보지 않는다
+# (S57 하지 말 것 · 해시는 테스트가 동결). range는 출력 모양 두 줄만 다르다(S57 할 일 ②).
+_HEAD_INTRO = (
     "너는 한국 중학교 2학년 수학 문항을 새로 창작하는 출제자다.\n"
     "아래 [스펙]을 그대로 따라 문항 후보를 만든다. [스펙]의 "
     "forbidden 줄은 반드시 지킨다.\n"
@@ -246,11 +249,24 @@ _SYSTEM_HEAD = (
     '- "stem": 학생에게 보일 문항 본문(한국어 · 수식은 $로 '
     "감싼 LaTeX · 상황문이 있으면 본문에 함께 · 스펙의 "
     "max_chars 이하)\n"
-    '- "equations": 연립방정식의 두 식을 담은 문자열 두 '
-    "개. 각 식은 SymPy가 읽을 수 있는 '좌변 - 우변' 꼴(그 "
-    "값이 0이 되는 식)이며 미지수는 x와 y, 곱셈은 *로 쓴다\n"
-    '- "answer": 해를 [x의 값, y의 값] 순서의 문자열 두 '
-    "개로. 정수 또는 기약분수(분자/분모)\n"
+)
+_SHAPE_BY_TYPE: dict[str, str] = {
+    "pair": (
+        '- "equations": 연립방정식의 두 식을 담은 문자열 두 '
+        "개. 각 식은 SymPy가 읽을 수 있는 '좌변 - 우변' 꼴(그 "
+        "값이 0이 되는 식)이며 미지수는 x와 y, 곱셈은 *로 쓴다\n"
+        '- "answer": 해를 [x의 값, y의 값] 순서의 문자열 두 '
+        "개로. 정수 또는 기약분수(분자/분모)\n"
+    ),
+    "range": (
+        '- "inequality": x에 대한 일차부등식 하나를 담은 문자열 한 '
+        "개. SymPy가 읽을 수 있는 꼴로 좌변과 우변 사이에 부등호(<, >, <=, >=) "
+        "하나만 쓰며 미지수는 x 하나, 곱셈은 *로 쓴다\n"
+        '- "answer": 해를 x의 범위로 쓴 문자열 한 개. x를 왼쪽에 두고 '
+        "부등호(<, >, <=, >=) 하나와 정수 하나를 쓴다\n"
+    ),
+}
+_HEAD_TAIL = (
     '- "difficulty": 난이도 정수(1 기본 · 2 표준 · '
     "3 응용)\n"
     '- "misconception_ids": 아래 [연계 오개념]의 '
@@ -265,6 +281,14 @@ _SYSTEM_HEAD = (
     "실제로 틀린 답이 나오는 문항)를 위한 목록이다.\n"
     "문항 본문에 오개념을 적지 않는다.\n"
 )
+_SYSTEM_HEAD = _HEAD_INTRO + _SHAPE_BY_TYPE["pair"] + _HEAD_TAIL
+
+
+def system_head(answer_type: str) -> str:
+    """답 유형별 시스템 프롬프트 머리 — 모르는 답 유형이면 ValueError(조용히 pair로 쓰지 않는다)."""
+    if answer_type not in _SHAPE_BY_TYPE:
+        raise ValueError(f"생성기가 모르는 answer_type {answer_type!r}")
+    return _HEAD_INTRO + _SHAPE_BY_TYPE[answer_type] + _HEAD_TAIL
 
 
 def build_prompt(
@@ -280,7 +304,8 @@ def build_prompt(
         for m in misconceptions
     )
     system = (
-        f"{_SYSTEM_HEAD}{mis_lines}\n\n[forbidden — 반드시 지킨다]\n{forbidden_lines}\n\n"
+        f"{system_head(spec.answer_type)}{mis_lines}\n\n[forbidden — 반드시 지킨다]\n"
+        f"{forbidden_lines}\n\n"
         f"[스펙]\n{spec_text}\n"
     )
     target_text = ", ".join(str(level) for level in targets)
@@ -388,7 +413,7 @@ def parse_response_detail(text: str) -> tuple[list[dict[str, Any]], int]:
     return objects, len(data) - len(objects)
 
 
-# 후보 한 줄의 계약 필드(공유 계약 「후보·문항 JSON 모양」 + hint1)
+# 후보 한 줄의 계약 필드(공유 계약 「후보·문항 JSON 모양」 + hint1) — 답 유형별로 식 칸만 다르다
 _ITEM_FIELDS: tuple[str, ...] = (
     "stem",
     "equations",
@@ -398,6 +423,10 @@ _ITEM_FIELDS: tuple[str, ...] = (
     "situation",
     "hint1",
 )
+_ITEM_FIELDS_BY_TYPE: dict[str, tuple[str, ...]] = {
+    "pair": _ITEM_FIELDS,
+    "range": tuple("inequality" if k == "equations" else k for k in _ITEM_FIELDS),
+}
 
 
 def to_candidate(
@@ -414,7 +443,7 @@ def to_candidate(
 ) -> dict[str, Any]:
     """모델이 낸 객체 하나 → 후보 한 줄. 빠진 필드는 null로 두고 고치지 않는다(V1이 판정)."""
     record: dict[str, Any] = {"cand_id": cand_id, "unit": spec.unit}
-    for key in _ITEM_FIELDS:
+    for key in _ITEM_FIELDS_BY_TYPE[spec.answer_type]:
         record[key] = item.get(key)
     record.update(
         {
@@ -554,10 +583,40 @@ def fake_call(spec: Spec, seat: str) -> tuple[CallFn, str]:
             "hint1": "한 미지수를 없애려면 두 식을 어떻게 더하거나 빼면 될까요?",
         }
 
+    # 범위 답 가짜 문항 — 정답 부등호 네 종류를 차례로 돌린다(`<`·`>`·`≤`·`≥` 분포가 고르게)
+    range_ops: tuple[str, ...] = ("<", ">", "<=", ">=")
+    flip = {"<": ">", ">": "<", "<=": ">=", ">=": "<="}
+    latex_op = {"<": "<", ">": ">", "<=": "\\le", ">=": "\\ge"}
+
+    def _one_range(level: int) -> dict[str, Any]:
+        a = rng.choice([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5])  # x 계수(0 아님 → 해는 반직선)
+        c = rng.randint(-9, 9)
+        b = rng.randint(-6, 6)  # 경계(정수 · boundary_domain integer)
+        op = range_ops[counter["n"] % len(range_ops)]
+        counter["n"] += 1
+        # a*x + c OP a*b + c 의 해: a > 0이면 x OP b, a < 0이면 방향이 뒤집힌다
+        answer_op = op if a > 0 else flip[op]
+        rhs = a * b + c
+        return {
+            "stem": f"다음 부등식을 푸시오. ${a}x + ({c}) {latex_op[op]} {rhs}$",
+            "inequality": f"{a}*x + ({c}) {op} {rhs}",
+            "answer": f"x {answer_op} {b}",
+            "difficulty": level,
+            "misconception_ids": [mis_ids[counter["n"] % len(mis_ids)]],
+            "situation": "",
+            "hint1": "x의 계수로 양변을 나눌 때 부등호의 방향은 어떻게 될까요?",
+        }
+
+    # 답 유형 → 가짜 문항 하나를 만드는 함수(모르는 답 유형이면 부르기 전에 멈춘다)
+    makers: dict[str, Callable[[int], dict[str, Any]]] = {"pair": _one, "range": _one_range}
+    if spec.answer_type not in makers:
+        raise ValueError(f"가짜 생성기가 모르는 answer_type {spec.answer_type!r}")
+    make = makers[spec.answer_type]
+
     async def _call(prompt: Prompt) -> CallResult:
         match = targets_re.search(prompt.user)
         levels = [int(x) for x in match.group(1).split(",")] if match else [2]
-        text = json.dumps([_one(level) for level in levels], ensure_ascii=False)
+        text = json.dumps([make(level) for level in levels], ensure_ascii=False)
         return CallResult(text=text, input_tokens=0, output_tokens=0, model_id=f"fake-{seat}")
 
     return _call, f"fake-{seat}"
