@@ -1,0 +1,119 @@
+{
+  "schema": "golden.misconceptions_linear_ineq.v1",
+  "made_by": "S56 (2026-12-03 · 하네스 GOLD-48)",
+  "fields_added": "2단계 misconceptions_sys_eq.v1과 같은 칸 — wrong_answer_rule: 틀린 답(범위)을 만드는 규칙 한 줄(문항이 아니라 오개념 규칙 · 숫자 예시 없음 · 3단계 주입기 규칙은 S59/S64의 일) · subunit: DB 소단원 · op_code: 6건 모두 [](1단계 주입기 규칙 중 범위 답 문항에 맞는 것이 없다 · '빈 목록 = 맞는 규칙 없음')",
+  "selection": "DB 843건에서 canonical_statement·subunit에 '부등식'이 든 29건 중 school_level 중학교이고 부등식 소단원인 3건(M0564·M0028·M0565) + 일차부등식 풀이에서 그대로 나는 선행 일차방정식 3건(M0021·M0022·M0023) · 중학교지만 소단원이 통계인 M0115(음수 부등식 평균)와 고등학교 25건(절댓값·이차·연립·로그·절대부등식·미적분 활용 등)은 뺐다(공유 계약 첫 표 '고교 항목을 중2로 끌어오지 않는다')",
+  "license_notice": "와이매스 자체 저작물(오개념 서술·distractor 규칙·wrong_answer_rule). statement·student_wrong_thinking·distractor_rule은 DB 원문 그대로. 성취기준·CCSS 코드는 구조 메타(공공·사실).",
+  "count": 6,
+  "note": "N=6(중2 일차부등식 계열 3 + 선행 일차방정식 3). 만들어 채우지 않았다. 범위 답에서 걸리지 않거나 조건부로만 걸리는 것은 wrong_answer_rule에 적었다(M0565 상쇄 · M0022 정수 계수 · M0023 0·x 꼴 미출현). M0564·M0028은 같은 꼴의 오답(방향 반대)을 내 주입기에서는 한 규칙이 된다.",
+  "misconceptions": [
+    {
+      "mis_id": "M0564",
+      "statement": "음수를 곱하거나 나눌 때 부등호 방향을 그대로 둔다(반드시 뒤집어야 함)",
+      "student_wrong_thinking": "음수를 곱하거나 나눌 때 부등호 방향을 그대로 둔다(반드시 뒤집어야 함).",
+      "distractor_rule": "정답 대신, 학생이 '음수를 곱하거나 나눌 때 부등호 방향을 그대로 둔다(반드시 뒤집어야 함)'처럼 잘못 처리한 결과를 오답 보기로 배치",
+      "op_code": [],
+      "standard_code": "[9수02-11]",
+      "subunit": "부등식과 해·성질",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음수를 곱하거나 나눌 때 부등호 방향을 그대로 둔다",
+      "keywords": [
+        "음수",
+        "나누",
+        "곱하",
+        "방향",
+        "부등호"
+      ],
+      "wrong_answer_rule": "x의 계수가 음수인 일차부등식을 정리하고 양변을 그 음수 계수로 나눌 때 부등호 방향을 바꾸지 않아 얻은 범위 — 경계값은 정답과 같고 부등호 방향만 반대(포함 여부는 그대로) · x의 계수가 양수인 문항에서는 정답과 같아 걸리지 않는다"
+    },
+    {
+      "mis_id": "M0028",
+      "statement": "부등식 음수 곱",
+      "student_wrong_thinking": "부등호 방향 안 바꿈",
+      "distractor_rule": "-2x>4 → x>-2",
+      "op_code": [],
+      "standard_code": "[9수02-12]",
+      "subunit": "부등식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음수로 나눈 뒤 부등호 방향을 안 바꾼다",
+      "keywords": [
+        "음수",
+        "방향",
+        "안 바꿈",
+        "부등호"
+      ],
+      "wrong_answer_rule": "양변에 음수를 곱하거나 음수로 나누는 단계에서 부등호를 그대로 옮겨 적어 얻은 범위 — 경계값은 정답과 같고 방향만 반대 · M0564와 같은 꼴의 오답을 내며 DB 소단원이 다르다(M0564 부등식의 성질 [9수02-11] · M0028 일차부등식 풀이 [9수02-12])"
+    },
+    {
+      "mis_id": "M0565",
+      "statement": "이항은 부호만, 음수 나눗셈은 방향까지 바꾸는데 이 둘을 헷갈린다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [],
+      "standard_code": "[9수02-12]",
+      "subunit": "일차부등식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "이항의 부호 바꾸기와 음수 나눗셈의 방향 바꾸기를 헷갈린다",
+      "keywords": [
+        "이항",
+        "부호",
+        "방향",
+        "헷갈"
+      ],
+      "wrong_answer_rule": "항을 반대쪽으로 옮길 때 부등호 방향을 뒤집고(이항에 방향 바꾸기를 적용) 음수로 나눌 때는 방향을 그대로 두어 얻은 범위 — 이항이 한 번이고 계수가 음수면 두 실수가 상쇄돼 정답과 같아질 수 있다(이항 횟수·계수 부호에 따라 걸림이 갈린다)"
+    },
+    {
+      "mis_id": "M0021",
+      "statement": "이항",
+      "student_wrong_thinking": "이항 시 부호 안 바꿈",
+      "distractor_rule": "x+3=5 → x=5+3",
+      "op_code": [],
+      "standard_code": "[9수02-04]",
+      "subunit": "일차방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "이항할 때 부호를 바꾸지 않는다",
+      "keywords": [
+        "이항",
+        "부호",
+        "넘기"
+      ],
+      "wrong_answer_rule": "상수항이나 x항을 반대쪽으로 옮길 때 그 항의 부호를 바꾸지 않고 옮겨 정리해 얻은 범위 — 부등호 방향은 바르게 처리해도 경계값이 정답과 다르다"
+    },
+    {
+      "mis_id": "M0022",
+      "statement": "양변 곱셈",
+      "student_wrong_thinking": "한 항에만 곱함",
+      "distractor_rule": "분모 제거 시 일부 항 누락",
+      "op_code": [],
+      "standard_code": "[9수02-13]",
+      "subunit": "일차방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "양변에 곱할 때 한 항을 빠뜨린다",
+      "keywords": [
+        "양변",
+        "곱해",
+        "분모",
+        "소수"
+      ],
+      "wrong_answer_rule": "분수·소수 계수가 있는 부등식의 양변에 수를 곱해 계수를 정수로 만들 때 한 항(상수항 등)에는 곱하지 않은 식으로 풀어 얻은 범위 — 경계값이 정답과 다르다 · 계수가 처음부터 정수인 문항에서는 걸리지 않는다"
+    },
+    {
+      "mis_id": "M0023",
+      "statement": "일차방정식 해",
+      "student_wrong_thinking": "0·x=0을 해 없음으로",
+      "distractor_rule": "해의 개수 함정",
+      "op_code": [],
+      "standard_code": "[9수02-13]",
+      "subunit": "일차방정식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "0·x 꼴의 해를 잘못 읽는다",
+      "keywords": [
+        "해가 없",
+        "0",
+        "계수",
+        "모든 수"
+      ],
+      "wrong_answer_rule": "정리 결과 x의 계수가 0이 되어 0·x와 상수를 비교하는 꼴이 나오면 참·거짓과 무관하게 해가 없다고 답한다 — 경계가 정수인 범위 하나가 답인 30문항에서는 나오지 않는 꼴이라 디스트랙터로 걸리지 않는다(주입기 적용 대상 아님 후보)"
+    }
+  ]
+}
