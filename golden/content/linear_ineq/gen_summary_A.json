@@ -1,0 +1,23 @@
+{
+  "seat": "A",
+  "gen_model": "deepseek/deepseek-v4.1-flash",
+  "generation_method": "llm",
+  "spec_version": 1,
+  "spec_hash": "572a472da2af",
+  "requested": 45,
+  "written": 40,
+  "calls": 11,
+  "rejected_batches": 3,
+  "extra_items_dropped": 0,
+  "non_object_items": 0,
+  "input_tokens": 20537,
+  "output_tokens": 85517,
+  "tokens_unknown_calls": 0,
+  "elapsed_s": 577.3130000000237,
+  "reject_reasons": [
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Expecting value)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Expecting value)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)"
+  ],
+  "stopped_early": ""
+}
