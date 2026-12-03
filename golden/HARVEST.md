@@ -599,3 +599,10 @@ GP-4 튜터 응답에서 정답 노출을 잡는 옛 함수 — 함수 이름 �
 | 가져온 것 | 버린 것 | 이유 | 세션 |
 | --- | --- | --- | --- |
 | `l3/equivalent/latex_gate.py::scan_latex_issue`·`_count_unescaped` → `golden/content/legacy_checks.py`(실행 코드 그대로 · 설명문은 다시 씀 · 특성화 `tests/golden/characterization/test_v1_legacy.py` 입력 10 → 출력 10) | `acceptance._evaluate_hygiene`(입력 타입 불일치 · 검사하는 해설 필드가 후보에 없음) · `acceptance._evaluate_latex` 껍데기(입력 타입 불일치 — 속의 `scan_latex_issue`만 씀) | 복사: 문자열 함수 · 의존 0 · LEGACY_MANIFEST라 import 불가 | S38 |
+
+## 미참조 옛 모듈 재측정 (S55 · 2단계 · 2026-12-03 · 기준 main `dec4e759` · 인용 F-Q1)
+
+- **방법:** S15·S35와 같은 측정기 `python -m golden.measure_unreferenced --out golden/reports_phase2/S55/measure`(grimp로 `golden` 상류 ∖ 전체 + 런타임 `sys.modules` · exit 0). 결과 파일은 `golden/reports_phase2/S55/measure/`.
+- **숫자:** 백엔드 전체 844모듈(316,469줄) · golden이 쓰는 옛 모듈 **28**(14,248줄) · 미참조 **816**(302,221줄) · Flutter 미도달 74파일(10,931줄) — S35와 모두 같다.
+- **S35 목록과의 차이(`referenced_backend.tsv` 모듈 집합 비교):** 새로 import된 옛 모듈(2단계 자산) **0개** · 빠진 모듈 **0개**. 2단계는 옛 저작 파이프라인 자산도 import하지 않고 `src/backend/golden/content/legacy_checks.py`로 복사해 썼다(위 HARVEST 표의 `latex_gate.py` 줄).
+- `/legacy` 물리 이동은 하지 않았다 — Kiki 결정 사항(2026-11-15 S15 결정 「논리 격리 · 이동 안 함」 유지 · 삭제는 3단계 S74 패키지 단위).
