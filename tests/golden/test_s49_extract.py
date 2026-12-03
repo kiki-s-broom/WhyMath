@@ -125,7 +125,13 @@ def _round_one(rows: list[dict[str, Any]], persona: str) -> list[int]:
     return [i for k, i in enumerate(idx) if k == 0 or i == idx[k - 1] + 1][:6]
 
 
-def _extract(tmp_path: Path, run: Path, *, cwd: Path = _BACKEND) -> tuple[int, str, str]:
+def _extract(
+    tmp_path: Path,
+    run: Path,
+    *,
+    cwd: Path = _BACKEND,
+    env_extra: dict[str, str] | None = None,
+) -> tuple[int, str, str]:
     seed_dir = tmp_path / "seed"
     seed_dir.mkdir(exist_ok=True)
     (seed_dir / "utterances.txt").write_text("\n".join(_SEEDS) + "\n", encoding="utf-8")
@@ -134,6 +140,7 @@ def _extract(tmp_path: Path, run: Path, *, cwd: Path = _BACKEND) -> tuple[int, s
         "PYTHONPATH": str(cwd),
         "GOLDEN_SIM_SEED_DIR": str(seed_dir),
         "PATH": "/usr/bin:/bin",
+        **(env_extra or {}),
     }
     proc = subprocess.run(
         [sys.executable, str(_SCRIPT), str(run), str(out)],
@@ -304,6 +311,55 @@ def test_replaced_problem_is_marked(tmp_path: Path) -> None:
     assert num["graded_correct"] == "14"
     assert num["sys_eq_correct"] == str(int(num["sys_eq_sessions"]) - 1)
     assert num["linear_fn_correct"] == num["linear_fn_sessions"]
+
+
+def test_replaced_known_count_is_in_head(tmp_path: Path) -> None:
+    """머리 줄의 `replaced_known`이 재생성 기록의 교체 문항 수와 같다(추출기가 실제로 읽었다)."""
+    code, text, _ = _extract(tmp_path, _write_run(tmp_path, _normal_rows()))
+    assert code == 0
+    assert f" replaced_known={len(_replaced())} " in text.split("\n")[0]
+
+
+@pytest.mark.parametrize(
+    "prov",
+    [
+        {"pool": "sys_eq"},  # regeneration 칸 없음
+        {"regeneration": [{"round": 1, "replaced": []}]},  # 교체 0건
+        {"regeneration": [{"round": 1, "replacements": [{"id": "SE-06"}]}]},  # 칸 이름 바뀜
+    ],
+)
+def test_unreadable_replaced_list_is_refused(tmp_path: Path, prov: dict[str, Any]) -> None:
+    """교체 목록을 0건으로 읽으면 "교체 문항 미포함"과 구별되지 않는다 — 판정하지 않고 거부한다."""
+    path = tmp_path / "prov.json"
+    path.write_text(json.dumps(prov), encoding="utf-8")
+    code, text, _ = _extract(
+        tmp_path,
+        _write_run(tmp_path, _normal_rows()),
+        env_extra={"GOLDEN_S49_PROVENANCE": str(path)},
+    )
+    head = text.split("\n")[0]
+    assert code == 1
+    assert head.startswith("S49_CHECK ok=False") and "S48 교체 목록 0건" in head
+    assert " replaced_known=0 " in head
+
+
+def test_missing_candidate_id_prints_dash(tmp_path: Path) -> None:
+    """교체 기록에 옛 후보 ID가 없으면 `None`이 아니라 `-`로 적는다."""
+    rid = next(iter(_replaced()))
+    path = tmp_path / "prov.json"
+    path.write_text(
+        json.dumps({"regeneration": [{"replaced": [{"id": rid, "new_cand_id": "R9Z-001"}]}]}),
+        encoding="utf-8",
+    )
+    rows = _normal_rows()
+    r1 = _round_one(rows, "P3")
+    target = next(i for i in r1[:5] if _unit(_mixed_by_id(rows[i]["problem_id"])) == "sys_eq")
+    rows[target] = _row("P3", _mixed_by_id(rid))
+    code, text, _ = _extract(
+        tmp_path, _write_run(tmp_path, rows), env_extra={"GOLDEN_S49_PROVENANCE": str(path)}
+    )
+    assert code == 0, text.split("\n")[0]
+    assert " · 교체=예(-→R9Z-001) · " in text and "교체=예(None" not in text
 
 
 def _drop_one_p3(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
