@@ -620,8 +620,11 @@ def inject(problem: Problem, misconception_id: str) -> WrongAnswer | None:
     # B5(S40) — 단원별 규칙 테이블: 연립방정식 문항은 연립 표를 읽는다(일차함수 경로는 그대로)
     if unit_of(problem) == SYS_EQ_UNIT:
         return _inject_sys_eq(problem, misconception_id)
-    if misconception_id in SYS_EQ_RULES:
-        return None  # 연립방정식 오개념은 일차함수 문항에 맞지 않는다
+    # B5 3단원째(S58) — 일차부등식 문항은 부등식 표를 읽는다
+    if unit_of(problem) == LINEAR_INEQ_UNIT:
+        return _inject_linear_ineq(problem, misconception_id)
+    if misconception_id in SYS_EQ_RULES or misconception_id in LINEAR_INEQ_RULES:
+        return None  # 연립방정식·일차부등식 오개념은 일차함수 문항에 맞지 않는다
     if misconception_id in MISCONCEPTION_RULES:
         rules = MISCONCEPTION_RULES[misconception_id]
         recorded: str | None = misconception_id
@@ -646,6 +649,8 @@ def inject(problem: Problem, misconception_id: str) -> WrongAnswer | None:
 # 연립 표(`SYS_EQ_RULES` — 오개념 ID → 순서쌍 규칙) 두 딕셔너리. 어느 표를 읽을지는
 # `inject`·`inputs_for`·`topic_misconception` 세 함수의 `if unit_of(...)`가 정한다(분기 B5).
 # `UNIT_RULE_TABLES`는 두 표의 오개념 ID 목록을 모은 색인일 뿐 실행 경로가 읽지 않는다.
+# 세 번째 표(일차부등식 `LINEAR_INEQ_RULES` · S58)는 이 색인에 없다 — 색인을 두 단원으로 동결한 테스트가 있어서다.
+# 단원별 표 목록이 필요하면(S64 규칙 표 이전) 이 색인이 아니라 세 함수의 if를 센다.
 # 연립 표의 오개념 목록은 `golden/data/misconceptions_sys_eq.json`(S36 · 9건)에서 읽고, 각 ID의
 # `wrong_answer_rule`(한 줄 설명)을 아래 함수가 계산으로 옮긴다.
 # 파일에 있는데 함수가 없거나 그 반대면 읽기에서 멈춘다(빈 표가 "오개념 없음"으로 보이면 안 된다).
@@ -972,7 +977,11 @@ def _inject_sys_eq(problem: Problem, misconception_id: str) -> WrongAnswer | Non
     """연립 문항의 틀린 답. 연립 표에 없는 입력(일차함수 오개념·OP 코드)은 맞지 않아 None,
     어느 표에도 없는 입력은 ValueError(오타를 "안 맞는다"로 숨기지 않는다)."""
     if misconception_id not in SYS_EQ_RULES:
-        if misconception_id in MISCONCEPTION_RULES or misconception_id in OP_RULES:
+        if (
+            misconception_id in MISCONCEPTION_RULES
+            or misconception_id in OP_RULES
+            or misconception_id in LINEAR_INEQ_RULES  # 일차부등식 오개념(S58)도 연립엔 안 맞는다
+        ):
             return None
         raise ValueError(f"주입할 수 없는 입력이다(연립 오개념 ID): {misconception_id}")
     info = _sys_info(problem)
@@ -982,10 +991,233 @@ def _inject_sys_eq(problem: Problem, misconception_id: str) -> WrongAnswer | Non
     return WrongAnswer(text=_pair_text(pair), op_code=SYS_EQ_OP, misconception_id=misconception_id)
 
 
+# ──────────────────────────────────────────────────────────────────────
+# 일차부등식 규칙 표 (S58 · 분기 B5 3단원째 · 옛 방식)
+# ──────────────────────────────────────────────────────────────────────
+#
+# 세 번째 표 `LINEAR_INEQ_RULES`(오개념 ID → 범위 규칙). 어느 표를 읽을지는 위 연립과 같은 세 함수
+# (`inject`·`inputs_for`·`topic_misconception`)의 `if unit_of(problem) == LINEAR_INEQ_UNIT:`가
+# 정한다(장부 B5 「3단원째」). 오개념 목록은
+# `golden/data/misconceptions_linear_ineq.json`(S56 · 6건)에서 읽고, 각 ID의
+# `wrong_answer_rule` 한 줄을 아래 함수가 계산으로 옮긴다.
+# 파일과 코드의 ID 집합이 다르면 읽기에서 멈춘다.
+#
+# 문항의 `inequality`(부등호 하나인 문자열)를 좌변·우변 일차식으로 읽어(`_LinearParser` · 분수로
+# 정확히 · SymPy 파서를 부르지 않는다) 학생의 풀이 순서를 흉내 낸다 —
+# x항은 왼쪽, 상수항은 오른쪽으로 모아 `A·x op C`를 만든 뒤 양변을 A로 나눈다.
+# 틀린 답은 문항 `answer`와 같은 `x <op> <경계>` 꼴
+# (ASCII 부등호 · 공백 하나씩 · 경계가 정수가 아니면 `7/3`)이다. 정답과 같아지면 None.
+# 범위 오답에 맞는 OP 코드가 없어(S56 `op_code: []`) `op_code`는 연립과 같은 미분류 `OP_00`이다.
+
+LINEAR_INEQ_UNIT = "linear_ineq"
+LINEAR_INEQ_OP = "OP_00"
+
+MISCONCEPTIONS_LI_PATH = (
+    Path(__file__).resolve().parents[4] / "golden" / "data" / "misconceptions_linear_ineq.json"
+)
+
+# 부등호 방향 반대(포함 여부는 그대로)
+_FLIP_OP: dict[str, str] = {"<": ">", ">": "<", "<=": ">=", ">=": "<="}
+# 부등호 표기 통일(문항은 ASCII지만 `≤`·`≥`도 받는다) · 부등호 하나(두 글자짜리를 먼저 본다)
+_INEQ_NORMALIZE: tuple[tuple[str, str], ...] = (("≤", "<="), ("≦", "<="), ("≥", ">="), ("≧", ">="))
+_INEQ_OPERATOR = re.compile(r"<=|>=|<|>")
+
+# 한 변 = (x 계수, 상수) · 범위 = (부등호, 경계) — x op 경계
+_Side = tuple[Fraction, Fraction]
+_Ray = tuple[str, Fraction]
+
+
+@dataclass(frozen=True)
+class _IneqInfo:
+    """부등식 문항 한 개 — 좌변·부등호·우변(정리 전)과 정답 범위."""
+
+    left: _Side
+    op: str
+    right: _Side
+    answer: _Ray
+
+    @property
+    def coefficient(self) -> Fraction:
+        """x항을 왼쪽으로 모은 x 계수 A(= 좌변 x 계수 − 우변 x 계수)."""
+        return self.left[0] - self.right[0]
+
+    @property
+    def constant(self) -> Fraction:
+        """상수항을 오른쪽으로 모은 상수 C(= 우변 상수 − 좌변 상수)."""
+        return self.right[1] - self.left[1]
+
+
+def _ineq_side(text: str) -> _Side:
+    """부등식 한 변 → (x 계수, 상수). x 밖의 미지수나 일차가 아니면 ValueError."""
+    a, b, constant = _LinearParser(text).parse()
+    if b != 0:
+        raise ValueError(f"x 밖의 미지수가 있다: {text!r}")
+    return a, constant
+
+
+def _parse_inequality(text: str) -> tuple[_Side, str, _Side]:
+    """부등식 문자열 → (좌변, 부등호, 우변). 부등호가 하나가 아니면 ValueError."""
+    s = text
+    for old, new in _INEQ_NORMALIZE:
+        s = s.replace(old, new)
+    ops = _INEQ_OPERATOR.findall(s)
+    if len(ops) != 1 or "=" in _INEQ_OPERATOR.sub("", s):
+        raise ValueError(f"부등호가 하나가 아니다: {text!r}")
+    left, right = _INEQ_OPERATOR.split(s)
+    return _ineq_side(left), ops[0], _ineq_side(right)
+
+
+def _divide(
+    coefficient: Fraction, op: str, constant: Fraction, *, flip_on_negative: bool = True
+) -> _Ray | None:
+    """`A·x op C`의 양변을 A로 나눈 범위. A가 음수면 방향을 뒤집는다(`flip_on_negative=False`면
+    그대로 — 오개념 흉내). A가 0이면 None(반직선 하나가 아니다)."""
+    if coefficient == 0:
+        return None
+    if coefficient < 0 and flip_on_negative:
+        op = _FLIP_OP[op]
+    return op, constant / coefficient
+
+
+def _li_info(problem: Problem) -> _IneqInfo:
+    """문항의 `inequality`를 읽어 정답 범위까지 계산한다. 읽지 못하거나 범위가 아니면 ValueError."""
+    text = problem.get("inequality")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f"{problem.get('id', '?')}: inequality 칸이 없다")
+    left, op, right = _parse_inequality(text)
+    answer = _divide(left[0] - right[0], op, right[1] - left[1])
+    if answer is None:
+        raise ValueError(f"{problem.get('id', '?')}: x 계수가 0이라 범위 답이 아니다")
+    return _IneqInfo(left, op, right, answer)
+
+
+def _li_keep_direction(info: _IneqInfo) -> _Ray | None:
+    """M0564·M0028 음수로 나눌 때 방향을 그대로 둔다 — 모은 x 계수가 음수일 때만: 경계는 같고 방향만
+    반대(포함 여부 그대로). 계수가 양수면 정답과 같아 None."""
+    if info.coefficient >= 0:
+        return None
+    return _divide(info.coefficient, info.op, info.constant, flip_on_negative=False)
+
+
+def _li_transpose_flips(info: _IneqInfo) -> _Ray | None:
+    """M0565 이항과 음수 나눗셈을 헷갈림 — 항을 옮길 때마다 방향을 뒤집고
+    음수로 나눌 때는 그대로 둔다.
+
+    옮기는 항 수 = 왼쪽 상수항(0이 아니면 1) + 오른쪽 x항(0이 아니면 1)
+    (같은 변의 같은 종류 항은 먼저 합친다). 옮긴 수가 홀수이고 계수가 음수거나,
+    짝수이고 계수가 양수면 두 실수가 상쇄돼 정답과 같다(부르는 쪽이 None으로 바꾼다)."""
+    moves = int(info.left[1] != 0) + int(info.right[0] != 0)
+    op = _FLIP_OP[info.op] if moves % 2 else info.op
+    return _divide(info.coefficient, op, info.constant, flip_on_negative=False)
+
+
+def _li_transpose_sign(info: _IneqInfo) -> _Ray | None:
+    """M0021 이항 시 부호 안 바꿈(방향은 바르게) — 왼쪽 상수항을 부호 그대로 오른쪽으로
+    옮긴 식을 먼저,
+    왼쪽 상수항이 없으면 오른쪽 x항을 부호 그대로 왼쪽으로 옮긴 식을 푼다(정답과 다른 첫 범위)."""
+    (a_left, c_left), (a_right, c_right) = info.left, info.right
+    tries: list[tuple[Fraction, Fraction]] = []
+    if c_left != 0:
+        tries.append((info.coefficient, c_right + c_left))
+    if a_right != 0:
+        tries.append((a_left + a_right, info.constant))
+    for coefficient, constant in tries:
+        ray = _divide(coefficient, info.op, constant)
+        if ray is not None and ray != info.answer:
+            return ray
+    return None
+
+
+def _li_partial_multiply(info: _IneqInfo) -> _Ray | None:
+    """M0022 양변에 곱할 때 한 항 빠뜨림 — 분수·소수 계수가 있으면 분모의 최소공배수를 양변에 곱하되
+    오른쪽 상수항(없으면 왼쪽 상수항)에는 곱하지 않은 식을 푼다.
+    계수·상수가 모두 정수이거나 상수항이 없으면 None."""
+    (a_left, c_left), (a_right, c_right) = info.left, info.right
+    values = (a_left, c_left, a_right, c_right)
+    if all(v.denominator == 1 for v in values):
+        return None
+    m = Fraction(math.lcm(*(v.denominator for v in values)))
+    if c_right != 0:
+        left, right = (a_left * m, c_left * m), (a_right * m, c_right)
+    elif c_left != 0:
+        left, right = (a_left * m, c_left), (a_right * m, c_right * m)
+    else:
+        return None
+    return _divide(left[0] - right[0], info.op, right[1] - left[1])
+
+
+def _li_not_applicable(_info: _IneqInfo) -> _Ray | None:
+    """M0023 0·x 꼴을 잘못 읽음 — 경계가 정수인 범위 하나가 답인 문항에서는 나오지 않는 꼴(S56)."""
+    return None
+
+
+# 오개념 ID → 범위 규칙. 파일(S56)의 6건과 같은 집합이어야 한다(읽기에서 대조).
+_LINEAR_INEQ_RULE_FUNCTIONS: dict[str, Callable[[_IneqInfo], _Ray | None]] = {
+    "M0564": _li_keep_direction,
+    "M0028": _li_keep_direction,
+    "M0565": _li_transpose_flips,
+    "M0021": _li_transpose_sign,
+    "M0022": _li_partial_multiply,
+    "M0023": _li_not_applicable,
+}
+
+
+def load_linear_ineq_table(
+    path: Path = MISCONCEPTIONS_LI_PATH,
+) -> dict[str, Callable[[_IneqInfo], _Ray | None]]:
+    """부등식 오개념 파일 → 오개념 ID → 규칙(파일 순서). 파일과 코드의 ID 집합이 다르면 멈춘다."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    rows = raw.get("misconceptions") if isinstance(raw, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"부등식 오개념 파일에 misconceptions 목록이 없다: {path}")
+    if raw.get("count") != len(rows):
+        raise ValueError(f"부등식 오개념 파일 count와 실제 건수가 다르다: {path}")
+    ids = [str(row["mis_id"]) for row in rows]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"부등식 오개념 ID 중복: {path}")
+    missing = sorted(set(ids) - set(_LINEAR_INEQ_RULE_FUNCTIONS))
+    extra = sorted(set(_LINEAR_INEQ_RULE_FUNCTIONS) - set(ids))
+    if missing or extra:
+        raise ValueError(f"부등식 규칙과 파일이 다르다 — 규칙 없음 {missing} · 파일에 없음 {extra}")
+    return {mis_id: _LINEAR_INEQ_RULE_FUNCTIONS[mis_id] for mis_id in ids}
+
+
+LINEAR_INEQ_RULES = load_linear_ineq_table()
+LINEAR_INEQ_INPUTS: tuple[str, ...] = tuple(LINEAR_INEQ_RULES)
+
+
+def _ray_text(ray: _Ray) -> str:
+    """범위 문자열 — 문항 `answer`와 같은 `x <op> <경계>` 꼴."""
+    return f"x {ray[0]} {_num(ray[1])}"
+
+
+def _inject_linear_ineq(problem: Problem, misconception_id: str) -> WrongAnswer | None:
+    """부등식 문항의 틀린 답. 다른 표의 입력(일차함수 오개념·OP 코드·연립 전용 오개념)은 맞지 않아
+    None, 어느 표에도 없는 입력은 ValueError(오타를 "안 맞는다"로 숨기지 않는다)."""
+    if misconception_id not in LINEAR_INEQ_RULES:
+        if (
+            misconception_id in MISCONCEPTION_RULES
+            or misconception_id in OP_RULES
+            or misconception_id in SYS_EQ_RULES
+        ):
+            return None
+        raise ValueError(f"주입할 수 없는 입력이다(부등식 오개념 ID): {misconception_id}")
+    info = _li_info(problem)
+    ray = LINEAR_INEQ_RULES[misconception_id](info)
+    if ray is None or ray == info.answer:
+        return None
+    return WrongAnswer(
+        text=_ray_text(ray), op_code=LINEAR_INEQ_OP, misconception_id=misconception_id
+    )
+
+
 def inputs_for(problem: Problem) -> tuple[str, ...]:
-    """러너가 돌려 볼 입력 목록 — 연립 문항이면 연립 오개념, 아니면 1단계 그대로(`ALL_INPUTS`)."""
+    """러너가 돌려 볼 입력 목록 — 연립 문항이면 연립 오개념, 부등식 문항이면 부등식 오개념(S58),
+    아니면 1단계 그대로(`ALL_INPUTS`)."""
     if unit_of(problem) == SYS_EQ_UNIT:
         return SYS_EQ_INPUTS
+    if unit_of(problem) == LINEAR_INEQ_UNIT:
+        return LINEAR_INEQ_INPUTS
     return ALL_INPUTS
 
 
@@ -1006,9 +1238,13 @@ def topic_misconception(problem: Problem) -> str | None:
     """문항이 묻는 개념의 오개념 ID — 기울기를 묻거나 두 점으로 식을 세우면 M0568, 아니면 None.
 
     연립방정식 문항(B5)은 문항에 연계된 오개념(`misconception_ids`) 중 연립 표에 있는 첫 ID다.
+    일차부등식 문항(B5 3단원째 · S58)도 같은 방식으로 부등식 표에 있는 첫 ID다.
     """
     if unit_of(problem) == SYS_EQ_UNIT:
         linked = [m for m in _literal_list(problem, "misconception_ids") if m in SYS_EQ_RULES]
+        return linked[0] if linked else None
+    if unit_of(problem) == LINEAR_INEQ_UNIT:
+        linked = [m for m in _literal_list(problem, "misconception_ids") if m in LINEAR_INEQ_RULES]
         return linked[0] if linked else None
     info = _info(problem)
     if info.kind in (SLOPE_POINTS, SLOPE_READ):
