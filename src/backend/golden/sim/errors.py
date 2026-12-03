@@ -649,7 +649,8 @@ def inject(problem: Problem, misconception_id: str) -> WrongAnswer | None:
 # 연립 표(`SYS_EQ_RULES` — 오개념 ID → 순서쌍 규칙) 두 딕셔너리. 어느 표를 읽을지는
 # `inject`·`inputs_for`·`topic_misconception` 세 함수의 `if unit_of(...)`가 정한다(분기 B5).
 # `UNIT_RULE_TABLES`는 두 표의 오개념 ID 목록을 모은 색인일 뿐 실행 경로가 읽지 않는다.
-# 세 번째 표(일차부등식 `LINEAR_INEQ_RULES` · S58)는 이 색인에 없다 — 색인을 두 단원으로 동결한 테스트가 있어서다.
+# 세 번째 표(일차부등식 `LINEAR_INEQ_RULES` · S58)는 이 색인에 없다 —
+# 색인을 두 단원으로 동결한 테스트가 있어서다.
 # 단원별 표 목록이 필요하면(S64 규칙 표 이전) 이 색인이 아니라 세 함수의 if를 센다.
 # 연립 표의 오개념 목록은 `golden/data/misconceptions_sys_eq.json`(S36 · 9건)에서 읽고, 각 ID의
 # `wrong_answer_rule`(한 줄 설명)을 아래 함수가 계산으로 옮긴다.
