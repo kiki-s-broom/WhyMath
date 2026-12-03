@@ -4,10 +4,12 @@
 - V1 스키마: 필드 누락·모양 · LaTeX 구조(`legacy_checks.scan_latex_issue` — 옛 자산 복사) ·
   본문 길이 ≤ `style.max_chars` · 소문항 1개 · `equations` 2개 · 연계 오개념 ID가 스펙 목록 안.
 - V2 수학: SymPy로 두 식이 x·y 일차식이고 해가 하나뿐이며 분모 ≤ `solution_max_denominator`이고
-  `answer`와 같은지(계획서 §3-4 `v2_math`).
+  `answer`와 같은지(계획서 §3-4 `v2_math`). 스펙 `answer_type: range`(S57 · 일차부등식)면
+  `range_answer.range_reasons` — 부등식을 x에 대해 풀어 answer 구간과 동치·경계 정수·반직선 하나.
+  답 유형으로 가른다(단원 이름 비교가 아니다 · content/의 변경이지 골든 패스 분기가 아니다).
 - V3 저작권: `forbidden` 정규식 · 후보끼리 상황문 문자 4-gram 자카드 ≥ 0.6이면 둘 다 탈락 ·
   두 생성 모델 사이 계수·상수 조합 완전 일치면 둘 다 탈락 · (제안값) 부등식 은행 600건과의
-  상황문 유사도(같은 임계).
+  상황문 유사도(같은 임계 · 스펙에 `similarity_reference`가 있으면 그 파일).
 - V4 품질: 생성기와 다른 검토기 둘이 루브릭 5항목을 각 0/1로 채점 — 둘 다 5/5면 합의 통과 ·
   둘 다 3 이하면 탈락 · 그 밖은 불일치(Kiki가 S39에서 본다).
 
@@ -46,6 +48,7 @@ from typing import Any
 import sympy
 from sympy.parsing.sympy_parser import standard_transformations
 
+from golden.content import range_answer
 from golden.content.generate import (
     _CALL_ERRORS,
     LLM_RETRIES,
@@ -88,7 +91,12 @@ INEQUALITY_BANK_PATH = (
 
 # 검토 좌석(golden/content/MODELS.md · 생성기와 다른 모델)
 REVIEW_SEAT_ENV: dict[str, str] = {"A": "GOLDEN_REVIEW_MODEL_A", "B": "GOLDEN_REVIEW_MODEL_B"}
-DEFAULT_REVIEW_SEATS: dict[str, str] = {"A": "cloud_high", "B": "qwen2.5:7b"}
+# 검토 B는 S57에서 qwen2.5:7b → qwen3:32b로 바꿨다(Kiki 결정 2026-12-03 ① · 파이프라인 부분 재설계).
+# 2단계 실측(golden/content/verify_report.json)에서 qwen2.5:7b가 생성 A 후보에 5/5를 97.7%(42/43)
+# 주어 불일치율 79.4%의 뿌리가 됐다(검토 A deepseek-v4-pro는 27.9%). qwen3:32b는 S37 Kiki 머신
+# 진단에서 22.5초·후보 1 정상이고 학생 모델(qwen2.5:7b) 계열과 다르다. 합의 규칙·임계값·검토
+# 프롬프트는 그대로다(S38 하지 말 것 · 기준 낮추기 금지) — 바뀐 것은 좌석(모델) 하나뿐이다.
+DEFAULT_REVIEW_SEATS: dict[str, str] = {"A": "cloud_high", "B": "qwen3:32b"}
 CLOUD_REVIEW_SEATS: frozenset[str] = frozenset({"cloud_high"})
 
 # 루브릭 5항목(공유 계약 「검증 4단」 V4 · 순서 고정)
@@ -121,6 +129,30 @@ RUBRIC: tuple[tuple[str, str, str], ...] = (
     ),
 )
 RUBRIC_KEYS: tuple[str, ...] = tuple(key for key, _, _ in RUBRIC)
+
+# 범위 답(range) 루브릭 — 항목 키·순서·채점(0/1)·합의 규칙은 pair와 같다. 단원을 가리키는 낱말만
+# 바꾼다: `standards`의 "연립일차방정식" → "x에 대한 일차부등식", `unambiguous`의 식 칸 이름
+# `equations` → `inequality`. 나머지 세 항목은 글자까지 같다(S57 할 일 ② · 기준을 낮추지 않는다).
+_RANGE_RUBRIC_TEXT: dict[str, str] = {
+    "standards": "x에 대한 일차부등식을 세우거나 푸는 문항으로, [성취기준]의 범위 안에 있다",
+    "unambiguous": (
+        "학생에게 보이는 본문(stem)만 읽고도 무엇을 구하는지가 하나로 정해지고, 풀이에 필요한 "
+        "조건이 본문에 모두 있으며, 본문이 inequality·answer와 어긋나지 않는다"
+    ),
+}
+
+
+def rubric_for(answer_type: str) -> tuple[tuple[str, str, str], ...]:
+    """답 유형별 루브릭 — pair는 `RUBRIC` 그대로(2단계 바이트 동일) · range는 두 항목 낱말만."""
+    if answer_type == "pair":
+        return RUBRIC
+    if answer_type == "range":
+        return tuple((key, name, _RANGE_RUBRIC_TEXT.get(key, rule)) for key, name, rule in RUBRIC)
+    raise ValueError(f"검증기가 모르는 answer_type {answer_type!r}")
+
+
+# 답 유형 → 식 칸 이름(후보 JSON · 검토 프롬프트 · 검토 대기열이 같은 이름을 쓴다)
+EXPR_FIELD: dict[str, str] = {"pair": "equations", "range": "inequality"}
 
 # V1 — 후보 필드(공유 계약 후보 모양 + hint1)
 _TEXT_FIELDS = ("stem", "situation", "hint1")
@@ -200,10 +232,17 @@ def v1_reasons(cand: dict[str, Any], spec: Spec, allowed_mis: set[str]) -> list[
         reasons.append("stem 없음")
     if cand.get("unit") != spec.unit:
         reasons.append(f"unit이 {spec.unit}이 아님({cand.get('unit')!r})")
-    if not _str_list(cand.get("equations"), 2):
-        reasons.append("equations가 문자열 2개가 아님")
-    if not _str_list(cand.get("answer"), 2):
-        reasons.append("answer가 문자열 2개가 아님")
+    if spec.answer_type == "range":
+        # 범위 답 — 부등식 1개 · 답 1개(문자열)
+        for key in ("inequality", "answer"):
+            value = cand.get(key)
+            if not isinstance(value, str) or not value.strip():
+                reasons.append(f"{key}가 문자열 1개가 아님")
+    else:
+        if not _str_list(cand.get("equations"), 2):
+            reasons.append("equations가 문자열 2개가 아님")
+        if not _str_list(cand.get("answer"), 2):
+            reasons.append("answer가 문자열 2개가 아님")
     difficulty = cand.get("difficulty")
     if isinstance(difficulty, bool) or difficulty not in spec.difficulty:
         reasons.append(f"difficulty가 {sorted(spec.difficulty)} 밖({difficulty!r})")
@@ -276,7 +315,15 @@ def parse_answer(text: str) -> Fraction:
 
 
 def v2_reasons(cand: dict[str, Any], spec: Spec) -> list[str]:
-    """후보 하나의 V2 탈락 사유(없으면 빈 목록). V1을 통과한 후보만 받는다."""
+    """후보 하나의 V2 탈락 사유(없으면 빈 목록). V1을 통과한 후보만 받는다.
+
+    답 유형으로 가른다(단원 이름이 아니다): range는 `range_answer.range_reasons`(부등식을 x에 대해
+    풀어 answer 구간과 동치 · 경계 정수 · 반직선 하나), pair는 아래 연립방정식 검사.
+    """
+    if spec.answer_type == "range":
+        return range_answer.range_reasons(
+            str(cand["inequality"]), str(cand["answer"]), spec.boundary_domain
+        )
     exprs: list[sympy.Expr] = []
     for i, text in enumerate(cand["equations"], start=1):
         foreign = sorted(set(_FOREIGN_LETTER.findall(str(text))))
@@ -369,6 +416,13 @@ def coefficient_key(equations: Sequence[str]) -> frozenset[tuple[int | str, ...]
     return frozenset(rows)
 
 
+def combo_key(cand: dict[str, Any], answer_type: str) -> frozenset[tuple[int | str, ...]]:
+    """후보의 계수·상수 조합 — pair는 두 식(`coefficient_key`), range는 부등식(부등호 방향 포함)."""
+    if answer_type == "range":
+        return range_answer.coefficient_key(str(cand["inequality"]))
+    return coefficient_key(list(cand["equations"]))
+
+
 def load_bank_texts(path: Path = INEQUALITY_BANK_PATH) -> list[tuple[str, str]]:
     """부등식 은행 (problem_id, 발문) — 없으면 빈 목록(보고에 '검사 못 함'으로 남는다)."""
     if not path.is_file():
@@ -411,7 +465,7 @@ def v3_copyright(
                 reasons[a].append(f"상황문 유사 {b} (자카드 {score:.2f})")
                 reasons[b].append(f"상황문 유사 {a} (자카드 {score:.2f})")
     # ③ 두 모델 사이 계수·상수 조합 완전 일치 → 둘 다
-    keys = {str(c["cand_id"]): coefficient_key(list(c["equations"])) for c in cands}
+    keys = {str(c["cand_id"]): combo_key(c, spec.answer_type) for c in cands}
     by_model: dict[str, str] = {str(c["cand_id"]): str(c.get("gen_model")) for c in cands}
     for i, a in enumerate(ids_all := sorted(keys)):
         for b in ids_all[i + 1 :]:
@@ -432,11 +486,11 @@ def v3_copyright(
     return passed, rejects
 
 
-def duplicate_groups(cands: Sequence[dict[str, Any]]) -> list[list[str]]:
+def duplicate_groups(cands: Sequence[dict[str, Any]], answer_type: str = "pair") -> list[list[str]]:
     """같은 계수·상수 조합을 가진 후보 묶음(정보 — 탈락 사유가 아니다 · S39가 고를 때 본다)."""
     groups: dict[frozenset[tuple[int | str, ...]], list[str]] = {}
     for cand in cands:
-        key = coefficient_key(list(cand["equations"]))
+        key = combo_key(cand, answer_type)
         groups.setdefault(key, []).append(str(cand["cand_id"]))
     return sorted((sorted(g) for g in groups.values() if len(g) > 1), key=lambda g: g[0])
 
@@ -450,12 +504,15 @@ _REVIEW_SYSTEM_HEAD = (
     "학생에게는 stem만 보인다. equations·answer·misconception_ids·hint1은 출제자가 "
     "적은 내부 정보다.\n"
 )
+# 범위 답 머리 — 식 칸 이름만 다르다(equations → inequality)
+_REVIEW_SYSTEM_HEAD_RANGE = _REVIEW_SYSTEM_HEAD.replace("equations·answer", "inequality·answer")
 
 
 def build_review_prompt(spec: Spec, cand: dict[str, Any]) -> Prompt:
     """검토 프롬프트 — 고정 부분(루브릭·스펙 요약·오개념)을 예시 문항 검사한 뒤 후보를 붙인다."""
-    lines = [_REVIEW_SYSTEM_HEAD, "[루브릭]"]
-    for key, name, rule in RUBRIC:
+    head = _REVIEW_SYSTEM_HEAD if spec.answer_type == "pair" else _REVIEW_SYSTEM_HEAD_RANGE
+    lines = [head, "[루브릭]"]
+    for key, name, rule in rubric_for(spec.answer_type):
         lines.append(f"- {key}({name}): {rule}")
     lines.append("")
     lines.append("[성취기준]")
@@ -484,7 +541,7 @@ def build_review_prompt(spec: Spec, cand: dict[str, Any]) -> Prompt:
         for k in (
             "stem",
             "situation",
-            "equations",
+            EXPR_FIELD[spec.answer_type],
             "answer",
             "difficulty",
             "misconception_ids",
@@ -782,6 +839,7 @@ class VerifyResult:
     bank_checked: int
     started_at: str
     finished_at: str = ""
+    answer_type: str = "pair"  # 검토 대기열의 식 칸 · 보고의 부등호 분포(range)
 
 
 async def run_verify(
@@ -833,10 +891,11 @@ async def run_verify(
         reviewed=reviewed,
         seat_stats=stats,
         stopped_after=stop_after,
-        duplicates=duplicate_groups(p3),
+        duplicates=duplicate_groups(p3, spec.answer_type),
         bank_checked=len(bank),
         started_at=started,
         finished_at=datetime.now(UTC).isoformat(timespec="seconds"),
+        answer_type=spec.answer_type,
     )
 
 
@@ -898,6 +957,7 @@ def build_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
         for level, need in sorted(spec.difficulty.items())
     }
     most = stage_fail.most_common(1)[0][0] if stage_fail else None
+    signs = answer_sign_report(res, spec) if spec.answer_type == "range" else None
     if res.stopped_after == "v4" and reject > max(stage_fail.values(), default=0):
         most = "v4"
     v4_done = res.stopped_after == "v4"
@@ -923,6 +983,7 @@ def build_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
         "reviewer_full_rate_by_gen_seat": reviewer_full,
         "duplicates_reaching_v4": res.duplicates,
         "inequality_bank_checked": res.bank_checked,
+        **({"answer_signs": signs} if signs is not None else {}),
         "stopped_after": res.stopped_after,
         "started_at": res.started_at,
         "finished_at": res.finished_at,
@@ -931,6 +992,35 @@ def build_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
             for r in sorted(res.rejects, key=lambda r: r.cand_id)
         ],
         "reviewed": {cid: res.reviewed[cid] for cid in sorted(res.reviewed)},
+    }
+
+
+def answer_sign_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
+    """정답 부등호 분포(range) — V2 통과 후보·합의 통과·합의+불일치를 스펙 목표와 나란히 센다.
+
+    라벨은 부등식을 풀어 계산한다(후보의 answer 글이 아니다 · 후보를 고치지 않는다).
+    """
+    failed_early = {r.cand_id for r in res.rejects if r.stage in ("v1", "v2")}
+    labels: dict[str, str | None] = {
+        str(c["cand_id"]): range_answer.answer_sign(str(c.get("inequality")))
+        for c in res.candidates
+        if str(c["cand_id"]) not in failed_early
+    }
+
+    def _count(ids: Sequence[str]) -> dict[str, int]:
+        counts = Counter(labels[cid] for cid in ids if labels.get(cid))
+        return {sign: counts.get(sign, 0) for sign in range_answer.SIGN_LABELS}
+
+    consensus = [cid for cid, v in res.reviewed.items() if v["bucket"] == "consensus"]
+    either = [cid for cid, v in res.reviewed.items() if v["bucket"] in ("consensus", "disagree")]
+    target = spec.inequality_signs
+    return {
+        "target": (
+            None if target is None else {s: target.get(s, 0) for s in range_answer.SIGN_LABELS}
+        ),
+        "passed_v2": _count(sorted(labels)),
+        "consensus": _count(consensus),
+        "consensus_or_disagree": _count(either),
     }
 
 
@@ -955,7 +1045,8 @@ def build_review_queue(res: VerifyResult) -> str:
             f"오개념 {', '.join(str(m) for m in cand.get('misconception_ids') or [])}",
             f"- 본문: {cand.get('stem')}",
             f"- 상황문: {cand.get('situation') or '(없음)'}",
-            f"- 식: `{cand.get('equations')}` · 답: `{cand.get('answer')}`",
+            f"- 식: `{cand.get(EXPR_FIELD.get(res.answer_type, 'equations'))}` · "
+            f"답: `{cand.get('answer')}`",
             f"- 힌트: {cand.get('hint1')}",
             "",
             "| 항목 | 검토 A | 검토 B |",
@@ -1027,7 +1118,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     spec = load_spec(args.spec)
     cands = load_candidates(args.candidates)
-    bank = [] if args.no_bank else load_bank_texts()
+    bank_path = spec.similarity_reference or INEQUALITY_BANK_PATH
+    if not args.no_bank and spec.similarity_reference is not None and not bank_path.is_file():
+        # 스펙이 대조군을 적었는데 없으면 0건 검사로 넘어가지 않고 멈춘다(빈 스캔은 통과가 아니다)
+        print(f"VERIFY_REFUSED 스펙의 similarity_reference가 없다: {bank_path}")
+        return 2
+    bank = [] if args.no_bank else load_bank_texts(bank_path)
 
     def _log(entry: dict[str, Any]) -> None:
         with log_path.open("a", encoding="utf-8") as fh:
