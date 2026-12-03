@@ -36,16 +36,16 @@
 | ID | 위치 | 무엇이 갈라지나 | 종류 | Subject Contract 후보 줄 | 발견 세션 | 커밋 |
 | --- | --- | --- | --- | --- | --- | --- |
 | B5 | `sim/errors.py` 주입기 | 오개념별 틀린 답 규칙 — 연립 문항은 연립 표(오개념 ID → 순서쌍 규칙 6종 + 적용 대상 아님 3종)를 읽고, 일차함수 문항은 1단계 OP 코드 표를 읽는다(`inject`·`topic_misconception`·`inputs_for`가 `unit_of(problem)`로 갈림 · 러너 `pick_injection`은 `inputs_for`만 부른다 · 실제 분기는 이 세 함수의 `if unit_of(...)`다) | 코드 | `inject(problem, misconception)`이 단원별 규칙 테이블을 읽는 구조(지금은 세 함수의 if — 표 주도로 내리는 것은 3단계) | S40 | 커밋 015e9bf2 |
-| B1 | GP-2 문항 로더(`problems.py`) | 단원 → 문항 파일: `problems_linear_fn.json` vs `problems_sys_eq.json`. 표 `UNIT_PROBLEM_FILES`(딕셔너리)와 서버가 받는 단원 목록 `GOLDEN_UNITS`(환경변수)로 정한다. 세션 표 `golden.sessions.unit` 열에 단원을 두고 `next`·`answer`·`_graded`가 `load_problems(row.unit)`로 그 단원의 문항을 읽는다 — `if unit == …` 분기 없이 값만 넘긴다. 러너는 `--unit`으로 세션을 연다(단원이 기본값이 아니면 실행 메모에 `unit=…` 한 줄) | 설정 | `problems_path(unit)` · `GOLDEN_UNITS` | S41 | 커밋 111f7c0e |
+| B1 | GP-2 문항 로더(`problems.py`) | 단원 → 문항 파일: `problems_linear_fn.json` vs `problems_sys_eq.json`. 표 `UNIT_PROBLEM_FILES`(딕셔너리)와 서버가 받는 단원 목록 `GOLDEN_UNITS`(환경변수)로 정한다. 세션 표 `golden.sessions.unit` 열에 단원을 두고 `next`·`answer`·`_graded`가 `load_problems(row.unit)`로 그 단원의 문항을 읽는다 — `if unit == …` 분기 없이 값만 넘긴다. 러너는 `--unit`으로 세션을 연다(단원이 기본값이 아니면 실행 메모에 `unit=…` 한 줄) | 데이터(S53 재분류 · 원 기록 설정 — 같은 꼴인 B4와 맞춤) | `problems_path(unit)` · `GOLDEN_UNITS` | S41 | 커밋 111f7c0e |
 | B2 | GP-5 `grade.py` | 답 비교: 수 하나 vs 순서쌍 — `is_correct`가 `answer_kind == "pair"`면 `_parse_pair`(괄호·쉼표·`x=…, y=…`·`x=… y=…`·전각 쉼표·`−` · 접두·꼬리는 일차함수와 같은 규칙)와 `_same_pair`(성분마다 `_same_number` · 순서 고정)로 판정한다. 일차함수 경로는 그대로(특성화 32개 + 꼬리 보조 불변) | 코드 | `answer_type ∈ {number, expression, pair}`와 각 비교기 | S42 | 커밋 68b0852f |
 | B3 | GP-4 튜터 사용자 프롬프트(`tutor.py` `build_user_prompt`) | 단원 용어 블록 한 줄 — 힌트 다음 줄에 `단원 용어: <단원 이름> — <용어 목록>`을 넣는다. 값은 설정 파일 `golden/tutor_glossary.yaml`(일차함수: 기울기·절편·대입 / 연립: 가감법·대입법·순서쌍·두 식을 모두 만족하는 값)을 `unit_glossary(unit)`이 읽고, 단원은 문항의 `unit` 칸(`problems.unit_of` · 칸이 없는 일차함수 문항은 기본값)이다. `if unit == …` 없이 표에서 값만 찾는다 · 설정에 없는 단원은 ValueError. 시스템 프롬프트 `tutor_prompt.md` 무변경(sha256 고정 테스트). 일차함수 사용자 프롬프트에도 한 줄이 더해졌다(지시문 할 일 1 · DECISIONS_AUTO S43) | 설정 | `unit_glossary(unit)` 문자열 | S43 | 커밋 12deb0c9 |
 | B4 | GP-5 오개념 매칭(T2 · `eval/misconception.py`) | 단원 → (오개념 파일, 매칭용 표): `misconceptions_lf.json`·`misconception_answers_lf.json` vs `misconceptions_sys_eq.json`·`misconception_answers_sys_eq.json`(새 파일 · 주입기가 만든 102행 · 오개념 6종). 표 `UNIT_MISCONCEPTION_FILES`와 `misconceptions_path(unit)`·`answers_path(unit)`로 정하고, 매칭기는 문항의 단원으로 표를 고른다(api는 무변경 — 문항이 단원을 가진다). 매칭 규칙은 두 단원이 같은 코드다(`grade.is_correct` — 순서쌍은 B2가 처리) → B8 없음. 표 생성기 `sim/errors.py --answers-json --unit`은 입력 목록을 B5의 `inputs_for`에서 받고 파일 머리만 단원 표(`ANSWERS_MADE_BY`)에서 찾는다. 오개념 DB 전체는 읽지 않는다 | 데이터 | `misconceptions_path(unit)` · `answers_path(unit)` | S43 | 커밋 12deb0c9 |
-| B9 | 앱 문제 화면(`problem_screen.dart`·`golden_api.dart`) | 순서쌍 문항 입력 안내 — 서버 `next` 응답의 `answer_kind`가 `pair`면 입력창 위에 「x, y 순서로 쉼표로 구분해 입력」 한 줄(판정 없음 · 필드가 없으면 `number`). 단원이 아니라 서버가 준 답 유형 값을 읽는다. 앱에 조건 하나(`answerKind == kAnswerKindPair`)가 있으나 기준이 서버 데이터라 지시문 제안대로 데이터로 적는다 — 문구를 서버가 내려주면 조건도 사라진다(S53 재분류 대상) | 데이터 | `answer_type`별 입력 안내 문구 | S43 | 커밋 12deb0c9 |
+| B9 | 앱 문제 화면(`problem_screen.dart`·`golden_api.dart`) | 순서쌍 문항 입력 안내 — 서버 `next` 응답의 `answer_kind`가 `pair`면 입력창 위에 「x, y 순서로 쉼표로 구분해 입력」 한 줄(판정 없음 · 필드가 없으면 `number`). 단원이 아니라 서버가 준 답 유형 값을 읽는다. 앱에 조건 하나(`answerKind == kAnswerKindPair`)가 있으나 기준이 서버 데이터라 지시문 제안대로 데이터로 적는다 — 문구를 서버가 내려주면 조건도 사라진다(S53 재분류 대상) | 코드 → 설정으로 바꿀 수 있음(S53 재분류 · 원 기록 데이터) | `answer_type`별 입력 안내 문구 | S43 | 커밋 12deb0c9 |
 | B7 | GP-6 숙련도 저장(`store.py` `golden.student_units`·`golden.mastery_shadow.unit` · `api.py` `_graded`) | 숙련도를 단원별로 따로 쌓음 — 새 표 `golden.student_units`(복합 키 nickname+unit · `students`와 같은 열)에 단원마다 1행. `_graded`가 문항의 단원(`problems.unit_of(problem)`)을 키로 `get_mastery`·`set_mastery`·섀도(`get_shadow_mastery`·`record_mastery_shadow`)에 넘기고 응답 `mastery`는 그 단원 값이다. 세션 시작 응답 `mastery`는 첫 문항(cursor 0)의 단원 값. `if unit == …` 없이 값을 키로만 쓴다. 옛 값은 시작 시 1회 멱등 마이그레이션 `migrate_mastery_to_units`가 `students` → `unit='linear_fn'` 행으로 복사(ON CONFLICT DO NOTHING)하고, 섀도에는 `unit` 열을 ALTER로 더한 뒤 문항 ID로 단원을 다시 적는다(단원 → 문항 ID는 문항 파일 표 `UNIT_PROBLEM_FILES`를 그대로 돈다). `students`는 닉네임 대장으로 남고 그 `mastery` 열은 더 갱신하지 않는다 | 데이터(스키마) | `(student, unit)` 복합 키 · `mastery(student, unit)` | S46 | 커밋 227098dc |
 | B8 | GP-2 문항 선택(`problems.py` `SESSION_MIXES`·`session_units`·`pick`·`find_problem` · `api.py` `start_session`·`next`·`answer`·`_graded`) | 세션 단원 값 → 내는 단원 목록: 표 `SESSION_MIXES`(`mixed` → `linear_fn`·`sys_eq`)에 있으면 그 단원들을 cursor 홀짝으로 번갈아(단원마다 cursor // 2로 따로 순환), 없으면 그 단원 하나(S41까지와 같다 · cursor % 문항 수). 세션이 받는 값은 `known_session_units()`(구성 단원이 모두 `GOLDEN_UNITS` 안일 때만 `mixed`). `next` 응답 `unit`은 이 문항의 단원이다. 표 조회(`.get`)라 `if unit == "mixed"`는 없다. 적응형 선택 없음(번갈아만 · 지시문 「하지 말 것」) | 설정 | `session_units(unit)` · 혼합 표 | S46 | 커밋 227098dc |
 | B6 | GP-6 BKT 파라미터(`mastery/bkt.py` `bkt_params`·`update` · `mastery/__init__.py` `bkt_initial` · `api.py` `_shadow_mastery`) | 초기 숙련도·학습률·추측률·실수율(`p_init`·`p_transit`·`p_guess`·`p_slip` — 1단계 이름) — 단원 → 네 값을 설정 파일 `golden/mastery_params.yaml`에서 `bkt_params(unit)`이 읽는다(처음 한 번 · S43 `unit_glossary` 선례 · 틀린 설정 7종·모르는 단원은 ValueError). 단원은 판정한 문항의 단원(`problems.unit_of` · B7과 같은 값)이고 `_shadow_mastery`가 시작값(`bkt_initial(unit)`)과 갱신(`update(prior, correct, unit)`)에 값으로만 넘긴다. `if unit == …` 없음(숙련도 코드에 단원 이름 문자열·`unit ==` 비교가 없음을 테스트가 막는다). 일차함수 값은 1단계 상수 `GOLDEN_BKT_PARAMETERS`(0.2·0.3·0.2·0.1)를 글자까지 옮겼고(상수는 지움 · 특성화 불변), 연립 값은 제안값(일차함수 값 그대로 · S44·S49 정답률로 Kiki 확인 대기 · DECISIONS_AUTO S51) | 설정 | `bkt_params(unit)` | S51 | 커밋 afd7b359 |
 
-- 분기 9개(B5 · 코드 · B1 · 설정 · B2 · 코드 · B3 · 설정 · B4 · 데이터 · B9 · 데이터 · B7 · 데이터(스키마) · B8 · 설정 · B6 · 설정). 코드 분기 수 2.
+- 분기 9개(B5 · 코드 · B1 · 데이터 · B2 · 코드 · B3 · 설정 · B4 · 데이터 · B9 · 코드 · B7 · 데이터(스키마) · B8 · 설정 · B6 · 설정). 코드 분기 수 3(S53 확정 · 종전 2 — B9를 코드로 다시 셈 · 아래 「최종」 절).
 - **S51 판단:** B6은 예상대로 설정이다 — 단원별로 갈라지는 것은 설정 파일의 값뿐이고, 숙련도 코드는 단원을 표의 키로만 쓴다. 새 코드 분기 없음(B10 이후 번호 안 씀 · 코드 분기 수 2 그대로). 세 번째 단원은 `mastery_params.yaml`의 `units` 아래에 네 줄짜리 한 항목을 더하면 된다(코드 수정 없음 · 단원 집합이 문항 로더 표와 같아야 한다는 테스트가 빠뜨림을 막는다). 섀도 표·단원별 숙련도 표는 S46(B7) 그대로다.
 - **S46 판단:** B7은 지시문 할 일 3대로 데이터다 — 숙련도 갱신은 단원 값을 키로만 쓴다. 혼합 세션의 문항 선택(B8)은 예상 목록에 없던 갈림이라 새 번호를 붙였다 — 세션 단원 값(`mixed`)에 따라 내는 단원이 달라지지만 표 조회라 설정이다. B8 번호는 S43이 「매칭 규칙 분기」 후보로 검토하고 "없음"으로 비워 둔 번호라 빈 번호 중 가장 작은 것으로 썼다(S43 줄의 「B8 없음」은 매칭 규칙 이야기다). 앱 결과 화면의 단원 표시는 서버 `unit` 값을 그대로 보일 뿐(`if (unit.isNotEmpty)`는 값의 유무 검사)이라 분기가 아니다. 러너 `--unit mixed`는 S46이 만들지 않았다(`load_problems("mixed")`가 ValueError — S47/S49 몫 · 보고 「다음 작업」).
 - **S47 판단 — 새 분기 없음(분기 수·코드 분기 수 그대로):** ①러너 `--unit mixed`는 받는 값을 표(`UNIT_PROBLEM_FILES` + `SESSION_MIXES`)에서 읽고, 문항 은행을 `session_units(unit)`의 단원들로 합칠 뿐이다 — 내는 순서는 서버 `pick`(B8)이 정한다. `if unit == …`가 없고 B8의 표를 그대로 쓴다. ②단원 혼동 지표(`sim/metrics.py` `unit_confusion`)는 문항의 단원(`unit_of`)으로 B3의 설정 파일(`tutor_glossary.yaml`)을 찾아 "다른 단원 낱말"을 센다 — 모든 단원에 같은 규칙(자기 단원 낱말 제외 · 더 긴 설정 낱말 가리기)이고 단원 이름으로 갈라지는 줄이 없다. 골든 패스 밖의 측정 코드이며 기록만 한다(차단 아님). ③야간 워크플로 240(단원마다 스텝 하나)은 CI 설정이다 — 골든 패스 동작이 아니다. 세 번째 단원은 두 표와 설정 파일에 한 항목씩 더하면 러너·지표 코드를 고치지 않는다.
@@ -65,3 +65,62 @@
 
 - **S41~S43 줄 수 확정(S45 · 관문 ②):** `git diff --numstat a0477512 8bb7b282 -- src/backend/golden src/mobile/lib/golden`(S40 머지 #2039 → S43 머지 #2042 · `.py`·`.dart`만) → **+309 / −60 · 11파일**. 위 세 세션 합계와 같다(그 사이 #2041은 골든 코드를 바꾸지 않았다).
 - **S45 분기 집계(잠정 분류 · 세기만 · 정리하지 않음):** 본문 6줄 — 코드 2(B5 주입기 · B2 판정 pair) · 설정 2(B1 문항 로더 · B3 튜터 용어) · 데이터 2(B4 오개념 매칭 · B9 앱 입력 안내 — S53 재분류 대상). 예상 B6·B7(BKT 파라미터·숙련도 저장 — S51 단계)은 아직 본문에 없고, B8은 S43이 「없음」으로 판단했다. `F-Q1` 잠정 판정 칸: 코드 2 → 0~3 「예」 구간(확정은 S53·S54).
+
+## 최종 (S53 · 2026-12-03 · 판정 기준 main `e0a1b45f`)
+
+> 코드를 다시 읽어 종류를 확정했다(분기를 정리하지 않았다 — 3단계). 「코드 → 설정으로 바꿀 수 있음」은 코드로 센다.
+
+### 1. 분기별 확정 분류
+
+| ID | 확정 종류 | 다시 읽은 근거(파일 · 무엇이 단원마다 다른가) |
+| --- | --- | --- |
+| B1 | 데이터 | `problems.py` `UNIT_PROBLEM_FILES` 표 조회 + `problems_path`의 "모르는 단원" 검사뿐 — 단원마다 다른 것은 문항 **파일**. S41은 설정으로 적었으나 같은 꼴(단원 → 파일 이름 표)인 B4가 데이터라 맞췄다(분류만 바뀜 · 코드 분기 수 영향 없음) |
+| B2 | 코드 | `grade.py` `is_correct`의 `if problem["answer_kind"] == "pair":` + 순서쌍 전용 함수 `_parse_pair`·`_same_pair`. 답 유형마다 비교 **함수**가 다르다 |
+| B3 | 설정 | `tutor.py` `unit_glossary(unit)` — `golden/tutor_glossary.yaml`의 값을 표에서 찾을 뿐 `if unit` 없음 |
+| B4 | 데이터 | `eval/misconception.py` `UNIT_MISCONCEPTION_FILES` 표 → 단원별 오개념·답 표 **파일**. 매칭 규칙은 두 단원 같은 코드(`grade.is_correct`) |
+| B5 | 코드 | `sim/errors.py` `inject`·`inputs_for`·`topic_misconception` 세 함수의 `if unit_of(problem) == SYS_EQ_UNIT:`와 연립 전용 규칙 함수(`_inject_sys_eq`·`_se_*`) |
+| B6 | 설정 | `mastery/bkt.py` `bkt_params(unit)` — `golden/mastery_params.yaml` 값만 다름 · `unit ==` 비교 없음(테스트가 막음) |
+| B7 | 데이터 | `store.py` `golden.student_units`(nickname+unit 복합 키) · `mastery_shadow.unit` — 단원은 **키 값**으로만 쓰인다 |
+| B8 | 설정 | `problems.py` `SESSION_MIXES`(`mixed` → 두 단원) 표 조회 · `pick`은 cursor 홀짝 공식 하나 |
+| B9 | 코드 | `problem_screen.dart`의 `if (problem != null && problem.answerKind == kAnswerKindPair)` — 앱 코드에 **if문**이 있고, 새 답 유형마다 이 조건과 상수(`golden_api.dart` `kAnswerKindPair`)를 더해야 한다. 기준이 서버 데이터라는 S43 근거는 "설정으로 바꿀 수 있음"의 근거다(안내 문구를 서버가 내려주면 사라짐) — 규칙대로 코드로 센다 |
+
+- **집계: 분기 9개 = 코드 3(B2·B5·B9) · 설정 3(B3·B6·B8) · 데이터 3(B1·B4·B7).** 번호 B10 이상 없음.
+- 코드 분기 3개 중 둘(B2·B9)은 단원이 아니라 **답 유형**(`answer_kind`)으로 갈린다 — 같은 답 유형을 쓰는 단원을 더하면 둘 다 그대로다. 단원 이름으로 직접 갈리는 코드는 B5(시뮬레이터 주입기) 하나다.
+- 민감도: B9를 S43 기록(데이터)대로 두면 코드 2. 어느 쪽이든 0~3 구간이다.
+
+### 2. 다시 읽으며 본 「분기 아님」 (번호를 붙이지 않은 이유)
+
+- `eval/leak_guard.py`(GP-4 누출 막기)의 수 정답/그 밖 갈림 — 1단계부터 있던 **답 모양** 갈림이고 순서쌍 전용 줄이 없다(순서쌍은 일반 글자 경로를 탄다 · `git log`상 2단계 단원 작업이 이 파일을 바꾸지 않았다).
+- `golden/content/`(문항 파이프라인 S37~S39 · 2,936줄) — `if unit`이 없고 **연립방정식 하나에 고정**돼 있다(스펙 경로 `spec_sys_eq.yaml` · `equations` 2개 · 답 `(a, b)` · 계수 유사도 키 · V2 연립 재검산). 단원에 따라 갈라지는 코드가 아니라 단원 하나짜리 코드라 장부 줄이 아니다. 세 번째 단원에는 영향이 크다(아래 3절 ③).
+- `sim/student_compare.py` `demo_wrong_answer`(1단계 비교 도구 · 수/식만) · `store.py` `LEGACY_MASTERY_UNIT`(시작 시 1회 옮김) — 골든 패스 동작이 아니거나 단원으로 갈라지지 않는다.
+
+### 3. 세 번째 단원 추가 시 수정 줄 수 추정 (예: 중2 일차부등식 · 답 `x < 3` 꼴 · 골든 코드 `.py`·`.dart`만)
+
+가정: 단원 ID 하나·문항 30개·오개념 파일은 파이프라인이 만든다. 답이 부등식이라 **새 답 유형**(`answer_kind = inequality`)이 생긴다. 줄 수 근거는 2단계 실측(S42 · S43 · S40).
+
+| 분기 | 이 분기에서 고칠 줄 | 근거 |
+| --- | --- | --- |
+| B1 | 1 | `UNIT_PROBLEM_FILES`에 한 항목(`GOLDEN_UNITS` 기본값은 표 전부라 손댈 것 없음) |
+| B8 | 0 | 혼합 표는 두 단원 그대로 둬도 된다(세 단원 혼합을 원하면 +1) |
+| B3 | 0 | `tutor_glossary.yaml` 한 항목(설정 파일 · 세지 않음) |
+| B6 | 0 | `mastery_params.yaml` 한 항목(설정 파일 · 세지 않음 · 단원 집합 테스트가 빠뜨림을 막음) |
+| B4 | 2 | `UNIT_MISCONCEPTION_FILES` 한 항목 + 표 생성기 머리 표 `ANSWERS_MADE_BY` 한 항목 |
+| B7 | 0 | 단원은 키 값 — 스키마 그대로 |
+| B2 | 40 | 부등식 읽기·비교 함수와 `if` 한 줄 — 순서쌍(S42 · `grade.py` +41/−0) 실측과 같은 규모로 잡음 |
+| B9 | 11 | 앱 상수 1 + 입력 안내 위젯 약 10 — 순서쌍 안내(S43 · `problem_screen.dart` +13) 실측 기준(모델 필드 `answerKind`는 이미 있어 `golden_api.dart` +14는 다시 들지 않음) |
+| B5 | 8 | 세 함수의 `if`에 새 단원 갈래 각 2~3줄 + 단원 상수 1 |
+| **합계(분기 배선 + 답 유형)** | **62** | B2 40 + B9 11 + B5 8 + B4 2 + B1 1 |
+
+- **판정 축 「50줄 아래면 2단계 성공」: 일차부등식 기준 62줄로 넘는다.** 넘는 원인은 새 답 유형 비교기(B2 40 · B9 11)다. 같은 답 유형(수·식·순서쌍)을 쓰는 단원이면 B2·B9가 0이라 **11줄**(B1 1 + B4 2 + B5 8)로 50 아래다. 추정 범위는 일차부등식 약 55~70줄(B2를 S42 실측 ±15줄로 잡은 폭).
+- **합계에 넣지 않은 단원 고유 코드(따로 적는다):** ①주입기 규칙 표 — 연립 실측 S40 `sim/errors.py` +285(오개념별 틀린 답 계산 · 단원의 내용이라 배선이 아니다) ②문항 파이프라인 `golden/content/` — 연립에 고정된 V1 모양 검사·V2 재검산·V3 계수 유사도·확정 검사(`review.validate_problems`)를 부등식용으로 다시 써야 한다. 줄 수는 추정하지 않았다(미확인 — 2,936줄 중 단원 고유 부분을 가르지 않았다). 이 둘을 넣으면 수백 줄 규모다.
+- 비교 기준: 두 번째 단원을 흐르게 한 S41~S43 골든 코드는 **+309/−60 · 11파일**(S45 확정 · S53 재확인). 같은 일을 세 번째 단원에 하면 배선은 62줄로 약 1/5이다.
+
+### 4. `git diff --stat` 재확인 (완료 기준 ④)
+
+- `git diff --stat a0477512 8bb7b282 -- 'src/backend/golden/*.py' 'src/mobile/lib/golden/*.dart'` → `11 files changed, 309 insertions(+), 60 deletions(-)`. `--numstat` 파일별 합(`api.py` +19/−6 · `eval/__init__.py` +2/−1 · `eval/misconception.py` +58/−24 · `grade.py` +41/−0 · `problems.py` +46/−7 · `sim/errors.py` +27/−7 · `sim/run.py` +20/−6 · `store.py` +24/−7 · `tutor.py` +45/−2 · `golden_api.dart` +14/−0 · `problem_screen.dart` +13/−0)도 같다. S45 확정값과 일치한다(위 「세션별 변경 줄 수」 표의 S41 줄은 `problems.py` +36/−7, S43 줄은 +10/−0 — 합 +46/−7로 맞는다).
+
+### 5. `F-Q1` 잠정 판정 (S53 · 확정은 S54)
+
+- **잠정: 「예」(코드 분기 3 · 0~3 구간의 위 끝).** 골든 패스가 단원을 거의 모른다 — 단원 이름으로 직접 갈리는 코드는 시뮬레이터 주입기 B5 하나이고, B2·B9는 답 유형으로 갈린다.
+- **함께 적는 둘:** S41~S43 골든 코드 +309/−60 · 세 번째 단원 추정 62줄(일차부등식 · 새 답 유형) — 50줄 기준을 넘는다. 같은 답 유형 단원이면 11줄.
+- 3단계에 넘길 것(정리는 하지 않음): ①답 유형 비교기를 등록표 하나로(B2) ②입력 안내 문구를 서버가 내려주기(B9) ③주입기 단원 갈림을 표 조회로(B5) ④문항 파이프라인의 단원 고정 풀기(`golden/content/`). ①②가 되면 새 답 유형 단원도 배선 줄이 50 아래로 내려갈 것으로 본다(추정 · 미검증).
