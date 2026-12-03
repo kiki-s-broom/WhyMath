@@ -2,7 +2,8 @@
 
 - simple: 맞으면 +0.10 · 틀리면 −0.05(공유 계약 · `golden/api.py`). `golden.students.mastery`의
   값이며 이 계약은 S32에서 바꾸지 않는다.
-- bkt: `golden.mastery.bkt.update`(S31 제안 파라미터). 값은 `golden.mastery_shadow`에만 쌓인다.
+- bkt: `golden.mastery.bkt.update`. 값은 `golden.mastery_shadow`에만 쌓인다. 파라미터는 단원별
+  설정 `golden/mastery_params.yaml`을 `bkt_params(unit)`이 읽는다(S51 · 분기 장부 B6 · 설정).
 - 플래그 `GOLDEN_MASTERY_ENGINE=simple|bkt`(기본 simple)는 판정 응답의 `mastery`에
   **어느 엔진의 값을 실을지**만 정한다. 두 엔진의 계산·섀도 기록은 플래그와 무관하게 늘 한다.
 """
@@ -12,7 +13,7 @@ from __future__ import annotations
 import os
 from typing import Literal
 
-from golden.mastery.bkt import GOLDEN_BKT_PARAMETERS, update
+from golden.mastery.bkt import bkt_params, update
 
 # 플래그 이름과 엔진 이름(섀도 표 engine 열에 그대로 쓴다)
 FLAG_ENV = "GOLDEN_MASTERY_ENGINE"
@@ -20,8 +21,13 @@ Engine = Literal["simple", "bkt"]
 ENGINE_SIMPLE: Engine = "simple"
 ENGINE_BKT: Engine = "bkt"
 
-# bkt 엔진의 시작 숙련도 — 섀도 기록이 아직 없는 학생은 P(L0)에서 시작한다
-BKT_INITIAL = GOLDEN_BKT_PARAMETERS.p_init
+
+def bkt_initial(unit: str) -> float:
+    """bkt 엔진의 시작 숙련도 — 그 단원 섀도 기록이 아직 없는 학생은 그 단원의 P(L0)에서 시작한다.
+
+    S51: 상수(`BKT_INITIAL`)였던 것을 단원 설정에서 읽는다. 모르는 단원이면 ValueError.
+    """
+    return bkt_params(unit).p_init
 
 
 def response_engine() -> Engine:
@@ -33,11 +39,12 @@ def response_engine() -> Engine:
 
 
 __all__ = [
-    "BKT_INITIAL",
     "ENGINE_BKT",
     "ENGINE_SIMPLE",
     "FLAG_ENV",
     "Engine",
+    "bkt_initial",
+    "bkt_params",
     "response_engine",
     "update",
 ]

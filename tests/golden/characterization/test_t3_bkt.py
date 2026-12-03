@@ -134,11 +134,16 @@ def test_copy_keeps_four_parameters_and_drops_forgetting() -> None:
 
 
 def test_golden_update_uses_s31_proposed_parameters() -> None:
-    """사본의 `update(prior, correct)`는 S31 제안값(0.2·0.3·0.1·0.2)으로 원본과 같은 값을 낸다."""
-    params = golden_bkt.GOLDEN_BKT_PARAMETERS
+    """사본의 `update`는 일차함수에서 S31 제안값(0.2·0.3·0.1·0.2)으로 원본과 같은 값을 낸다.
+
+    S51: 값이 코드 상수에서 단원 설정(`golden/mastery_params.yaml`)으로 옮겨졌다 — 숫자는 그대로다.
+    """
+    params = golden_bkt.bkt_params("linear_fn")
     assert (params.p_init, params.p_transit, params.p_slip, params.p_guess) == (0.2, 0.3, 0.1, 0.2)
-    assert golden_bkt.update(0.2, True) == pytest.approx(0.6705882352941176, abs=1e-12)
-    assert golden_bkt.update(0.2, False) == pytest.approx(0.32121212121212117, abs=1e-12)
+    assert golden_bkt.update(0.2, True, "linear_fn") == pytest.approx(0.6705882352941176, abs=1e-12)
+    assert golden_bkt.update(0.2, False, "linear_fn") == pytest.approx(
+        0.32121212121212117, abs=1e-12
+    )
 
 
 @pytest.mark.parametrize("target_name", list(_TARGETS))

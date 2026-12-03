@@ -25,7 +25,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
-from golden.mastery import BKT_INITIAL, ENGINE_BKT, FLAG_ENV
+from golden.mastery import ENGINE_BKT, FLAG_ENV, bkt_initial
 from golden.mastery.bkt import update
 from sqlalchemy import select, text
 
@@ -138,9 +138,11 @@ def test_shadow_rows_carry_unit_and_bkt_prior_is_per_unit(
     sid = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"}).json()
     first = _solve_current(sid["session_id"])  # 일차함수
     second = _solve_current(sid["session_id"])  # 연립 — prior는 일차함수 값이 아니라 시작값
-    one_step = update(BKT_INITIAL, True)
+    one_step = update(bkt_initial("linear_fn"), True, "linear_fn")
+    sys_eq_step = update(bkt_initial("sys_eq"), True, "sys_eq")
     assert (first["unit"], second["unit"]) == ("linear_fn", "sys_eq")
-    assert first["mastery"] == second["mastery"] == round(one_step, 2)
+    assert first["mastery"] == round(one_step, 2)
+    assert second["mastery"] == round(sys_eq_step, 2)
 
     async def _rows() -> list[tuple[str, str, float]]:
         async with store._engine().connect() as conn:
@@ -164,7 +166,7 @@ def test_shadow_rows_carry_unit_and_bkt_prior_is_per_unit(
         ("simple", "sys_eq"),
         (ENGINE_BKT, "sys_eq"),
     ]
-    assert rows[3][2] == pytest.approx(one_step, abs=1e-12)
+    assert rows[3][2] == pytest.approx(sys_eq_step, abs=1e-12)
 
 
 # ── 5. 마이그레이션(완료 기준 ②) ─────────────────────────────────────────────────

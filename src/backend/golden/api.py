@@ -313,14 +313,17 @@ async def _shadow_mastery(
 
     - 플래그 `GOLDEN_MASTERY_ENGINE`과 무관하게 늘 두 행(simple·bkt)을 쓴다.
     - 돌려주는 값(응답 `mastery`)만 플래그를 따른다 — 기본 simple, 정확히 `bkt`일 때만 bkt.
-    - bkt의 prior는 이 학생의 직전 bkt 섀도 값이다. 없으면 P(L0)=0.2에서 시작한다.
+    - bkt의 prior는 이 학생의 직전 bkt 섀도 값이다. 없으면 그 단원 설정의 P(L0)에서 시작한다.
     - 응답의 bkt 값은 simple과 같은 모양(둘째 자리 반올림)이다. 표에는 반올림 전 값을 둔다.
     - 섀도 기록 실패를 삼키지 않는다 — 다른 저장소 호출처럼 오류가 올라간다
       (bkt 플래그일 때 응답 값이 이 기록에 기대므로, 조용히 simple로 바꿔 내지 않는다).
     - S46(B7): prior와 기록은 문항의 단원(`unit`)별이다 — 단원 값은 키로만 쓴다.
+    - S51(B6): bkt 파라미터(시작값·학습률·추측률·실수율)도 문항의 단원 설정에서 읽는다
+      — 단원은 값으로만 넘긴다.
     """
     prior = await store.get_shadow_mastery(row.nickname, mastery.ENGINE_BKT, unit)
-    bkt_mastery = mastery.update(mastery.BKT_INITIAL if prior is None else prior, correct)
+    start = mastery.bkt_initial(unit) if prior is None else prior
+    bkt_mastery = mastery.update(start, correct, unit)
     await store.record_mastery_shadow(
         nickname=row.nickname,
         session_id=row.session_id,
