@@ -176,6 +176,17 @@ def test_round2_decisions_rescue_fills_and_records_minutes(tmp_path: Path) -> No
     assert extra["kiki_review_minutes_total"] == 35.0 and extra["within_cap"] is False
 
 
+def test_round2_unmeasured_minutes_make_the_total_unmeasured(tmp_path: Path) -> None:
+    # 2회차 시작=종료(측정 실패)면 합도 측정 실패 — 0분으로 읽어 「상한 안」이 되면 안 된다
+    text = "시작: 2026-12-05T10:00+09:00\n종료: 2026-12-05T10:00+09:00\n살림: R2A-001\n"
+    folder = _round2(tmp_path, [("R2A-001", "A-017", "disagree")], decisions=text)
+    code, _, prov = _run(tmp_path, folder)
+    assert code == 0
+    extra = json.loads(prov.read_text("utf-8"))["review_status"]["extra_round"]
+    assert extra["kiki_review_minutes"] is None
+    assert extra["kiki_review_minutes_total"] is None and extra["within_cap"] is None
+
+
 def test_round2_decisions_without_rescue_writes_what_it_has(tmp_path: Path) -> None:
     # 판정이 있으면 그것이 끝이다 — 그래도 모자라면 채운 수로 확정(스펙 완화 금지)
     text = "시작: 2026-12-05T10:00+09:00\n종료: 2026-12-05T10:05+09:00\n살림:\n"
@@ -231,6 +242,18 @@ def test_report_that_does_not_match_candidates_is_refused(
     tmp_path: Path, patch: dict[str, Any], capsys: pytest.CaptureFixture[str]
 ) -> None:
     folder = _round2(tmp_path, [("R2A-001", "A-017", "consensus")], report_patch=patch)
+    code, out, prov = _run(tmp_path, folder)
+    assert code == 2 and not out.exists() and not prov.exists()
+    assert "REVIEW_REFUSED" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("gone", ["verify_report.json", "candidates.jsonl"])
+def test_missing_round2_file_is_refused_not_crashed(
+    tmp_path: Path, gone: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 두 좌석 0개·검증 미실행이면 파일이 없다 — 예외가 아니라 거부(exit 2) · 아무것도 쓰지 않는다
+    folder = _round2(tmp_path, [("R2A-001", "A-017", "consensus")])
+    (folder / gone).unlink()
     code, out, prov = _run(tmp_path, folder)
     assert code == 2 and not out.exists() and not prov.exists()
     assert "REVIEW_REFUSED" in capsys.readouterr().out
