@@ -56,6 +56,23 @@ _AMBIGUOUS_TOKENS: frozenset[str] = frozenset(
 _LATEX_COMMANDS = re.compile(r"\\[a-zA-Z]+")
 # 구조 문자(수식 구분자·중괄호·공백) 제거용 — 표현 차이를 값 비교에서 흡수한다.
 _STRUCTURAL_CHARS = re.compile(r"[$\\{}()\s,]")
+# 부등호 표기 통일(S59 · 답 유형 range) — LaTeX 명령을 지우기 전에 ASCII 부등호로 바꾼다.
+# 없으면 `$x \le -5$`가 `x-5`가 되고 `x≤-5`는 그대로 남아,
+# 정답 `x <= -5`(→ `x<=-5`)와 어긋나 유출을 놓친다.
+_INEQUALITY_GLYPHS = str.maketrans(
+    {"\u2264": "<=", "\u2265": ">=", "\u2266": "<=", "\u2267": ">=", "\u2a7d": "<=", "\u2a7e": ">="}
+)
+_INEQUALITY_LATEX = re.compile(r"\\(leqslant|leq|le|geqslant|geq|ge|lt|gt)(?![a-z])")
+_INEQUALITY_LATEX_MAP = {
+    "leqslant": "<=",
+    "leq": "<=",
+    "le": "<=",
+    "geqslant": ">=",
+    "geq": ">=",
+    "ge": ">=",
+    "lt": "<",
+    "gt": ">",
+}
 # 순수 정수·소수 판정(부호 허용) — 수치 정답은 단어 경계 매칭 경로로 보낸다.
 _NUMERIC = re.compile(r"-?\d+(?:\.\d+)?")
 
@@ -70,7 +87,8 @@ class LeakageVerdict(str, Enum):
 
 def _normalize(text: str) -> str:
     """정규화 — NFKC·소문자·LaTeX 명령·구조 문자 제거(표현이 아니라 값으로 비교한다)."""
-    normalized = unicodedata.normalize("NFKC", text).lower()
+    normalized = unicodedata.normalize("NFKC", text).lower().translate(_INEQUALITY_GLYPHS)
+    normalized = _INEQUALITY_LATEX.sub(lambda m: _INEQUALITY_LATEX_MAP[m.group(1)], normalized)
     normalized = _LATEX_COMMANDS.sub("", normalized)
     return _STRUCTURAL_CHARS.sub("", normalized)
 

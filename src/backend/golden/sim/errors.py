@@ -1332,6 +1332,7 @@ def misconception_answer_rows(problems: list[Problem]) -> list[dict[str, str]]:
 ANSWERS_MADE_BY: dict[str, str] = {
     LINEAR_UNIT: "python -m golden.sim.errors --answers-json (S27)",
     SYS_EQ_UNIT: "python -m golden.sim.errors --answers-json --unit sys_eq (S43)",
+    LINEAR_INEQ_UNIT: "python -m golden.sim.errors --answers-json --unit linear_ineq (S59)",
 }
 
 

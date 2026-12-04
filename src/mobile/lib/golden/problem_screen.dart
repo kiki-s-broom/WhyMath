@@ -98,6 +98,20 @@ class _ProblemScreenState extends ConsumerState<ProblemScreen> {
                 ),
               ),
             ),
+          // S59(B9 3단원째): 범위 문항이면 부등호 입력 안내 한 줄 — 옛 방식 그대로 조건을 하나 더 둔다
+          // (분기 정리는 S69 · 서버 `answer_kind` 값만 읽는다 · 판정 없음)
+          if (problem != null && problem.answerKind == kAnswerKindRange)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  kRangeInputGuide,
+                  key: const Key('golden_range_input_guide'),
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            ),
           // 아래: 입력창 + 보내기
           SafeArea(
             top: false,

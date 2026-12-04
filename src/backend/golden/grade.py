@@ -10,6 +10,10 @@
 - `answer_kind == "number"`: SymPy `nsimplify`로 바꾼 두 수의 차이가 1e-9 이하면 정답(1.5 = 3/2).
 - `answer_kind == "expression"`: `simplify(student - answer) == 0`이면 정답. `2x+1`처럼 곱셈 기호를
   생략해도 읽는다(implicit multiplication).
+- `answer_kind == "pair"`(S42): 순서쌍 성분마다 수 비교 · 순서 고정.
+- `answer_kind == "range"`(S59): `x > 3`·`3 < x`·`x ≥ -1`·`x<=2` 꼴을 SymPy `solveset`으로 구간으로
+  바꿔 같은 구간인지 본다(부등호 방향·경계 포함 여부까지). `≥`·`⩾`·`≧`·`=>`는 `>=`로 통일한다.
+  한쪽은 `x` 하나, 다른 쪽은 수여야 한다 — `2x > 6`은 해가 아니라 풀기 전 부등식이라 오답이다.
 - 파싱 실패는 오답이다. 예외를 삼키지 않고 예외 타입명을 로그에 남긴다.
 
 부분 점수·풀이 과정 채점·오류 유형 분류는 하지 않는다(지시서 '하지 말 것').
@@ -158,6 +162,52 @@ def _same_pair(
     return _same_number(student[0], answer[0]) and _same_number(student[1], answer[1])
 
 
+# 범위(S59 · B2 3단원째) — 부등호 표기 통일(유니코드 ≤·≥ 계열 → `<=`·`>=`)
+_RANGE_MAP = str.maketrans(
+    {
+        "\u2264": "<=",  # ≤
+        "\u2265": ">=",  # ≥
+        "\u2266": "<=",  # ≦
+        "\u2267": ">=",  # ≧
+        "\u2a7d": "<=",  # ⩽
+        "\u2a7e": ">=",  # ⩾
+    }
+)
+
+# 왼쪽 · 부등호 · 오른쪽. `=<`·`=>`(순서를 바꿔 친 표기)도 받는다
+_RANGE_RE = re.compile(r"^(?P<l>[^<>=]+)(?P<op><=|>=|=<|=>|<|>)(?P<r>[^<>=]+)$")
+
+# 표기 → SymPy 관계 연산자
+_RANGE_OPS = {"<=": "<=", ">=": ">=", "=<": "<=", "=>": ">=", "<": "<", ">": ">"}
+
+
+def _parse_range(text: str) -> sympy.Set | None:
+    """부등식 입력 → 해 구간(SymPy 집합). 부등식 꼴이 아니면 None(양변을 읽지 못하면 ValueError).
+
+    받는 꼴: `x > 3` · `3 < x`(방향을 뒤집어 읽음) · `x ≥ -1` · `x<=2` · `x => 4` · 접두·꼬리
+    (`답:`·`요`·`?` 등 일차함수와 같은 규칙). 마지막 `=` 뒤만 보는 규칙은 쓰지 않는다(`x<=2`의
+    `=`를 자르게 되므로 — 범위 파싱이 그 규칙보다 먼저다).
+    한쪽이 `x` 하나이고 다른 쪽이 수가 아니면(`2x>6` · `x>x` · `x<3<5`) None이다.
+    """
+    s = unicodedata.normalize("NFKC", text).translate(_SYMBOL_MAP).translate(_RANGE_MAP)
+    s = re.sub(r"\s+", "", s)
+    s = _strip_affixes(s)
+    match = _RANGE_RE.match(s)
+    if match is None:
+        return None
+    left = _parse(_strip_affixes(match.group("l")))
+    right = _parse(_strip_affixes(match.group("r")))
+    op = _RANGE_OPS[match.group("op")]
+    # 경계 수는 nsimplify로 유리수로 — `x > 3.0`과 `x > 3`이 같은 구간이 되게
+    if left == _X and not right.free_symbols:
+        relation = sympy.Rel(_X, sympy.nsimplify(right), op)
+    elif right == _X and not left.free_symbols:
+        relation = sympy.Rel(sympy.nsimplify(left), _X, op)
+    else:
+        return None
+    return sympy.solveset(relation, _X, sympy.S.Reals)
+
+
 def _same_number(student: sympy.Expr, answer: sympy.Expr) -> bool:
     """두 수가 같은지(nsimplify 후 차이 ≤ 1e-9). 변수가 남아 있으면 수가 아니므로 False."""
     if student.free_symbols or answer.free_symbols:
@@ -181,6 +231,13 @@ def is_correct(problem: Problem, student_text: str) -> bool:
             if student_pair is None or answer_pair is None:
                 raise ValueError("순서쌍 꼴이 아니다")
             return _same_pair(student_pair, answer_pair)
+        # B2 3단원째(S59) — 답 유형 범위는 두 부등식의 해 구간이 같은지 본다
+        if problem["answer_kind"] == "range":
+            student_set = _parse_range(student_text)
+            answer_set = _parse_range(problem["answer"])
+            if student_set is None or answer_set is None:
+                raise ValueError("부등식 꼴이 아니다")
+            return bool(student_set == answer_set)
         student = _parse(normalize(student_text))
         answer = _parse(normalize(problem["answer"]))
         if problem["answer_kind"] == "expression":

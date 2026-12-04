@@ -27,3 +27,10 @@ units:
     p_transit: 0.3
     p_guess: 0.2
     p_slip: 0.1
+  # 중2 일차부등식 — 제안값(S59 · B6 3단원째). 연립과 같은 이유로 일차함수 값에서 시작한다
+  # (golden/DECISIONS_AUTO.md). AI 대체 정답률은 파라미터 근거가 아니다. 바꿀 때는 이 네 줄만 고친다.
+  linear_ineq:
+    p_init: 0.2
+    p_transit: 0.3
+    p_guess: 0.2
+    p_slip: 0.1

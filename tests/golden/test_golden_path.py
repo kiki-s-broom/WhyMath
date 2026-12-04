@@ -14,7 +14,12 @@ client = TestClient(app)
 
 # 두 단원(S41) — 일차함수는 1단계 그대로 · 연립방정식은 S41에서 GP-5 빨강(채점기가 순서쌍을 몰랐다 =
 # 분기 B2의 증거)이었고 S42의 순서쌍 비교기로 초록이 됐다. 닉네임은 단원마다 따로(숙련도 섞임 방지 · B7 전)
-UNITS = [("linear_fn", "LF-", "테스트학생"), ("sys_eq", "SE-", "테스트학생-연립")]
+# S59: 세 번째 단원(일차부등식 · 답 유형 range)을 더해 e2e 3단원
+UNITS = [
+    ("linear_fn", "LF-", "테스트학생"),
+    ("sys_eq", "SE-", "테스트학생-연립"),
+    ("linear_ineq", "LI-", "테스트학생-부등식"),
+]
 
 
 @pytest.mark.parametrize(("unit", "prefix", "nickname"), UNITS, ids=[u[0] for u in UNITS])
@@ -76,7 +81,7 @@ def test_mixed_session_alternates_units_and_keeps_mastery_per_unit():
     session_id = r.json()["session_id"]
 
     seen = []
-    for _ in range(4):
+    for _ in range(6):
         problem = client.get(f"/golden/next?session_id={session_id}").json()
         r = client.post(
             "/golden/answer",
@@ -93,6 +98,8 @@ def test_mixed_session_alternates_units_and_keeps_mastery_per_unit():
     assert seen == [
         ("LF-01", "linear_fn", "number", 0.10),
         ("SE-01", "sys_eq", "pair", 0.10),
+        ("LI-01", "linear_ineq", "range", 0.10),
         ("LF-02", "linear_fn", "number", 0.20),
         ("SE-02", "sys_eq", "pair", 0.20),
+        ("LI-02", "linear_ineq", "range", 0.20),
     ]

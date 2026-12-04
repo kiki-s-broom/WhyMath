@@ -56,7 +56,7 @@ def test_golden_units_env_restricts(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_unit_problem_files_is_the_mapping() -> None:
-    assert set(problems.UNIT_PROBLEM_FILES) == {"linear_fn", "sys_eq"}
+    assert set(problems.UNIT_PROBLEM_FILES) == {"linear_fn", "sys_eq", "linear_ineq"}  # S59
     assert problems.problems_path() == problems.PROBLEMS_PATH
     with pytest.raises(ValueError, match="모르는 단원"):
         problems.problems_path("geometry")

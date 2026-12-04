@@ -52,6 +52,8 @@ T2_MATCHER_VERSION = "t2-match-v1"
 UNIT_MISCONCEPTION_FILES: dict[str, tuple[str, str]] = {
     "linear_fn": ("misconceptions_lf.json", "misconception_answers_lf.json"),
     "sys_eq": ("misconceptions_sys_eq.json", "misconception_answers_sys_eq.json"),
+    # S59(B4 3단원째): 오개념 파일은 S56, 매칭용 표는 S58 주입기 규칙으로 만든다
+    "linear_ineq": ("misconceptions_linear_ineq.json", "misconception_answers_linear_ineq.json"),
 }
 
 
