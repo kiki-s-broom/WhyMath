@@ -846,7 +846,8 @@ def fill_from_extra_round(
         return "REVIEW_REFUSED 1회차로 이미 다 찼다 — --extra-round를 쓰지 않는다"
     # 두 좌석이 모두 0개를 냈거나 검증이 돌지 않으면 파일이 없다 — 예외로 터지지 않고 거부한다
     # (채울 재료가 없으므로 2회차를 다시 돌린다 · 아무것도 쓰지 않는다)
-    missing = [n for n in ("candidates.jsonl", "verify_report.json") if not (round_dir / n).is_file()]
+    needed = ("candidates.jsonl", "verify_report.json")
+    missing = [n for n in needed if not (round_dir / n).is_file()]
     if missing:
         return f"REVIEW_REFUSED 2회차 폴더에 {missing}가 없다(0개였거나 검증이 돌지 않았다)"
     report: Any = json.loads((round_dir / "verify_report.json").read_text(encoding="utf-8"))
