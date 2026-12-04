@@ -1014,6 +1014,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif args.round > 1:
         # 같은 스펙·같은 프롬프트로 한 번 더 돌린다(S58 · S39 「30개가 안 차면」) — 후보 ID만
         # `R<회차><좌석>-`로 바꿔 1회차 `A-001`과 겹치지 않게 한다
+        if args.out is None:
+            # 기본 경로는 2단계 연립 후보 파일이다 — 다른 단원 회차 후보를 거기 덧붙이지 않는다
+            parser.error("--round 2 이상은 --out(회차 폴더의 후보 파일)을 함께 준다")
         id_prefix = regen_id_prefix(args.round, args.seat)
     summary = asyncio.run(
         generate(

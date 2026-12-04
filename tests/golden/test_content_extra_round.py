@@ -7,7 +7,9 @@
 3. 같은 식 검사는 1회차에서 고른 문항까지 본다.
 4. 합의 통과로 못 채우고 모자란 난이도에 판정 안 된 불일치가 남으면 아무것도 쓰지 않고 exit 3
    (`REVIEW_WAIT_KIKI`) · 2회차 판정 파일이 있으면 살린 불일치로 채운다(검토 시간 기록).
-5. 거부(exit 2): 1회차로 이미 다 참 · 후보 ID가 1회차와 겹침.
+5. 거부(exit 2): 1회차로 이미 다 참 · 후보 ID가 1회차와 겹침 · 회차 머리가 아닌 ID ·
+   검증 보고가 후보와 안 맞음(개수·V4 미완·없는 ID) · 2회차 판정 파일이 불일치가 아닌 ID를 살림.
+6. 검토 시간 상한은 두 회차 합으로 본다(`kiki_review_minutes_total`·`within_cap`).
 입력은 S57 실제 1회차 산출물 + Kiki 실제 판정(S58) + 1회차 후보를 복사해 ID만 바꾼 합성 2회차다.
 LLM을 부르지 않는다(파이프라인은 가짜 모드).
 """
@@ -38,6 +40,7 @@ def _round2(
     tmp_path: Path,
     rows: list[tuple[str, str, str]],
     decisions: str | None = None,
+    report_patch: dict[str, Any] | None = None,
 ) -> Path:
     """합성 2회차 폴더 — rows = (새 ID, 복사할 1회차 ID, bucket)."""
     first = _first_round()
@@ -55,8 +58,11 @@ def _round2(
         }
         for new, _, bucket in rows
     }
+    # 실제 검증 보고와 같은 칸 — 후보 수·멈춘 단계(V4)·판정. report_patch로 한 칸씩 깨뜨린다
+    report = {"candidates": len(cands), "stopped_after": "v4", "reviewed": reviewed}
+    report |= report_patch or {}
     (folder / "verify_report.json").write_text(
-        json.dumps({"reviewed": reviewed}, ensure_ascii=False), encoding="utf-8"
+        json.dumps(report, ensure_ascii=False), encoding="utf-8"
     )
     if decisions is not None:
         (folder / "review_decisions.txt").write_text(decisions, encoding="utf-8")
@@ -132,6 +138,8 @@ def test_extra_round_consensus_fills_only_the_short_slot(
     assert extra["shortfall_before"] == {"2": 1} and extra["chosen_ids"] == ["R2A-001"]
     assert extra["chosen_from_consensus"] == 1 and extra["kiki_review_minutes"] is None
     assert status["kiki_review_minutes"] == 30.0  # 1회차 검토 시간은 그대로
+    # 2회차 판정이 없으면 2회차 검토는 0분 — 합은 1회차 30.0분, 상한(30분) 안
+    assert extra["kiki_review_minutes_total"] == 30.0 and extra["within_cap"] is True
     assert "EXTRA_ROUND" in capsys.readouterr().out
 
 
@@ -163,6 +171,9 @@ def test_round2_decisions_rescue_fills_and_records_minutes(tmp_path: Path) -> No
     assert code == 0 and len(json.loads(out.read_text("utf-8"))) == 30
     extra = json.loads(prov.read_text("utf-8"))["review_status"]["extra_round"]
     assert extra["chosen_from_saved"] == 1 and extra["kiki_review_minutes"] == 5.0
+    assert extra["saved_total"] == 1
+    # 상한은 두 회차 합으로 본다 — 30.0 + 5.0 = 35.0분 → 상한 밖(회차를 나눠 상한을 피하지 않는다)
+    assert extra["kiki_review_minutes_total"] == 35.0 and extra["within_cap"] is False
 
 
 def test_round2_decisions_without_rescue_writes_what_it_has(tmp_path: Path) -> None:
@@ -203,3 +214,66 @@ def test_extra_round_is_refused_when_round1_is_already_full(tmp_path: Path) -> N
     ]
     argv += ["--decisions", str(unit / "review_decisions.txt"), "--extra-round", str(folder)]
     assert rv.main(argv) == 2 and not (tmp_path / "p.json").exists()
+
+
+# ── 보고·판정 무결성(거부 exit 2) ─────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"stopped_after": "v3"},  # V4까지 안 돌았다
+        {"candidates": 5},  # 후보 파일과 개수가 다르다
+    ],
+    ids=["stopped_at_v3", "count_mismatch"],
+)
+def test_report_that_does_not_match_candidates_is_refused(
+    tmp_path: Path, patch: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = _round2(tmp_path, [("R2A-001", "A-017", "consensus")], report_patch=patch)
+    code, out, prov = _run(tmp_path, folder)
+    assert code == 2 and not out.exists() and not prov.exists()
+    assert "REVIEW_REFUSED" in capsys.readouterr().out
+
+
+def test_report_id_missing_from_candidates_is_refused(tmp_path: Path) -> None:
+    folder = _round2(tmp_path, [("R2A-001", "A-017", "consensus")])
+    report = json.loads((folder / "verify_report.json").read_text("utf-8"))
+    report["reviewed"]["R2A-099"] = report["reviewed"]["R2A-001"]  # 후보 파일에 없는 ID
+    (folder / "verify_report.json").write_text(json.dumps(report), encoding="utf-8")
+    code, out, _ = _run(tmp_path, folder)
+    assert code == 2 and not out.exists()
+
+
+@pytest.mark.parametrize("bad_id", ["X-001", "R1A-001", "R2C-001"])
+def test_ids_without_an_extra_round_prefix_are_refused(tmp_path: Path, bad_id: str) -> None:
+    # 회차 머리(R2 이상 · A/B 좌석)가 아니면 받지 않는다 — 1회차 겹침 검사만으로는 못 잡는 모양
+    folder = _round2(tmp_path, [(bad_id, "A-017", "consensus")])
+    code, out, _ = _run(tmp_path, folder)
+    assert code == 2 and not out.exists()
+
+
+def test_round2_decisions_naming_a_round1_id_are_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 2회차 판정 파일이 1회차 ID를 살리면(2회차 불일치가 아니다) 예외로 터지지 않고 거부한다
+    text = "시작: 2026-12-05T10:00+09:00\n종료: 2026-12-05T10:05+09:00\n살림: A-001\n"
+    folder = _round2(tmp_path, [("R2A-001", "A-017", "disagree")], decisions=text)
+    code, out, _ = _run(tmp_path, folder)
+    assert code == 2 and not out.exists()
+    assert "REVIEW_REFUSED" in capsys.readouterr().out
+
+
+def test_generate_round2_without_out_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 기본 --out은 2단계 연립 후보 파일이다 — 다른 단원 회차 후보를 거기 덧붙이지 않는다.
+    # 기본 경로를 임시 폴더로 돌려 두어, 가드가 빠져도 저장소 파일은 오염되지 않는다
+    from golden.content import generate as gen
+
+    default = tmp_path / "default_candidates.jsonl"
+    monkeypatch.setattr(gen, "CANDIDATES_PATH", default)
+    monkeypatch.setattr(gen, "REJECTS_PATH", tmp_path / "default_rejects.jsonl")
+    with pytest.raises(SystemExit):
+        gen.main(["--spec", str(_LI_SPEC), "--seat", "A", "--n", "2", "--round", "2"])
+    assert not default.exists()
