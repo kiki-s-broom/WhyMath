@@ -137,19 +137,30 @@ def parse_decisions(text: str, disagree_ids: set[str]) -> Decisions:
     found: dict[str, str] = {}
     saved: set[str] = set()
     rejected: set[str] = set()
+    # 지금 읽는 목록 — "살림:" 다음 줄부터 ID를 한 줄에 하나씩 적어도 그 목록으로 읽는다
+    # (S58 실측: Kiki 판정 글이 이 모양이었고, 같은 줄만 읽으면 살린 19개가 조용히 빈 목록이 됐다)
+    current: str | None = None
     for raw in text.splitlines():
         if raw.lstrip().startswith("#"):
             continue
         m = _LINE.match(raw)
-        if not m:
-            continue
-        key, value = m.group(1), m.group(2).strip()
-        if key in ("시작", "종료"):
-            found[key] = value
-        elif key == "살림":
-            saved |= set(_CAND_ID.findall(value))
+        if m:
+            current, value = m.group(1), m.group(2).strip()
+            if current in ("시작", "종료"):
+                found[current] = value
+                continue
         else:
-            rejected |= set(_CAND_ID.findall(value))
+            value = raw
+        ids = set(_CAND_ID.findall(value))
+        if not ids:
+            continue
+        if current == "살림":
+            saved |= ids
+        elif current == "탈락":
+            rejected |= ids
+        else:
+            # 어느 목록 줄 뒤인지 모르는 ID — 버리지 않고 멈춘다(조용히 탈락으로 세지 않는다)
+            raise DecisionError(f"살림:·탈락: 줄 밖에 있는 ID {sorted(ids)}")
     for key in ("시작", "종료"):
         if key not in found:
             raise DecisionError(f"{key} 시각이 없다(검토 시간 메트릭)")

@@ -75,6 +75,30 @@ def test_parse_decisions_rejects_bad_files(text: str, needle: str) -> None:
         rv.parse_decisions(text, {"A-002", "B-003", "A-004"})
 
 
+def test_ids_on_lines_after_label_belong_to_that_list() -> None:
+    # S58 실측 모양 — "살림:" 뒤가 비고 ID가 다음 줄부터 한 줄에 하나씩
+    text = (
+        "시작: 2026-12-01T10:00+09:00\n종료: 2026-12-01T10:20+09:00\n"
+        "살림: \nA-002\nB-003\n탈락:\nA-004"
+    )
+    d = rv.parse_decisions(text, {"A-002", "B-003", "A-004"})
+    assert d.saved == {"A-002", "B-003"} and d.rejected == {"A-004"}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # 목록 줄이 나오기 전의 ID
+        "A-002\n시작: 2026-12-01T10:00+09:00\n종료: 2026-12-01T10:20+09:00\n",
+        # 시각 줄 바로 뒤의 ID(살림:을 빠뜨림)
+        "시작: 2026-12-01T10:00+09:00\n종료: 2026-12-01T10:20+09:00\nA-002\n",
+    ],
+)
+def test_ids_outside_any_list_stop_instead_of_dropping(text: str) -> None:
+    with pytest.raises(rv.DecisionError, match="줄 밖에 있는 ID"):
+        rv.parse_decisions(text, {"A-002"})
+
+
 def test_equal_start_and_end_is_measurement_failure_not_zero() -> None:
     text = "시작: 2026-12-01T20:08+09:00\n종료: 2026-12-01T20:08+09:00\n살림: A-002\n"
     d = rv.parse_decisions(text, {"A-002"})
