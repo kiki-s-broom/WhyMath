@@ -1,4 +1,4 @@
-# 골든 회귀 트랙 — AI 학생 시뮬레이터 야간 스모크 240 = 120 × 2단원 (S19 · F-00 → S47 · F-Q1)
+# 골든 회귀 트랙 — AI 학생 시뮬레이터 야간 스모크 360 = 120 × 3단원 (S19 · F-00 → S47 · F-Q1 → S59 · F-Q2)
 #
 # 무엇을 재는가: 가짜 모드(GOLDEN_FAKE_LLM=1 — 튜터·학생 모두 고정 대본, 실제 LLM 호출 0)로
 # 단원마다 30문항 × 페르소나 P1·P2·P5·P7 × 1회 = 120세션, 두 단원(일차함수 linear_fn ·
@@ -95,6 +95,11 @@ jobs:
       - name: Sim smoke 120 sys_eq (fake · P1,P2,P5,P7)
         if: ${{ !cancelled() }}
         run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit sys_eq --out-dir "${{ runner.temp }}/sim/sys_eq"
+
+      # S59(3단계 지시문 공통 규칙 12 — 야간 스모크는 단원 수 × 120): 세 번째 단원 일차부등식
+      - name: Sim smoke 120 linear_ineq (fake · P1,P2,P5,P7)
+        if: ${{ !cancelled() }}
+        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit linear_ineq --out-dir "${{ runner.temp }}/sim/linear_ineq"
 
   label-sim-red:
     name: golden-sim-nightly — 빨강이면 열린 PR에 sim-red 라벨

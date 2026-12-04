@@ -64,21 +64,24 @@ def _solve_current(session_id: str) -> dict[str, object]:
 
 
 def test_pick_alternates_and_each_unit_cycles() -> None:
+    # S59: 세 단원 순환 — 커서 % 3으로 단원, 커서 // 3으로 그 단원 안의 위치
     lf = problems.load_problems("linear_fn")
     se = problems.load_problems("sys_eq")
+    li = problems.load_problems("linear_ineq")
     ids = [problems.pick("mixed", c)[0]["id"] for c in range(6)]
-    assert ids == [lf[0]["id"], se[0]["id"], lf[1]["id"], se[1]["id"], lf[2]["id"], se[2]["id"]]
-    # 단원마다 따로 순환한다 — 커서 2n-1은 연립의 마지막, 2n은 일차함수 처음으로 돌아간다
-    last = 2 * len(se) - 1
-    assert problems.pick("mixed", last)[0]["id"] == se[-1]["id"]
-    assert problems.pick("mixed", 2 * len(lf))[0]["id"] == lf[0]["id"]
+    assert ids == [lf[0]["id"], se[0]["id"], li[0]["id"], lf[1]["id"], se[1]["id"], li[1]["id"]]
+    # 단원마다 따로 순환한다 — 커서 3n-1은 일차부등식의 마지막, 3n은 일차함수 처음으로 돌아간다
+    last = 3 * len(li) - 1
+    assert problems.pick("mixed", last)[0]["id"] == li[-1]["id"]
+    assert problems.pick("mixed", 3 * len(lf))[0]["id"] == lf[0]["id"]
     # 번호(index)는 그 단원 안의 위치다
-    assert problems.pick("mixed", 3)[1:] == (1, len(se))
+    assert problems.pick("mixed", 4)[1:] == (1, len(se))
+    assert problems.pick("mixed", 5)[1:] == (1, len(li))
 
 
 def test_single_unit_pick_is_unchanged() -> None:
     """단원 하나짜리 세션은 S41까지와 같다(cursor % 문항 수)."""
-    for unit in ("linear_fn", "sys_eq"):
+    for unit in ("linear_fn", "sys_eq", "linear_ineq"):
         items = problems.load_problems(unit)
         for cursor in (0, 1, len(items) - 1, len(items), len(items) + 5):
             assert problems.pick(unit, cursor) == (
@@ -102,9 +105,12 @@ def test_mixed_answer_accepts_both_units_problems_only() -> None:
 
 
 def test_mixed_needs_both_units_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert problems.known_session_units() == ("linear_fn", "sys_eq", "mixed")
+    assert problems.known_session_units() == ("linear_fn", "sys_eq", "linear_ineq", "mixed")
     monkeypatch.setenv("GOLDEN_UNITS", "linear_fn")
     assert problems.known_session_units() == ("linear_fn",)
+    # S59: 세 단원 중 하나라도 꺼져 있으면 mixed도 받지 않는다
+    monkeypatch.setenv("GOLDEN_UNITS", "linear_fn,sys_eq")
+    assert problems.known_session_units() == ("linear_fn", "sys_eq")
     r = client.post("/golden/session", json={"nickname": _nickname("off"), "unit": "mixed"})
     assert r.status_code == 422
 

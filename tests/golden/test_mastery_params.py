@@ -208,40 +208,38 @@ def test_setting_change_reaches_the_unit_shadow_without_code_change(
 def test_shadow_accumulates_in_both_units_with_per_unit_prior(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """혼합 4판정(일차·연립·일차·연립) → 단원마다 simple·bkt 2행씩 · bkt prior는 같은 단원 값에서 잇는다."""
+    """혼합 5판정(일차·연립·부등식·일차·연립 · S59 세 단원 순환) → 단원마다 simple·bkt 행 ·
+    bkt prior는 같은 단원 값에서 잇는다(세 단원 모두 서로 다른 파라미터)."""
     lf_entry = dict(zip(("p_init", "p_transit", "p_slip", "p_guess"), _LF_BEFORE, strict=True))
-    path = _write_setting(tmp_path, {"linear_fn": lf_entry, "sys_eq": _SYS_EQ_CHANGED})
+    li_changed = {"p_init": 0.4, "p_transit": 0.1, "p_guess": 0.25, "p_slip": 0.15}
+    units_setting = {"linear_fn": lf_entry, "sys_eq": _SYS_EQ_CHANGED, "linear_ineq": li_changed}
+    path = _write_setting(tmp_path, units_setting)
     monkeypatch.setattr(bkt, "PARAMS_PATH", path)
     monkeypatch.delenv(FLAG_ENV, raising=False)
 
     nickname = _nickname("both")
     sid = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"}).json()
-    units = [
-        _answer_current(sid["session_id"], correct=c)["unit"] for c in (True, True, False, True)
-    ]
-    assert units == ["linear_fn", "sys_eq", "linear_fn", "sys_eq"]
+    marks = (True, True, True, False, True)
+    units = [_answer_current(sid["session_id"], correct=c)["unit"] for c in marks]
+    assert units == ["linear_fn", "sys_eq", "linear_ineq", "linear_fn", "sys_eq"]
 
     rows = asyncio.run(_shadow_rows(nickname))
     assert [(e, u) for e, u, _ in rows] == [
-        (ENGINE_SIMPLE, "linear_fn"),
-        (ENGINE_BKT, "linear_fn"),
-        (ENGINE_SIMPLE, "sys_eq"),
-        (ENGINE_BKT, "sys_eq"),
-        (ENGINE_SIMPLE, "linear_fn"),
-        (ENGINE_BKT, "linear_fn"),
-        (ENGINE_SIMPLE, "sys_eq"),
-        (ENGINE_BKT, "sys_eq"),
+        (engine, unit) for unit in units for engine in (ENGINE_SIMPLE, ENGINE_BKT)
     ]
     bkt_values = [v for e, _, v in rows if e == ENGINE_BKT]
     se_params = bkt.bkt_params("sys_eq")
+    li_params = bkt.bkt_params("linear_ineq")
     lf1 = _LF_FIRST_CORRECT
     se1 = bkt.update_mastery(0.5, True, se_params)
-    lf2 = bkt.update(lf1, False, "linear_fn")  # 일차 prior는 일차 값(연립 값이 아니다)
+    li1 = bkt.update_mastery(0.4, True, li_params)  # 부등식 prior는 부등식 p_init
+    lf2 = bkt.update(lf1, False, "linear_fn")  # 일차 prior는 일차 값(다른 단원 값이 아니다)
     se2 = bkt.update_mastery(se1, True, se_params)  # 연립 prior는 연립 값
-    assert bkt_values == [pytest.approx(v, abs=1e-12) for v in (lf1, se1, lf2, se2)]
-    # 단원별 숙련도 표(S46)도 두 단원에 따로 있다 — simple 0.10 → 0.05 / 0.10 → 0.20
+    assert bkt_values == [pytest.approx(v, abs=1e-12) for v in (lf1, se1, li1, lf2, se2)]
+    # 단원별 숙련도 표(S46)도 세 단원에 따로 있다 — simple 0.10 → 0.05 / 0.10 → 0.20 / 0.10
     assert asyncio.run(store.get_mastery(nickname, "linear_fn")) == pytest.approx(0.05)
     assert asyncio.run(store.get_mastery(nickname, "sys_eq")) == pytest.approx(0.20)
+    assert asyncio.run(store.get_mastery(nickname, "linear_ineq")) == pytest.approx(0.10)
 
 
 # ── 6. 틀린 설정 · 모르는 단원 ──────────────────────────────────────────────────

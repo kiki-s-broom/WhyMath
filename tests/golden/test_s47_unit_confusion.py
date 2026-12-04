@@ -98,8 +98,12 @@ def test_broken_glossary_stops_instead_of_counting_zero(raw: object) -> None:
 
 
 def test_foreign_terms_are_the_other_units_words() -> None:
-    assert set(metrics.foreign_terms("sys_eq", _GLOSSARY)) == set(_GLOSSARY["linear_fn"])
-    assert set(metrics.foreign_terms("linear_fn", _GLOSSARY)) == set(_GLOSSARY["sys_eq"])
+    # S59: 세 단원 — 다른 두 단원의 낱말을 합친 것(세 단원 사이에 겹치는 낱말은 없다)
+    lf, se, li = (set(_GLOSSARY[u]) for u in ("linear_fn", "sys_eq", "linear_ineq"))
+    assert not (lf & se) and not (lf & li) and not (se & li)
+    assert set(metrics.foreign_terms("sys_eq", _GLOSSARY)) == lf | li
+    assert set(metrics.foreign_terms("linear_fn", _GLOSSARY)) == se | li
+    assert set(metrics.foreign_terms("linear_ineq", _GLOSSARY)) == lf | se
     with pytest.raises(ValueError):
         metrics.foreign_terms("geometry", _GLOSSARY)
 
@@ -184,8 +188,9 @@ def test_confusion_does_not_change_blocking_metrics() -> None:
 
 
 def test_runner_unit_choices_and_mixed_bank() -> None:
-    assert run.unit_choices() == ("linear_fn", "sys_eq", "mixed")
-    assert len(run.session_bank("mixed")) == 60
+    # S59: 세 번째 단원 · 혼합 은행 = 세 단원 30문항씩
+    assert run.unit_choices() == ("linear_fn", "sys_eq", "linear_ineq", "mixed")
+    assert len(run.session_bank("mixed")) == 90
     assert set(run.session_bank("sys_eq")) == {p["id"] for p in problems.load_problems("sys_eq")}
 
 
@@ -203,29 +208,30 @@ def test_runner_rejects_unknown_unit(tmp_path: Path) -> None:
 
 
 def test_runner_mixed_follows_server_order_and_records_confusion(tmp_path: Path) -> None:
-    argv = ["--out-dir", str(tmp_path), "--date", "2026-12-02", "--problems", "4"]
+    argv = ["--out-dir", str(tmp_path), "--date", "2026-12-02", "--problems", "5"]
     argv += ["--personas", "P2,P4", "--unit", "mixed"]
     assert run.main(argv, environ={"GOLDEN_FAKE_LLM": "1"}) == 0
     rows = [
         json.loads(line)
         for line in (tmp_path / run.SESSIONS_FILE).read_text(encoding="utf-8").splitlines()
     ]
-    # 서버(problems.pick)가 내는 순서 그대로 — 일차함수와 연립이 번갈아
-    expected = ["LF-01", "SE-01", "LF-02", "SE-02"]
+    # 서버(problems.pick)가 내는 순서 그대로 — 일차함수·연립·일차부등식 순환(S59)
+    expected = ["LF-01", "SE-01", "LI-01", "LF-02", "SE-02"]
     assert [(r["persona"], r["problem_id"]) for r in rows] == [
         (p, pid) for p in ("P2", "P4") for pid in expected
     ]
     assert all(r["http_status"] == 200 for r in rows)
     meta = json.loads((tmp_path / run.META_FILE).read_text(encoding="utf-8"))
-    assert "unit=mixed" in meta["notes"] and meta["planned_sessions"] == 8
+    assert "unit=mixed" in meta["notes"] and meta["planned_sessions"] == 10
     assert meta["personas"] == ["P2", "P4"]
     confusion = meta["unit_confusion"]
-    assert confusion["checked_sessions"] == 8 and confusion["unknown_unit_sessions"] == 0
+    assert confusion["checked_sessions"] == 10 and confusion["unknown_unit_sessions"] == 0
     assert confusion["by_unit"]["linear_fn"]["checked_sessions"] == 4
     assert confusion["by_unit"]["sys_eq"]["checked_sessions"] == 4
+    assert confusion["by_unit"]["linear_ineq"]["checked_sessions"] == 2  # S59 셋째 단원
     # 같은 기록으로 다시 세면 같은 숫자다(순수 함수 · 단원은 문항으로)
     again = metrics.unit_confusion(rows, run.unit_by_problem(), metrics.load_glossary())
     assert again == confusion
     # sim_report 모양은 1단계 공유 계약 그대로(혼동 칸은 run_meta에만)
     report = json.loads((tmp_path / run.REPORT_FAKE).read_text(encoding="utf-8"))
-    assert "unit_confusion" not in report and report["sessions"] == 8
+    assert "unit_confusion" not in report and report["sessions"] == 10

@@ -21,11 +21,13 @@ artifacts:
   - "#2065 머지 7a1ae01c — S58 준비 완료, Kiki 불일치 28개 검토 대기"
   - "#2066 머지 0f631fa7 — S58 Kiki 판정 반영(살림 19·검토 30.0분)·파서 수정, 29/30 확정(난이도 2 부족 1) — 재생성 1회 실행북 준비"
   - "#2067 머지 cd34d80c — S58 2회차 도구(pipeline --round · review --extra-round)·런북 · Kiki 머신 2회차 실행 결과 대기"
+  - "#2068 (S58 완료 — 일차부등식 30문항 확정 · 질문 2 잠정 조건부 · 결함률 S59)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
   - "tests/golden/**"
   - "src/mobile/lib/golden/**"
+  - ".github/workflows/golden-sim-nightly.yml"
 session: claude/dazzling-ramanujan-ypbouv
 notes: |-
   Kiki 결정 2026-12-03 ①: 3단계 시작 조건(질문 1·2 모두 예)은 질문 2 아니오로 미충족 — S56은 진행하고 문항 파이프라인 부분 재설계는 S57 전에 한다.
@@ -43,4 +45,8 @@ notes: |-
   [정정 2026-12-04] S58 진행 기록
 
   [정정 2026-12-04] S58 진행 기록
+
+  [정정 2026-12-04] S58 진행 기록
+
+  [정정 2026-12-04] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml']: S59 — 3단계 공통 규칙 12(야간 스모크 단원 수 × 120): 세 번째 단원 스텝 추가 · golden/DECISIONS_AUTO.md S59
 updated: 2026-12-04

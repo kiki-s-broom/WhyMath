@@ -1,10 +1,10 @@
-"""야간 스모크 워크플로 `.github/workflows/golden-sim-nightly.yml` — 240 = 120 × 2단원(S47 · 인용 F-Q1).
+"""야간 스모크 워크플로 `.github/workflows/golden-sim-nightly.yml` — 360 = 120 × 3단원(S47 · 인용 F-Q1 → S59 · F-Q2).
 
 무엇을 고정하는가(지시문 S47 할 일 · 완료 기준 ③)
 1. YAML로 읽힌다 · 잡 `sim-smoke`는 가짜 모드(`GOLDEN_FAKE_LLM=1`)다 — CI는 실제 LLM을 부르지 않는다.
-2. 러너 스텝이 단원마다 하나씩 둘이다(일차함수 · 연립) · 각 120세션 · 합계 240.
+2. 러너 스텝이 단원마다 하나씩 셋이다(일차함수 · 연립 · 일차부등식 — S59) · 각 120세션 · 합계 360.
 3. 결과 폴더가 단원마다 다르다(같은 폴더면 둘째 실행이 첫째 보고서를 지운다 — run.py).
-4. 둘째 스텝은 첫째가 빨강이어도 돈다(`!cancelled()`) — 앞 단원 실패가 뒤 단원을 숨기지 않게.
+4. 둘째·셋째 스텝은 앞 단원이 빨강이어도 돈다(`!cancelled()`) — 앞 단원 실패가 뒤 단원을 숨기지 않게.
 5. 러너 스텝은 러너 명령 자신이다(파이프·echo·`|| true`가 종료 코드를 가리지 않게) · 잡의 마지막
    스텝도 러너다.
 6. 빨강이면 열린 PR에 `sim-red` 라벨을 붙이는 잡은 그대로다.
@@ -55,12 +55,13 @@ def test_fake_mode_and_schedule(workflow: dict[str, Any]) -> None:
     assert on["schedule"] and "workflow_dispatch" in on
 
 
-def test_two_units_120_each_total_240(workflow: dict[str, Any]) -> None:
+def test_three_units_120_each_total_360(workflow: dict[str, Any]) -> None:
+    # S59: 세 번째 단원(일차부등식)을 더해 360 = 120 × 3단원(3단계 공통 규칙 12)
     steps = _runner_steps(workflow)
     args = [_args(s) for s in steps]
-    assert [a["--unit"] for a in args] == ["linear_fn", "sys_eq"]
+    assert [a["--unit"] for a in args] == ["linear_fn", "sys_eq", "linear_ineq"]
     assert all(int(a["--sessions"]) == run.SMOKE_SESSIONS for a in args)
-    assert sum(int(a["--sessions"]) for a in args) == 240
+    assert sum(int(a["--sessions"]) for a in args) == 360
     assert {a["--unit"] for a in args} == set(run.unit_choices()) - {"mixed"}
     # 1단계 스모크와 같은 페르소나 넷(120 = 30문항 × 4 × 1회)
     assert all(a["--personas"] == "P1,P2,P5,P7" for a in args)
@@ -69,14 +70,17 @@ def test_two_units_120_each_total_240(workflow: dict[str, Any]) -> None:
 
 def test_out_dirs_differ_per_unit(workflow: dict[str, Any]) -> None:
     dirs = [_args(s)["--out-dir"] for s in _runner_steps(workflow)]
-    assert len(set(dirs)) == len(dirs) == 2
-    assert all(d.endswith(u) for d, u in zip(dirs, ("linear_fn", "sys_eq"), strict=True))
+    assert len(set(dirs)) == len(dirs) == 3
+    units = ("linear_fn", "sys_eq", "linear_ineq")
+    assert all(d.endswith(u) for d, u in zip(dirs, units, strict=True))
 
 
-def test_second_unit_runs_even_if_first_fails(workflow: dict[str, Any]) -> None:
-    first, second = _runner_steps(workflow)
-    assert "if" not in first
-    assert re.fullmatch(r"\$\{\{\s*!cancelled\(\)\s*\}\}", str(second.get("if", "")))
+def test_later_units_run_even_if_an_earlier_one_fails(workflow: dict[str, Any]) -> None:
+    # S59: 셋째 스텝도 앞 단원이 빨강이어도 돈다
+    first, *later = _runner_steps(workflow)
+    assert "if" not in first and len(later) == 2
+    for step in later:
+        assert re.fullmatch(r"\$\{\{\s*!cancelled\(\)\s*\}\}", str(step.get("if", "")))
 
 
 def test_runner_steps_are_the_bare_runner_command(workflow: dict[str, Any]) -> None:

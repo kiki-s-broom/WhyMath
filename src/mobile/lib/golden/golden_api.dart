@@ -44,6 +44,14 @@ const String kAnswerKindPair = 'pair';
 /// 순서쌍 문항일 때 입력창 위에 보여 줄 안내 문구(S43 · 분기 장부 B9 · 데이터).
 const String kPairInputGuide = 'x, y 순서로 쉼표로 구분해 입력';
 
+/// 범위 답 유형(일차부등식 · S59 서버 판정 B2 3단원째).
+const String kAnswerKindRange = 'range';
+
+/// 범위 문항일 때 입력창 위에 보여 줄 안내 문구(S59 · 분기 장부 B9 3단원째 · 데이터).
+/// 숫자를 넣지 않는다 — 지시문 예 「x > 3 처럼 입력」의 `x > 3`은 확정 30문항 중 실제 정답이라
+/// 그 문항에서 정답을 보여 주게 된다(golden/DECISIONS_AUTO.md S59).
+const String kRangeInputGuide = 'x > (수), x ≤ (수)처럼 부등호로 입력';
+
 /// `GET /golden/next` 응답 — 문제 1개. 정답·힌트 필드는 받지 않는다(서버도 평소엔 안 보낸다).
 class GoldenProblem {
   const GoldenProblem({

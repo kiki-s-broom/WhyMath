@@ -38,6 +38,20 @@ def test_screen_shows_guide_only_for_pair() -> None:
     assert "Key('golden_pair_input_guide')" in _SCREEN
 
 
+def test_screen_shows_range_guide_only_for_range() -> None:
+    """S59(B9 3단원째): 범위 문항 안내 — 같은 꼴의 조건 하나 · 숫자 없는 문구(정답 노출 방지)."""
+    assert "const String kAnswerKindRange = 'range';" in _API
+    guide = re.search(r"const String kRangeInputGuide = '([^']+)';", _API)
+    assert guide and not re.search(r"\d", guide.group(1))
+    guarded = re.search(
+        r"if \(problem != null && problem\.answerKind == kAnswerKindRange\)\s*\n\s*Padding\(",
+        _SCREEN,
+    )
+    assert guarded, "안내 문구가 range 조건 아래에 있지 않다"
+    assert _SCREEN.count("kRangeInputGuide") == 1
+    assert "Key('golden_range_input_guide')" in _SCREEN
+
+
 def test_app_does_not_grade_pairs() -> None:
     """판정은 서버(B2) — 앱 골든 코드에 순서쌍을 쪼개 비교하는 코드가 없다."""
     for path in _LIB.glob("*.dart"):

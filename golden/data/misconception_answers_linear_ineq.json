@@ -1,0 +1,493 @@
+{
+  "schema": "golden.misconception_answers_linear_ineq.v1",
+  "made_by": "python -m golden.sim.errors --answers-json --unit linear_ineq (S59)",
+  "count": 81,
+  "answers": [
+    {
+      "problem_id": "LI-01",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -5"
+    },
+    {
+      "problem_id": "LI-01",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 13"
+    },
+    {
+      "problem_id": "LI-02",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 4"
+    },
+    {
+      "problem_id": "LI-02",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 3"
+    },
+    {
+      "problem_id": "LI-03",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 4"
+    },
+    {
+      "problem_id": "LI-03",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 11"
+    },
+    {
+      "problem_id": "LI-04",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 4"
+    },
+    {
+      "problem_id": "LI-04",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 4"
+    },
+    {
+      "problem_id": "LI-04",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= -5"
+    },
+    {
+      "problem_id": "LI-05",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 6"
+    },
+    {
+      "problem_id": "LI-05",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 20"
+    },
+    {
+      "problem_id": "LI-06",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 5"
+    },
+    {
+      "problem_id": "LI-06",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 13"
+    },
+    {
+      "problem_id": "LI-07",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 6"
+    },
+    {
+      "problem_id": "LI-07",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 6"
+    },
+    {
+      "problem_id": "LI-07",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > -10"
+    },
+    {
+      "problem_id": "LI-08",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 5"
+    },
+    {
+      "problem_id": "LI-08",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < -1"
+    },
+    {
+      "problem_id": "LI-09",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x < -5"
+    },
+    {
+      "problem_id": "LI-09",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x < -5"
+    },
+    {
+      "problem_id": "LI-09",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > -25/3"
+    },
+    {
+      "problem_id": "LI-10",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 2"
+    },
+    {
+      "problem_id": "LI-10",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 2"
+    },
+    {
+      "problem_id": "LI-10",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 2"
+    },
+    {
+      "problem_id": "LI-10",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < -4/3"
+    },
+    {
+      "problem_id": "LI-11",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 3"
+    },
+    {
+      "problem_id": "LI-12",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 5"
+    },
+    {
+      "problem_id": "LI-12",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 9"
+    },
+    {
+      "problem_id": "LI-13",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 12"
+    },
+    {
+      "problem_id": "LI-13",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 24"
+    },
+    {
+      "problem_id": "LI-13",
+      "mis_id": "M0022",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 0"
+    },
+    {
+      "problem_id": "LI-14",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 4"
+    },
+    {
+      "problem_id": "LI-14",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 4"
+    },
+    {
+      "problem_id": "LI-14",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 4"
+    },
+    {
+      "problem_id": "LI-14",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 0"
+    },
+    {
+      "problem_id": "LI-15",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 2"
+    },
+    {
+      "problem_id": "LI-15",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 22"
+    },
+    {
+      "problem_id": "LI-15",
+      "mis_id": "M0022",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= -9"
+    },
+    {
+      "problem_id": "LI-16",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -5"
+    },
+    {
+      "problem_id": "LI-16",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -5"
+    },
+    {
+      "problem_id": "LI-16",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= -25/3"
+    },
+    {
+      "problem_id": "LI-17",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 9"
+    },
+    {
+      "problem_id": "LI-17",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 21"
+    },
+    {
+      "problem_id": "LI-17",
+      "mis_id": "M0022",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= -1"
+    },
+    {
+      "problem_id": "LI-18",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 6"
+    },
+    {
+      "problem_id": "LI-18",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= 6"
+    },
+    {
+      "problem_id": "LI-18",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 3"
+    },
+    {
+      "problem_id": "LI-19",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 3"
+    },
+    {
+      "problem_id": "LI-19",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 11/5"
+    },
+    {
+      "problem_id": "LI-20",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 7"
+    },
+    {
+      "problem_id": "LI-20",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 13"
+    },
+    {
+      "problem_id": "LI-21",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < -2"
+    },
+    {
+      "problem_id": "LI-22",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 1"
+    },
+    {
+      "problem_id": "LI-23",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > -12"
+    },
+    {
+      "problem_id": "LI-23",
+      "mis_id": "M0022",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 19"
+    },
+    {
+      "problem_id": "LI-24",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 10"
+    },
+    {
+      "problem_id": "LI-24",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 10"
+    },
+    {
+      "problem_id": "LI-24",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > -14"
+    },
+    {
+      "problem_id": "LI-25",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 4"
+    },
+    {
+      "problem_id": "LI-25",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 4"
+    },
+    {
+      "problem_id": "LI-25",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 4"
+    },
+    {
+      "problem_id": "LI-25",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < -4/3"
+    },
+    {
+      "problem_id": "LI-26",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -12"
+    },
+    {
+      "problem_id": "LI-26",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -12"
+    },
+    {
+      "problem_id": "LI-26",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -12"
+    },
+    {
+      "problem_id": "LI-26",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 12"
+    },
+    {
+      "problem_id": "LI-26",
+      "mis_id": "M0022",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= -2"
+    },
+    {
+      "problem_id": "LI-27",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x > -4"
+    },
+    {
+      "problem_id": "LI-27",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x > -4"
+    },
+    {
+      "problem_id": "LI-27",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x > -4"
+    },
+    {
+      "problem_id": "LI-27",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < -7"
+    },
+    {
+      "problem_id": "LI-28",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 3"
+    },
+    {
+      "problem_id": "LI-28",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 3"
+    },
+    {
+      "problem_id": "LI-28",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x < 7/5"
+    },
+    {
+      "problem_id": "LI-29",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 8"
+    },
+    {
+      "problem_id": "LI-29",
+      "mis_id": "M0022",
+      "op_code": "OP_00",
+      "wrong_answer": "x > 6"
+    },
+    {
+      "problem_id": "LI-30",
+      "mis_id": "M0564",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -24"
+    },
+    {
+      "problem_id": "LI-30",
+      "mis_id": "M0028",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -24"
+    },
+    {
+      "problem_id": "LI-30",
+      "mis_id": "M0565",
+      "op_code": "OP_00",
+      "wrong_answer": "x >= -24"
+    },
+    {
+      "problem_id": "LI-30",
+      "mis_id": "M0021",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= 24"
+    },
+    {
+      "problem_id": "LI-30",
+      "mis_id": "M0022",
+      "op_code": "OP_00",
+      "wrong_answer": "x <= -4"
+    }
+  ]
+}

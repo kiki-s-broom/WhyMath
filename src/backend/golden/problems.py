@@ -17,16 +17,19 @@ DEFAULT_UNIT = "linear_fn"
 UNIT_PROBLEM_FILES: dict[str, str] = {
     "linear_fn": "problems_linear_fn.json",
     "sys_eq": "problems_sys_eq.json",
+    # S59(B1 3단원째): 중2 일차부등식 — S58 확정 30문항(답 유형 range)
+    "linear_ineq": "problems_linear_ineq.json",
 }
 
-# 서버가 아는 단원 목록 환경변수(공유 계약 · 기본 "linear_fn,sys_eq")
+# 서버가 아는 단원 목록 환경변수(공유 계약 · 없으면 표의 전부 — S59부터 세 단원)
 UNITS_ENV = "GOLDEN_UNITS"
 
-# 혼합 세션 이름 → 번갈아 낼 단원 순서(설정 · S46). 커서 0·2·4…는 첫 단원, 1·3·5…는 둘째 단원.
+# 혼합 세션 이름 → 번갈아 낼 단원 순서(설정 · S46). 커서를 단원 수로 나눈 나머지로 단원을 고른다
+# (S59: 세 단원 순환 — 커서 0·3·6…는 첫 단원, 1·4·7…는 둘째, 2·5·8…는 셋째).
 # 단원 하나짜리 세션은 이 표에 없다 — 그 단원 하나만 낸다(`session_units`).
 # 적응형 선택(약한 단원 우선 등)은 넣지 않는다 — 번갈아만(지시문 S46 「하지 말 것」).
 SESSION_MIXES: dict[str, tuple[str, ...]] = {
-    "mixed": ("linear_fn", "sys_eq"),
+    "mixed": ("linear_fn", "sys_eq", "linear_ineq"),
 }
 
 # 일차함수 문항 파일(1단계부터의 이름 — 옛 호출부·테스트가 쓴다)

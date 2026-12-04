@@ -201,7 +201,9 @@ def test_glossary_words_match_the_yaml() -> None:
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
     raw = yaml.safe_load((_REPO / "golden" / "tutor_glossary.yaml").read_text(encoding="utf-8"))
-    words = {str(t) for entry in raw["units"].values() for t in entry["terms"]}
+    # S47 추출기는 2단계 두 단원의 기록 도구다 — S59가 더한 세 번째 단원 낱말은 대상이 아니다
+    s47_units = {r[0] for r in module.RUNS} - {"mixed"}
+    words = {str(t) for u, entry in raw["units"].items() if u in s47_units for t in entry["terms"]}
     assert module.GLOSSARY_WORDS == words
     assert [r[0] for r in module.RUNS] == ["linear_fn", "sys_eq", "mixed"]
     assert [r[1] for r in module.RUNS] == [720, 720, 60]
