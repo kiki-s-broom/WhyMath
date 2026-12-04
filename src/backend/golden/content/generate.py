@@ -971,7 +971,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "스펙 부분집합으로 넘긴다",
     )
     parser.add_argument("--problems", type=Path, default=SYS_EQ_PROBLEMS_PATH)
-    parser.add_argument("--round", type=int, default=1, help="재생성 회차(후보 ID 머리 R<회차>)")
+    parser.add_argument(
+        "--round",
+        type=int,
+        default=1,
+        help="회차(후보 ID 머리 R<회차>) — 재생성(S48)이거나, 2 이상이면 같은 스펙 재실행(S58)",
+    )
     parser.add_argument("--summary", type=Path, default=None, help="요약 JSON을 쓸 경로(선택)")
     parser.add_argument(
         "--probe",
@@ -1006,6 +1011,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"spec_hash={spec.hash} difficulty={spec.difficulty} "
             f"slots={','.join(spec.misconception_slots or ())} n_per_seat={n} prefix={id_prefix}"
         )
+    elif args.round > 1:
+        # 같은 스펙·같은 프롬프트로 한 번 더 돌린다(S58 · S39 「30개가 안 차면」) — 후보 ID만
+        # `R<회차><좌석>-`로 바꿔 1회차 `A-001`과 겹치지 않게 한다
+        if args.out is None:
+            # 기본 경로는 2단계 연립 후보 파일이다 — 다른 단원 회차 후보를 거기 덧붙이지 않는다
+            parser.error("--round 2 이상은 --out(회차 폴더의 후보 파일)을 함께 준다")
+        id_prefix = regen_id_prefix(args.round, args.seat)
     summary = asyncio.run(
         generate(
             spec, args.seat, n, out_path=out_path, rejects_path=rejects_path, id_prefix=id_prefix

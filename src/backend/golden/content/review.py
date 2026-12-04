@@ -68,6 +68,8 @@ UNIT_FIXED_CONCEPTS: dict[str, str] = {"linear_ineq": "[9수02-12]"}
 ARCHIVE_DIR = REPO_ROOT / "golden" / "content" / "replaced"
 
 REVIEW_CAP_MINUTES = 30  # Kiki 검토 상한(공유 계약 메트릭 「검토 시간」)
+# 재실행 회차 후보 ID(S58) — `R2A-001`처럼 회차(2 이상)·좌석·세 자리 번호
+_EXTRA_ROUND_ID = re.compile(r"R(?:[2-9]|[1-9]\d+)[AB]-\d{3}")
 ID_PREFIX = "SE-"
 
 # 단원 개념 코드 — 그래프·교점 문항은 [9수02-18], 그 밖은 [9수02-13](스펙 standards)
@@ -273,15 +275,23 @@ def select(
     consensus: set[str],
     saved: set[str],
     spec: Spec,
+    prior: Selection | None = None,
 ) -> Selection:
-    """합의 통과 → 살린 불일치 순(각각 cand_id 순)으로 난이도별 목표 수까지 고른다."""
+    """합의 통과 → 살린 불일치 순(각각 cand_id 순)으로 난이도별 목표 수까지 고른다.
+
+    `prior`가 있으면(S58 재실행 회차) 그 결과를 그대로 두고 **모자란 자리만** 이 후보들로 채운다 —
+    앞 회차에서 고른 문항은 밀려나지 않고, 같은 식 검사는 앞 회차에서 고른 문항까지 본다.
+    돌려주는 `chosen`은 앞 회차 것 + 이번에 고른 것, `by_source`·`skipped`는 이번 회차 것만이다.
+    """
     by_id = {str(c["cand_id"]): c for c in candidates}
-    chosen: list[dict[str, Any]] = []
-    keys: set[frozenset[tuple[int | str, ...]]] = set()
+    chosen: list[dict[str, Any]] = [] if prior is None else list(prior.chosen)
+    keys: set[frozenset[tuple[int | str, ...]]] = {combo_key(c, spec.answer_type) for c in chosen}
     skipped: list[tuple[str, str]] = []
     shortfall: dict[int, int] = {}
     by_source = {"consensus": 0, "saved": 0}
     picked = {level: 0 for level in spec.difficulty}
+    for c in chosen:
+        picked[int(c["difficulty"])] += 1
     # 합의 통과를 모든 난이도에서 먼저 채운 뒤 살린 불일치로 넘어간다 — 같은 식 중복이 있으면
     # 합의 통과 쪽이 남는다(난이도 순서가 우선순위를 뒤집지 않게)
     for source, pool in (("consensus", consensus), ("saved", saved)):
@@ -426,8 +436,14 @@ def build_provenance(
     decisions: Decisions,
     selection: Selection,
     today: str,
+    extra_round: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """사이드카 — 옛 문제은행 폴더 관례의 칸 + 2단계 검토 기록(공통 규칙 10)."""
+    """사이드카 — 옛 문제은행 폴더 관례의 칸 + 2단계 검토 기록(공통 규칙 10).
+
+    `extra_round`(S58 재실행 회차로 부족분을 채웠을 때)가 있으면
+    `review_status.extra_round`에 그대로 싣는다.
+    `chosen_from_consensus`·`chosen_from_saved`는 두 회차를 합한 수다(합 = 문항 수).
+    """
     prov = dict(spec.raw.get("provenance") or {})
     meta: dict[str, Any] = {
         "pool": "whymath-original",
@@ -466,6 +482,8 @@ def build_provenance(
             "shortfall_by_difficulty": {str(k): v for k, v in selection.shortfall.items()},
         },
     }
+    if extra_round is not None:
+        meta["review_status"]["extra_round"] = extra_round
     target = spec.inequality_signs
     if target is not None:
         # 범위 답 — 정답 부등호 분포를 스펙 제안값과 나란히 적는다(기록만 · 강제하지 않는다:
@@ -800,6 +818,111 @@ def regen_main(args: argparse.Namespace) -> int:
     return 0
 
 
+def fill_from_extra_round(
+    round_dir: Path,
+    selection: Selection,
+    first_candidates: Sequence[dict[str, Any]],
+    spec: Spec,
+    first_minutes: float | None = None,
+) -> tuple[Selection, dict[str, Any]] | str:
+    """재실행 회차(S58 · S39 「30개가 안 차면」)로 1회차의 모자란 자리만 채운다.
+
+    읽는 것: `<폴더>/candidates.jsonl` · `verify_report.json` · (있으면) `review_decisions.txt`.
+    순서는 1회차와 같다 — 이 회차의 합의 통과 → 이 회차에서 Kiki가 살린 불일치(각각 cand_id 순).
+    1회차에서 고른 문항은 그대로 두고, 같은 식 검사는 1회차에서 고른 문항까지 본다.
+
+    돌려주는 것: (합친 Selection, 사이드카 `extra_round` 칸) 또는 멈출 사유 한 줄(문자열).
+    - `REVIEW_REFUSED …` — 부족분이 없다 · 후보 ID가 1회차와 겹친다(회차 머리 없이 돌린 폴더) ·
+      회차 머리(`R<N>A-`·`R<N>B-`)가 아닌 ID · 검증 보고가 후보 파일과 안 맞거나 V4까지 안 돌았다 ·
+      판정 파일이 읽히지 않는다(`DecisionError` — 불일치가 아닌 ID 등)
+    - `REVIEW_WAIT_KIKI …` — 합의 통과로는 모자라고, 모자란 난이도에 판정 안 된 불일치가 남았다
+      (판정 파일이 없을 때만 · 판정 파일이 있으면 그 판정이 끝이다 — 그래도 모자라면 채운 수로 확정)
+
+    검토 시간 상한(공유 계약 「검토 시간」)은 **두 회차 합**으로 본다 — 회차를 나눠 상한을
+    피하지 않게 `kiki_review_minutes_total`·`within_cap`을 함께 적는다(한쪽이 측정 실패면 합도
+    측정 실패).
+    """
+    if not selection.shortfall:
+        return "REVIEW_REFUSED 1회차로 이미 다 찼다 — --extra-round를 쓰지 않는다"
+    # 두 좌석이 모두 0개를 냈거나 검증이 돌지 않으면 파일이 없다 — 예외로 터지지 않고 거부한다
+    # (채울 재료가 없으므로 2회차를 다시 돌린다 · 아무것도 쓰지 않는다)
+    needed = ("candidates.jsonl", "verify_report.json")
+    missing = [n for n in needed if not (round_dir / n).is_file()]
+    if missing:
+        return f"REVIEW_REFUSED 2회차 폴더에 {missing}가 없다(0개였거나 검증이 돌지 않았다)"
+    report: Any = json.loads((round_dir / "verify_report.json").read_text(encoding="utf-8"))
+    candidates = load_candidates(round_dir / "candidates.jsonl")
+    cand_ids = {str(c["cand_id"]) for c in candidates}
+    first_ids = {str(c["cand_id"]) for c in first_candidates}
+    clash = sorted(cand_ids & first_ids)
+    if clash:
+        return f"REVIEW_REFUSED 1회차와 후보 ID가 겹친다(--round 없이 돌린 폴더?): {clash[:5]}"
+    # 회차 머리 검사 — `R<N>A-`·`R<N>B-`(N ≥ 2)가 아니면 받지 않는다(재생성 회차와 같은 규칙)
+    stray = sorted(cid for cid in cand_ids if not _EXTRA_ROUND_ID.fullmatch(cid))
+    if stray:
+        return f"REVIEW_REFUSED 재실행 회차 ID(R<N>A-·R<N>B-)가 아니다: {stray[:5]}"
+    # 검증 보고 무결성 — 후보 파일과 개수가 같고 V4까지 돌았어야 한다(`run_regenerate`와 같은 확인)
+    if report.get("candidates") != len(candidates) or report.get("stopped_after") != "v4":
+        return "REVIEW_REFUSED 검증 보고가 후보 파일과 맞지 않거나 V4까지 돌지 않았다"
+    reviewed: dict[str, Any] = report["reviewed"]
+    unknown = sorted(set(reviewed) - cand_ids)
+    if unknown:
+        return f"REVIEW_REFUSED 검증 보고에 후보 파일에 없는 ID {unknown[:5]}"
+    consensus = {cid for cid, v in reviewed.items() if v["bucket"] == "consensus"}
+    disagree = {cid for cid, v in reviewed.items() if v["bucket"] == "disagree"}
+    decisions_path = round_dir / "review_decisions.txt"
+    try:
+        decisions = (
+            parse_decisions(decisions_path.read_text(encoding="utf-8"), disagree)
+            if decisions_path.exists()
+            else None
+        )
+    except DecisionError as exc:
+        return f"REVIEW_REFUSED 2회차 판정 파일을 읽을 수 없다: {exc}"
+    saved = set() if decisions is None else set(decisions.saved)
+    filled = select(candidates, consensus, saved, spec, prior=selection)
+    if filled.shortfall and decisions is None:
+        level_of = {str(c["cand_id"]): c.get("difficulty") for c in candidates}
+        pending = sorted(cid for cid in disagree if level_of.get(cid) in filled.shortfall)
+        if pending:
+            return (
+                f"REVIEW_WAIT_KIKI 합의 통과로 채운 뒤에도 부족 {filled.shortfall} — "
+                f"모자란 난이도의 불일치 {len(pending)}개에 Kiki 판정이 필요하다: {pending}"
+            )
+    # 검토 시간 합 — 2회차 판정이 없으면 2회차 검토는 0분, 있는데 측정 실패면 합도 측정 실패
+    second = 0.0 if decisions is None else decisions.minutes
+    total = None if first_minutes is None or second is None else first_minutes + second
+    extra = {
+        "round_dir": round_dir.name,
+        "candidates": len(candidates),
+        "consensus": len(consensus),
+        "disagree": len(disagree),
+        "shortfall_before": {str(k): v for k, v in selection.shortfall.items()},
+        "chosen": filled.by_source["consensus"] + filled.by_source["saved"],
+        "chosen_from_consensus": filled.by_source["consensus"],
+        "chosen_from_saved": filled.by_source["saved"],
+        "chosen_ids": sorted(str(c["cand_id"]) for c in filled.chosen[len(selection.chosen) :]),
+        "saved_total": 0 if decisions is None else len(decisions.saved),
+        "kiki_review_minutes": None if decisions is None else decisions.minutes,
+        "kiki_review_note": (
+            "판정 파일 없음 — 합의 통과만으로 채웠다" if decisions is None else None
+        ),
+        "kiki_review_minutes_total": total,
+        "kiki_review_cap_minutes": REVIEW_CAP_MINUTES,
+        "within_cap": None if total is None else total <= REVIEW_CAP_MINUTES,
+    }
+    merged = Selection(
+        chosen=filled.chosen,
+        shortfall=filled.shortfall,
+        skipped=selection.skipped + filled.skipped,
+        by_source={
+            "consensus": selection.by_source["consensus"] + filled.by_source["consensus"],
+            "saved": selection.by_source["saved"] + filled.by_source["saved"],
+        },
+    )
+    return merged, extra
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI — `python -m golden.content.review --decisions <판정 파일>`(S39 확정) ·
     `--spec golden/content/spec_linear_ineq.yaml`(S58 · 범위 답 단원 확정) ·
@@ -830,6 +953,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--regen-dir", type=Path, default=None, help="회차 폴더(기본 regen/r<회차>)"
     )
     parser.add_argument("--archive-dir", type=Path, default=ARCHIVE_DIR)
+    parser.add_argument(
+        "--extra-round",
+        type=Path,
+        default=None,
+        help="재실행 회차 폴더(S58) — 1회차로 모자란 자리만 이 폴더의 후보·보고·판정으로 채운다",
+    )
     args = parser.parse_args(argv)
     spec = load_spec(args.spec)
     paths = unit_paths(spec)
@@ -852,9 +981,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     decisions = parse_decisions(args.decisions.read_text(encoding="utf-8"), disagree)
     candidates = load_candidates(args.candidates)
     selection = select(candidates, consensus, set(decisions.saved), spec)
+    extra: dict[str, Any] | None = None
+    if args.extra_round is not None:
+        filled = fill_from_extra_round(
+            args.extra_round, selection, candidates, spec, decisions.minutes
+        )
+        if isinstance(filled, str):
+            print(filled)
+            return 3 if filled.startswith("REVIEW_WAIT_KIKI") else 2
+        selection, extra = filled
     problems = to_problems(selection.chosen, spec)
     today = datetime.now(UTC).date().isoformat()
-    provenance = build_provenance(problems, spec, decisions, selection, today)
+    provenance = build_provenance(problems, spec, decisions, selection, today, extra)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(problems, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     args.provenance.write_text(
@@ -862,6 +1000,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     short = sum(selection.shortfall.values())
     minutes = "측정실패" if decisions.minutes is None else decisions.minutes
+    if extra is not None:
+        print(
+            f"EXTRA_ROUND dir={args.extra_round} filled={extra['chosen']} "
+            f"consensus_used={extra['chosen_from_consensus']} "
+            f"saved_used={extra['chosen_from_saved']} "
+            f"minutes={extra['kiki_review_minutes']} "
+            f"minutes_total={extra['kiki_review_minutes_total']} within_cap={extra['within_cap']}"
+        )
     print(
         f"REVIEW_DONE chosen={len(problems)} consensus_used={selection.by_source['consensus']} "
         f"saved_used={selection.by_source['saved']} saved_total={len(decisions.saved)} "

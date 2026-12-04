@@ -60,7 +60,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--n", type=int, default=DEFAULT_N_PER_SEAT, help="좌석당 후보 수")
     parser.add_argument("--stop-after", choices=("v3", "v4"), default="v4")
     parser.add_argument("--no-bank", action="store_true", help="대조군 유사도 검사를 건너뛴다")
+    parser.add_argument(
+        "--round",
+        type=int,
+        default=1,
+        help="회차 — 2 이상이면 후보 ID가 R<회차>A-·R<회차>B-(S58 재실행 · 스펙·프롬프트는 그대로)",
+    )
     args = parser.parse_args(argv)
+    if args.round < 1:
+        parser.error(f"--round는 1 이상이다(받은 값 {args.round})")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
     spec_path = resolve_path(args.spec)
@@ -74,7 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     rej_path = out_dir / "generate_rejects.jsonl"
     print(
         f"PIPELINE_START spec={spec_path} unit={spec.unit} answer_type={spec.answer_type} "
-        f"spec_hash={spec.hash} out_dir={out_dir} n_per_seat={args.n}"
+        f"spec_hash={spec.hash} out_dir={out_dir} n_per_seat={args.n} round={args.round}"
     )
 
     gen_codes: dict[str, int] = {}
@@ -93,6 +101,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 str(rej_path),
                 "--summary",
                 str(out_dir / f"gen_summary_{seat}.json"),
+                "--round",
+                str(args.round),
             ]
         )
     written = (
