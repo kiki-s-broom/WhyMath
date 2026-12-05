@@ -1,0 +1,2346 @@
+{
+ "schema": "golden.characterization.grade_90.v1",
+ "about": "S63 특성화 — 옛 golden.grade.is_correct 출력 고정. core_output이 legacy_output과 다르면 verdict를 비워 두고 Kiki가 '옛 코드 오류'/'core 오류'를 적는다. 만든 기록: build_grade_90.py",
+ "cases": [
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-01",
+   "answer_kind": "number",
+   "answer": "-12",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -12",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "0",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-02",
+   "answer_kind": "number",
+   "answer": "1",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 1",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-15",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-03",
+   "answer_kind": "number",
+   "answer": "4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-4",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-04",
+   "answer_kind": "number",
+   "answer": "-8",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -8",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-18",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-05",
+   "answer_kind": "number",
+   "answer": "8",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 8",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "0",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-06",
+   "answer_kind": "number",
+   "answer": "0",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 0",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "12",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-07",
+   "answer_kind": "number",
+   "answer": "11",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 11",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "18",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-08",
+   "answer_kind": "number",
+   "answer": "16",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 16",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "20",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-09",
+   "answer_kind": "number",
+   "answer": "-4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "0",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-10",
+   "answer_kind": "number",
+   "answer": "-11",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -11",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-8",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-11",
+   "answer_kind": "number",
+   "answer": "2",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-25",
+     "input_source": "sim.errors.inject M0037",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-12",
+   "answer_kind": "number",
+   "answer": "3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-3",
+     "input_source": "sim.errors.inject OP_01",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-13",
+   "answer_kind": "number",
+   "answer": "3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "1/3",
+     "input_source": "sim.errors.inject M0568",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-14",
+   "answer_kind": "number",
+   "answer": "-3/2",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -3/2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-2/3",
+     "input_source": "sim.errors.inject M0568",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-15",
+   "answer_kind": "number",
+   "answer": "2/3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 2/3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "3/2",
+     "input_source": "sim.errors.inject M0568",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-16",
+   "answer_kind": "number",
+   "answer": "15",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 15",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-6",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-17",
+   "answer_kind": "number",
+   "answer": "-7",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -7",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "4",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-18",
+   "answer_kind": "number",
+   "answer": "3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-2",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-19",
+   "answer_kind": "number",
+   "answer": "-6",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -6",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "1/3",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-20",
+   "answer_kind": "number",
+   "answer": "-12",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: -12",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "4",
+     "input_source": "sim.errors.inject M0036",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-21",
+   "answer_kind": "expression",
+   "answer": "2*x + 3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "y = 2x + 3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "3x+2",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-22",
+   "answer_kind": "expression",
+   "answer": "-3*x + 5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "y = -3x + 5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "5x-3",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-23",
+   "answer_kind": "expression",
+   "answer": "2*x + 1",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "y = 2x + 1",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(1/2)x+5/2",
+     "input_source": "sim.errors.inject M0568",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-24",
+   "answer_kind": "expression",
+   "answer": "-2*x + 2",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "y = -2x + 2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-1/2)x+7/2",
+     "input_source": "sim.errors.inject M0568",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-25",
+   "answer_kind": "expression",
+   "answer": "4*x - 2",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "y = 4x - 2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "-2x+4",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-26",
+   "answer_kind": "number",
+   "answer": "3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "1",
+     "input_source": "sim.errors.inject M0035",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-27",
+   "answer_kind": "number",
+   "answer": "4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "2",
+     "input_source": "sim.errors.inject M0035",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-28",
+   "answer_kind": "number",
+   "answer": "2",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "1",
+     "input_source": "sim.errors.inject M0035",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-29",
+   "answer_kind": "expression",
+   "answer": "-x/2 + 30",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "y = -x/2 + 30",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "30x-1/2",
+     "input_source": "sim.errors.inject M0034",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_fn",
+   "problem_id": "LF-30",
+   "answer_kind": "number",
+   "answer": "12",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: 12",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "1",
+     "input_source": "sim.errors.inject OP_06",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-01",
+   "answer_kind": "range",
+   "answer": "x <= -5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ -5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x <= 13",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-02",
+   "answer_kind": "range",
+   "answer": "x >= 4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≥ 4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x >= 3",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-03",
+   "answer_kind": "range",
+   "answer": "x > 4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 11",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-04",
+   "answer_kind": "range",
+   "answer": "x <= 4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ 4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x >= 4",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-05",
+   "answer_kind": "range",
+   "answer": "x < 6",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < 6",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x < 20",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-06",
+   "answer_kind": "range",
+   "answer": "x > 5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 13",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-07",
+   "answer_kind": "range",
+   "answer": "x > 6",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 6",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x < 6",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-08",
+   "answer_kind": "range",
+   "answer": "x < 5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < 5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x < -1",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-09",
+   "answer_kind": "range",
+   "answer": "x > -5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > -5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x < -5",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-10",
+   "answer_kind": "range",
+   "answer": "x < 2",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < 2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 2",
+     "input_source": "sim.errors.inject M0565",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-11",
+   "answer_kind": "range",
+   "answer": "x >= 5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≥ 5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x >= 3",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-12",
+   "answer_kind": "range",
+   "answer": "x > 5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 9",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-13",
+   "answer_kind": "range",
+   "answer": "x <= 12",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ 12",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x <= 0",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-14",
+   "answer_kind": "range",
+   "answer": "x <= 4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ 4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x >= 4",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-15",
+   "answer_kind": "range",
+   "answer": "x <= 2",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ 2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x <= -9",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-16",
+   "answer_kind": "range",
+   "answer": "x <= -5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ -5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x >= -5",
+     "input_source": "sim.errors.inject M0028",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-17",
+   "answer_kind": "range",
+   "answer": "x <= 9",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ 9",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x <= -1",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-18",
+   "answer_kind": "range",
+   "answer": "x <= 6",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ 6",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x >= 6",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-19",
+   "answer_kind": "range",
+   "answer": "x > 3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 11/5",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-20",
+   "answer_kind": "range",
+   "answer": "x > 7",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 7",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 13",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-21",
+   "answer_kind": "range",
+   "answer": "x < 12",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < 12",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x < -2",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-22",
+   "answer_kind": "range",
+   "answer": "x < 5",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < 5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x < 1",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-23",
+   "answer_kind": "range",
+   "answer": "x > 24",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 24",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 19",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-24",
+   "answer_kind": "range",
+   "answer": "x > 10",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 10",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x < 10",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-25",
+   "answer_kind": "range",
+   "answer": "x < 4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < 4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 4",
+     "input_source": "sim.errors.inject M0565",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-26",
+   "answer_kind": "range",
+   "answer": "x <= -12",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ -12",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x <= -2",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-27",
+   "answer_kind": "range",
+   "answer": "x < -4",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < -4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > -4",
+     "input_source": "sim.errors.inject M0565",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-28",
+   "answer_kind": "range",
+   "answer": "x < 3",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x < 3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 3",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-29",
+   "answer_kind": "range",
+   "answer": "x > 16",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x > 16",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x > 6",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "linear_ineq",
+   "problem_id": "LI-30",
+   "answer_kind": "range",
+   "answer": "x <= -24",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "답: x ≤ -24",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "x >= -24",
+     "input_source": "sim.errors.inject M0564",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-01",
+   "answer_kind": "pair",
+   "answer": "(2, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(4, 1)",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-02",
+   "answer_kind": "pair",
+   "answer": "(5, 2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=5, y=2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(7, 0)",
+     "input_source": "sim.errors.inject M0029",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-03",
+   "answer_kind": "pair",
+   "answer": "(1, 4)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=1, y=4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(2, 0)",
+     "input_source": "sim.errors.inject M0029",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-04",
+   "answer_kind": "pair",
+   "answer": "(4, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=4, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(11/2, 0)",
+     "input_source": "sim.errors.inject M0029",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-05",
+   "answer_kind": "pair",
+   "answer": "(6, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=6, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(12, 0)",
+     "input_source": "sim.errors.inject M0029",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-06",
+   "answer_kind": "pair",
+   "answer": "(4, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=4, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(7, 0)",
+     "input_source": "sim.errors.inject M0029",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-07",
+   "answer_kind": "pair",
+   "answer": "(3, 1)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=1",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(5, 3)",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-08",
+   "answer_kind": "pair",
+   "answer": "(2, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-4, -9)",
+     "input_source": "sim.errors.inject M0021",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-09",
+   "answer_kind": "pair",
+   "answer": "(2, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-4/13, 19/13)",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-10",
+   "answer_kind": "pair",
+   "answer": "(3, 2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-21/13, -64/13)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-11",
+   "answer_kind": "pair",
+   "answer": "(1, 2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=1, y=2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(5/2, -5/2)",
+     "input_source": "sim.errors.inject M0018",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-12",
+   "answer_kind": "pair",
+   "answer": "(3, 2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-18/7, -64/7)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-13",
+   "answer_kind": "pair",
+   "answer": "(5000, 4000)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=5000, y=4000",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-600, 17600/3)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-14",
+   "answer_kind": "pair",
+   "answer": "(4, -1)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=4, y=-1",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(2, 1)",
+     "input_source": "sim.errors.inject M0017",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-15",
+   "answer_kind": "pair",
+   "answer": "(4000, 1000)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=4000, y=1000",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(500, 2750)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-16",
+   "answer_kind": "pair",
+   "answer": "(3, 4)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-1, 16/3)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-17",
+   "answer_kind": "pair",
+   "answer": "(6, 2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=6, y=2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(38/5, -6/5)",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-18",
+   "answer_kind": "pair",
+   "answer": "(2, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-27/19, -211/38)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-19",
+   "answer_kind": "pair",
+   "answer": "(8, 6)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=8, y=6",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-7, 27/2)",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-20",
+   "answer_kind": "pair",
+   "answer": "(3, 4)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=4",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(13/5, 23/5)",
+     "input_source": "sim.errors.inject M0017",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-21",
+   "answer_kind": "pair",
+   "answer": "(2, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-10/7, 57/7)",
+     "input_source": "sim.errors.inject M0018",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-22",
+   "answer_kind": "pair",
+   "answer": "(2, 2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-6/7, -66/7)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-23",
+   "answer_kind": "pair",
+   "answer": "(3, 1)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=1",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(5/3, 7/3)",
+     "input_source": "sim.errors.inject M0017",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-24",
+   "answer_kind": "pair",
+   "answer": "(2, 5)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=5",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(8, 17)",
+     "input_source": "sim.errors.inject M0018",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-25",
+   "answer_kind": "pair",
+   "answer": "(2, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=2, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-1/6, 5/6)",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-26",
+   "answer_kind": "pair",
+   "answer": "(10/3, 4/3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=10/3, y=4/3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-2, 4)",
+     "input_source": "sim.errors.inject M0018",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-27",
+   "answer_kind": "pair",
+   "answer": "(4, 3)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=4, y=3",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(7/13, 9/13)",
+     "input_source": "sim.errors.inject M0022",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-28",
+   "answer_kind": "pair",
+   "answer": "(3, -2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=-2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(43, -18)",
+     "input_source": "sim.errors.inject M0018",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-29",
+   "answer_kind": "pair",
+   "answer": "(3, 2)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=3, y=2",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(11/5, 2/5)",
+     "input_source": "sim.errors.inject M0017",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  },
+  {
+   "unit": "sys_eq",
+   "problem_id": "SE-30",
+   "answer_kind": "pair",
+   "answer": "(1200, 900)",
+   "checks": [
+    {
+     "role": "정답 표기 변형",
+     "input": "x=1200, y=900",
+     "input_source": "",
+     "legacy_output": true,
+     "core_output": true,
+     "judge": "",
+     "verdict": ""
+    },
+    {
+     "role": "대표 오답",
+     "input": "(-3000/11, 16380/11)",
+     "input_source": "sim.errors.inject M0566",
+     "legacy_output": false,
+     "core_output": false,
+     "judge": "",
+     "verdict": ""
+    }
+   ]
+  }
+ ]
+}
