@@ -38,6 +38,7 @@ import re
 import sys
 import unicodedata
 from collections.abc import Callable, Mapping
+from tokenize import TokenError
 from typing import Any, Literal
 
 import sympy
@@ -111,6 +112,24 @@ _RANGE_RE = re.compile(r"^(?P<l>[^<>=]+)(?P<op><=|>=|=<|=>|<|>)(?P<r>[^<>=]+)$")
 
 # 부등호 표기 → SymPy 관계 연산자
 _RANGE_OPS = {"<=": "<=", ">=": ">=", "=<": "<=", "=>": ">=", "<": "<", ">": ">"}
+
+# 「읽을 수 없는 답」으로 보고 오답(False)으로 내리는 예외 — 이것만 받는다(조용한 실패 게이트
+# RS-G2). 옛 grade.py는 `except Exception`이었고 그 한 줄은 Kiki 허용(2026-11-18)이다. core는 허용
+# 목록에 줄을 더하지 않고 받을 예외를 적어 좁혔다(DECISIONS S63). 무작위 입력 4만 건에서 실제로
+# 잡힌 것은 ValueError(SymPy 거부 `UnsafeExpressionError` 포함) · TypeError · OverflowError ·
+# ZeroDivisionError뿐이다. 나머지 다섯(SyntaxError · TokenError · AttributeError ·
+# NotImplementedError · RecursionError)은 SymPy 파서·풀이가 낼 수 있는 종류라 미리 받는다.
+# 목록 밖의 예외는 삼키지 않고 올라간다(숨기지 않는다).
+UNREADABLE_ERRORS: tuple[type[BaseException], ...] = (
+    ValueError,
+    TypeError,
+    ArithmeticError,
+    SyntaxError,
+    TokenError,
+    AttributeError,
+    NotImplementedError,
+    RecursionError,
+)
 
 # `judge_expression`의 세 판정
 ExpressionVerdict = Literal["correct", "needs_tidy", "wrong"]
@@ -279,7 +298,7 @@ COMPARATORS: Mapping[str, Callable[[str, str], bool]] = {
 
 
 def is_correct(spec: UnitSpec, problem: Mapping[str, Any], student_text: str) -> bool:
-    """학생 답이 정답인지. 파싱 실패는 오답(False)이며 예외 타입명을 로그에 남긴다.
+    """학생 답이 정답인지. 읽지 못하면(`UNREADABLE_ERRORS`) 오답(False)이고 예외 타입명을 남긴다.
 
     답 유형이 그 단원 `answer_types`에 없으면 학생이 아니라 부르는 쪽의 잘못이라 ValueError를 낸다.
     """
@@ -288,7 +307,7 @@ def is_correct(spec: UnitSpec, problem: Mapping[str, Any], student_text: str) ->
         raise ValueError(f"답 유형 {kind!r}가 단원 답 유형 {spec.answer_types}에 없다")
     try:
         return COMPARATORS[kind](student_text, problem["answer"])
-    except Exception as exc:  # noqa: BLE001 — 파싱 실패는 오답. 침묵 실패 금지라 타입명을 남긴다
+    except UNREADABLE_ERRORS as exc:  # 읽을 수 없는 답은 오답. 침묵 실패 금지라 타입명을 남긴다
         logger.info(
             "golden.core.grade 파싱 실패 → 오답 처리 problem_id=%s 예외=%s",
             problem.get("id", "?"),

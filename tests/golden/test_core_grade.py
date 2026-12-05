@@ -151,6 +151,49 @@ def test_parse_failure_logs_exception_type(caplog: pytest.LogCaptureFixture) -> 
     assert "예외=ValueError" in caplog.text  # 침묵 실패 금지 — 타입명을 남긴다
 
 
+@pytest.mark.parametrize("error", grade.UNREADABLE_ERRORS)
+def test_unreadable_errors_become_wrong_with_type_logged(
+    error: type[BaseException], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    # 목록에 있는 예외는 오답으로 내리고 타입명을 남긴다
+    def boom(_s: str, _a: str) -> bool:
+        raise error("x")
+
+    monkeypatch.setitem(grade.COMPARATORS, "number", boom)  # type: ignore[index]
+    caplog.set_level(logging.INFO, logger="golden.core.grade")
+    assert grade.is_correct(_spec("number"), _p("number", "3"), "3") is False
+    assert f"예외={error.__name__}" in caplog.text
+
+
+# 무작위 입력 4만 건(S63)에서 실제로 이 예외를 낸 입력 — 목록(`UNREADABLE_ERRORS`)과 무관하게 고정한다.
+# 목록에서 하나를 빼면 그 입력이 오답 대신 예외로 올라가 이 테스트가 빨개진다(뮤테이션 M12).
+@pytest.mark.parametrize(
+    ("student", "answer", "error_name"),
+    [
+        ("7/(x-x)", "-8", "TypeError"),
+        ("11×·48()", "11", "OverflowError"),
+        ("3÷/(x-x)", "3", "ZeroDivisionError"),
+        ("x+", "3", "UnsafeExpressionError"),
+    ],
+)
+def test_real_unreadable_inputs_are_wrong_not_raised(
+    student: str, answer: str, error_name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="golden.core.grade")
+    assert grade.is_correct(_spec("number"), _p("number", answer), student) is False
+    assert f"예외={error_name}" in caplog.text
+
+
+def test_errors_outside_the_list_are_not_swallowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 목록 밖(예: KeyError)은 삼키지 않는다 — 조용한 실패 게이트(RS-G2)가 넓은 except를 막는 이유
+    def boom(_s: str, _a: str) -> bool:
+        raise KeyError("x")
+
+    monkeypatch.setitem(grade.COMPARATORS, "number", boom)  # type: ignore[index]
+    with pytest.raises(KeyError):
+        grade.is_correct(_spec("number"), _p("number", "3"), "3")
+
+
 def test_overlong_input_is_wrong_without_parsing() -> None:
     assert grade.is_correct(_spec("number"), _p("number", "1"), "1" + "+0" * 60) is False
 
