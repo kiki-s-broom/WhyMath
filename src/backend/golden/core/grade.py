@@ -175,6 +175,14 @@ def _last_equals(s: str) -> str:
     return s
 
 
+def normalize(text: str) -> str:
+    """number·expression 답의 전처리 전부(공유 전처리 + 마지막 `=` 규칙 · 옛 `grade.normalize`).
+
+    주입기(`core/sim/errors.py`)가 식 정답을 읽을 때 쓴다(S64).
+    """
+    return _last_equals(clean(text))
+
+
 def parse(text: str) -> sympy.Expr:
     """전처리된 문자열을 SymPy 식으로 바꾼다. 읽을 수 없으면 ValueError."""
     if not text or len(text) > MAX_INPUT_LEN or not _ALLOWED.match(text):

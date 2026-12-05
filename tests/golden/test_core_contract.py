@@ -169,13 +169,45 @@ def test_hidden_and_underscore_folders_are_skipped(tmp_path: Path) -> None:
 # ── ④ 옛 경로와 두 벌이 같다(S68까지 공존) ────────────────────────────────────
 
 
+def _expected_problems_text(unit: str) -> str:
+    """단원 폴더 `problems.json`이 가져야 할 글 — 옛 경로 파일 그대로, 단 S64가 더한 칸 하나만 다르다.
+
+    S64(설계 `core/DESIGN.md` 1절 「개념 오개념 고르기」): 옛 주입기가 본문 유형으로 고르던 개념 오개념을
+    문항 `misconception_ids` 칸으로 옮겼다. 그 값은 옛 `topic_misconception`의 출력이어야 하고, 그 밖의
+    칸·순서·글자는 옛 파일과 같아야 한다. 칸이 이미 있는 단원은 옛 파일 그대로다.
+    """
+    old_text = (_OLD_DATA / _OLD_FILES[unit][0]).read_text(encoding="utf-8")
+    old = json.loads(old_text)
+    if all("misconception_ids" in problem for problem in old):
+        return old_text
+    for problem in old:
+        topic = old_errors.topic_misconception(problem)
+        if topic is not None:
+            problem["misconception_ids"] = [topic]
+    return json.dumps(old, ensure_ascii=False, indent=2) + "\n"
+
+
 @pytest.mark.parametrize("unit", sorted(_OLD_FILES))
-def test_data_files_are_byte_copies_of_old_paths(unit: str) -> None:
-    problems, misconceptions = _OLD_FILES[unit]
-    assert (_UNITS / unit / "problems.json").read_bytes() == (_OLD_DATA / problems).read_bytes()
+def test_data_files_are_copies_of_old_paths(unit: str) -> None:
+    _problems, misconceptions = _OLD_FILES[unit]
+    actual = (_UNITS / unit / "problems.json").read_text(encoding="utf-8")
+    assert actual == _expected_problems_text(unit)
     assert (_UNITS / unit / "misconceptions.json").read_bytes() == (
         _OLD_DATA / misconceptions
     ).read_bytes()
+
+
+def test_only_the_topic_field_was_added() -> None:
+    # 위 기대값이 옛 파일에서 실제로 달라진 단원은 하나뿐이고, 더한 칸은 5문항이다(공허한 통과 방지)
+    changed = [
+        unit
+        for unit in _OLD_FILES
+        if _expected_problems_text(unit)
+        != (_OLD_DATA / _OLD_FILES[unit][0]).read_text(encoding="utf-8")
+    ]
+    assert changed == ["linear_fn"]
+    added = json.loads((_UNITS / "linear_fn" / "problems.json").read_text(encoding="utf-8"))
+    assert sum("misconception_ids" in problem for problem in added) == 5
 
 
 @pytest.mark.parametrize("unit", sorted(_OLD_FILES))
