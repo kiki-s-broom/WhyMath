@@ -1,6 +1,6 @@
-"""S62 — 공통 규칙 6 동결: `core/` 아래 `.py`에 단원 ID 문자열과 단원 비교가 0건.
+"""S62 — 공통 규칙 6 동결: `core/` 아래 `.py`에 단원 ID·이름 문자열과 단원 비교가 0건.
 
-단원 ID 목록은 손으로 적지 않고 `load_all()`이 찾은 폴더 이름을 쓴다 — 단원 폴더가 늘면 검사 대상도 는다.
+단원 ID·이름 목록은 손으로 적지 않고 `load_all()`이 찾은 폴더 이름과 `name_ko`를 쓴다 — 단원 폴더가 늘면 검사 대상도 는다.
 주입 테스트가 같은 검사기로 RED를 확인한다(정상 입력에서 초록인 것만으로는 보호의 증거가 아니다).
 """
 
@@ -20,7 +20,7 @@ _UNIT_COMPARE = re.compile(r"unit ==|unit_id ==|if unit")
 
 
 def _hits(core_dir: Path, unit_ids: list[str]) -> tuple[int, list[str]]:
-    """(스캔한 .py 수, 위반 줄 목록). 위반 = 단원 ID 문자열 또는 단원 비교."""
+    """(스캔한 .py 수, 위반 줄 목록). 위반 = 단원 ID·이름 문자열 또는 단원 비교."""
     scanned = 0
     found: list[str] = []
     for path in sorted(core_dir.rglob("*.py")):
@@ -32,9 +32,12 @@ def _hits(core_dir: Path, unit_ids: list[str]) -> tuple[int, list[str]]:
 
 
 def _unit_ids() -> list[str]:
-    ids = sorted(loader.load_all())
-    assert len(ids) >= 3  # 단원을 실제로 찾았다(공허한 통과 방지)
-    return ids
+    """단원 ID와 이름(`name_ko`) 전부 — 둘 다 core에 나타나면 안 된다(원칙 ②)."""
+    specs = loader.load_all()
+    assert len(specs) >= 3  # 단원을 실제로 찾았다(공허한 통과 방지)
+    names = [spec.name_ko for spec in specs.values() if spec.name_ko]
+    assert len(names) == len(specs)
+    return sorted(specs) + names
 
 
 def test_core_has_no_unit_strings() -> None:
@@ -50,6 +53,8 @@ def test_core_has_no_unit_strings() -> None:
         "    if unit == spec.unit_id:",
         "ok = unit_id == other",
         "if unit:",
+        "same = unit == other",  # `unit ==` 갈래만 걸리는 줄
+        '    label = "일차함수"',  # 단원 이름(`name_ko`)
     ],
 )
 def test_injected_unit_string_turns_red(tmp_path: Path, injected: str) -> None:

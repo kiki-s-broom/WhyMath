@@ -39,14 +39,17 @@ def _copy_units(tmp_path: Path) -> Path:
 # ── ① 세 단원 로드·검증 ────────────────────────────────────────────────────────
 
 
-def test_load_all_finds_three_units_in_folder_name_order() -> None:
+def test_load_all_finds_the_three_units_in_folder_name_order() -> None:
+    # 세 단원이 있는지와 순서만 본다 — 단원 수를 박지 않는다(폴더를 더해도 이 테스트는 그대로 · 단원 추가 절차 6)
     specs = loader.load_all()
-    assert list(specs) == ["linear_fn", "linear_ineq", "sys_eq"]  # 폴더 이름 순(DESIGN 3절)
+    assert set(_OLD_FILES) <= set(specs)
+    assert list(specs) == sorted(specs)  # 폴더 이름 순(DESIGN 3절)
     assert {k: v.unit_id for k, v in specs.items()} == {k: k for k in specs}
 
 
-@pytest.mark.parametrize("unit", sorted(_OLD_FILES))
+@pytest.mark.parametrize("unit", sorted(loader.load_all()))
 def test_each_unit_validates_clean(unit: str) -> None:
+    # 실제 `units/`의 폴더 전부 — 새 폴더도 자동으로 이 검사를 받는다
     assert loader.load_all()[unit].validate() == []
 
 
@@ -135,7 +138,7 @@ def test_adding_a_folder_adds_a_unit(tmp_path: Path) -> None:
     raw["unit_id"] = "zz_extra"
     path.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
     after = loader.load_all(units)
-    assert len(before) == 3 and len(after) == 4
+    assert len(before) >= 3 and len(after) == len(before) + 1
     assert after["zz_extra"].validate() == []
 
 
@@ -143,7 +146,7 @@ def test_hidden_and_underscore_folders_are_skipped(tmp_path: Path) -> None:
     units = _copy_units(tmp_path)
     (units / ".cache").mkdir()
     (units / "__pycache__").mkdir()
-    assert len(loader.load_all(units)) == 3
+    assert list(loader.load_all(units)) == list(loader.load_all())
 
 
 # ── ④ 옛 경로와 두 벌이 같다(S68까지 공존) ────────────────────────────────────
@@ -171,7 +174,7 @@ def test_provenance_sidecar_travels_with_generated_problems(unit: str) -> None:
 def test_name_and_terms_match_old_glossary() -> None:
     old = yaml.safe_load((_REPO / "golden" / "tutor_glossary.yaml").read_text(encoding="utf-8"))
     specs = loader.load_all()
-    assert set(old["units"]) == set(specs)
+    assert set(old["units"]) == set(_OLD_FILES)  # 옛 표는 세 단원(S68까지)
     for unit, entry in old["units"].items():
         assert specs[unit].name_ko == entry["name_ko"]
         lines = (_UNITS / unit / "glossary.md").read_text(encoding="utf-8").splitlines()
