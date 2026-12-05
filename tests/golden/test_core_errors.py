@@ -17,13 +17,23 @@ from golden.core import loader
 from golden.core.contract import UnitSpec, read_problems
 from golden.core.sim import errors as core
 from golden.eval.misconception import answers_path
+from golden.problems import UNIT_PROBLEM_FILES
 
 from golden.sim import errors as old
 
 _REPO = Path(__file__).resolve().parents[2]
-_UNITS = loader.load_all()
-# 단원 → 매칭용 표 커밋본(옛 길의 파일 이름 규칙 그대로 · S68까지 옛 경로에 있다)
-_ANSWER_FILES = {name: answers_path(name) for name in _UNITS}
+_ALL_UNITS = loader.load_all()
+# 옛 길과 비교하는 테스트는 옛 길이 아는 단원만 본다 — 4번째 단원 폴더가 생겨도(S73 · .py 수정 0)
+# 옛 함수가 모르는 이름으로 불려 깨지지 않게 한다. 옛 비교 자체는 S68에 스냅숏으로 바뀐다.
+_UNITS = {name: spec for name, spec in _ALL_UNITS.items() if name in UNIT_PROBLEM_FILES}
+assert len(_UNITS) >= 3  # 공허한 통과 방지 — 교집합이 비면 수집에서 멈춘다
+
+
+def _answer_file(name: str) -> Path:
+    """단원 → 매칭용 표 커밋본(옛 길의 파일 이름 규칙 그대로 · S68까지 옛 경로에 있다)."""
+    return answers_path(name)
+
+
 # 어느 표에도 없는 입력(오타) · 만들 수 없는 OP 코드
 _NOT_INPUTS = ("M9999", "OP_00", "op01")
 
@@ -41,7 +51,7 @@ def _outcome(call: object) -> object:
 
 def _all_inputs() -> list[str]:
     ids: set[str] = set()
-    for spec in _UNITS.values():
+    for spec in _ALL_UNITS.values():
         ids.update(core.inputs_for(spec))
     return sorted(ids) + list(_NOT_INPUTS)
 
@@ -89,7 +99,7 @@ def test_topic_misconception_matches_old(unit: str) -> None:
 @pytest.mark.parametrize("unit", sorted(_UNITS))
 def test_answer_rows_match_committed_matching_table(unit: str) -> None:
     spec = _UNITS[unit]
-    committed = json.loads(_ANSWER_FILES[unit].read_text(encoding="utf-8"))
+    committed = json.loads(_answer_file(unit).read_text(encoding="utf-8"))
     rows = core.answer_rows(spec, read_problems(spec.root))
     assert rows == committed["answers"]
     assert len(rows) == committed["count"] > 0
@@ -129,6 +139,23 @@ def test_rule_equal_to_formula_answer_is_none_even_if_answer_field_differs() -> 
     assert core.inject(pair_spec, pair_problem, "M0029") is None
 
 
+def test_topic_is_none_when_problem_has_no_topic_field() -> None:
+    # 주제 칸이 없는 문항은 주제 오개념이 없다 — 칸이 있으면 표에 있는 첫 ID.
+    # 옛 길은 단원마다 달랐다: 본문 유형으로 고르던 단원은 칸 없이 None, 연계 칸으로 고르던 단원은
+    # 칸이 없으면 ValueError. core는 규칙이 하나라 칸 없는 문항을 None으로 둔다(실데이터 90문항은
+    # 양쪽 결과가 같다 — test_topic_misconception_matches_old). 차이는 이 합성 문항에서만 난다.
+    spec = _UNITS["sys_eq"]
+    problem = dict(read_problems(spec.root)[0])
+    problem.pop("misconception_ids", None)
+    assert core.topic_misconception(spec, problem) is None
+    with pytest.raises(ValueError):
+        old.topic_misconception(problem)
+    first = core.inputs_for(spec)[0]
+    assert (
+        core.topic_misconception(spec, {**problem, "misconception_ids": ["M9999", first]}) == first
+    )
+
+
 def test_other_unit_id_is_none_and_typo_is_an_error() -> None:
     spec = _UNITS["sys_eq"]
     problem = read_problems(spec.root)[0]
@@ -146,7 +173,7 @@ def test_other_unit_id_is_none_and_typo_is_an_error() -> None:
 def _broken_copy(tmp_path: Path, unit: str, edit: object) -> UnitSpec:
     """단원 폴더 셋을 임시로 복사하고 한 단원 표를 고친 뒤 그 단원을 읽는다(원본은 그대로)."""
     target = tmp_path / "units"
-    for name, spec in _UNITS.items():
+    for name, spec in _ALL_UNITS.items():
         shutil.copytree(spec.root, target / name)
     path = target / unit / core.RULES_FILE
     original = path.read_text(encoding="utf-8")
@@ -161,6 +188,12 @@ def _set_first_op(raw: dict, value: str) -> None:
     next(r for r in raw["rules"] if r["steps"])["steps"][0]["op"] = value
 
 
+def _first_step(raw: dict, *, op01: bool) -> dict:
+    """op01 단계(변형이 필수) 또는 op01이 아닌 단계(변형이 없어야 함) 중 첫 번째."""
+    steps = (s for r in raw["rules"] for s in r["steps"])
+    return next(s for s in steps if (s["op"] == "op01") is op01)
+
+
 @pytest.mark.parametrize(
     ("edit", "message"),
     [
@@ -168,8 +201,14 @@ def _set_first_op(raw: dict, value: str) -> None:
         (lambda raw: _set_first_op(raw, "print(1)"), "연산 모음에 없는 연산"),
         (
             lambda raw: raw["rules"][-1]["steps"][0].update(variant="always"),
-            "모르는 변형",
+            "맞지 않는 변형",
         ),
+        # op01은 변형 넷 중 하나가 있어야 한다 — 빈 변형은 옛 표에 없던 행이다
+        (lambda raw: _first_step(raw, op01=True).update(variant=None), "맞지 않는 변형"),
+        # op01이 아닌 연산은 변형을 받지 않는다 — 있으면 조용히 무시하지 않고 멈춘다
+        (lambda raw: _first_step(raw, op01=False).update(variant="mul_neg"), "맞지 않는 변형"),
+        (lambda raw: raw["rules"][0]["steps"][0].update(op_code="OP_1x"), "OP_두자리"),
+        (lambda raw: raw["rules"][0]["steps"][0].update(op_code="X"), "OP_두자리"),
         (lambda raw: raw["rules"].append(dict(raw["rules"][0])), "규칙 ID 중복"),
         (lambda raw: raw.update(schema="golden.error_rules.v0"), "스키마"),
         (lambda raw: raw["rules"][0].update(steps="op01"), "steps가 목록이 아니다"),

@@ -1,6 +1,6 @@
 # 틀린 답 규칙 표(장부 B5 · S62가 옛 주입기 `golden/sim/errors.py`의 표에서 옮겨 적음 — 손으로 쓴 값 없음)
 # 행 = 오개념 ID 또는 OP 코드 → 단계 목록. 단계 = (연산 이름 · 변형 · op_code). 조건문·식 없음(데이터).
-# 연산 이름은 core 연산 모음의 이름이다(S64가 `core/sim/errors.py`로 옮긴다 · 지금은 옛 함수 이름에서 밑줄만 뗐다).
+# 연산 이름은 core 연산 모음 `core/sim/errors.py` `OPERATIONS`의 열쇠다(S64 · 옛 함수 이름에서 밑줄만 뗀 그대로).
 schema: golden.error_rules.v1
 rules:
 - id: M0564

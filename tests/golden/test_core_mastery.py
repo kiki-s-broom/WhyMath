@@ -10,8 +10,11 @@ import pytest
 from golden.core import loader
 from golden.core import mastery as core
 from golden.mastery import bkt, bkt_initial
+from golden.problems import UNIT_PROBLEM_FILES
 
-_UNITS = loader.load_all()
+# 옛 길과 비교하므로 옛 길이 아는 단원만 본다 — 4번째 단원 폴더가 생겨도(S73 · .py 수정 0) 깨지지 않게
+_UNITS = {n: s for n, s in loader.load_all().items() if n in UNIT_PROBLEM_FILES}
+assert len(_UNITS) >= 3  # 공허한 통과 방지
 _PRIORS = [0.0, 0.05, 0.2, 0.37, 0.5, 0.81, 0.99, 1.0]
 
 

@@ -14,12 +14,15 @@ import pytest
 from golden.core import loader
 from golden.core import tutor as core
 from golden.core.contract import read_problems
+from golden.problems import UNIT_PROBLEM_FILES
 from golden.store import TurnRow
 
 from golden import tutor as old
 
 _REPO = Path(__file__).resolve().parents[2]
-_UNITS = loader.load_all()
+# 옛 길과 비교하므로 옛 길이 아는 단원만 본다 — 4번째 단원 폴더가 생겨도(S73 · .py 수정 0) 깨지지 않게
+_UNITS = {n: s for n, s in loader.load_all().items() if n in UNIT_PROBLEM_FILES}
+assert len(_UNITS) >= 3  # 공허한 통과 방지
 
 
 def _history(n: int) -> list[TurnRow]:

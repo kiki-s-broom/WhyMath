@@ -27,7 +27,6 @@ import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -529,9 +528,9 @@ _TOKEN = re.compile(r"\s*(?:(?P<num>\d+(?:\.\d+)?)|(?P<var>[xy])|(?P<op>[-+*/()]
 class _LinearParser:
     """`=0` 꼴 좌변 일차식 문자열 → (x 계수, y 계수, 상수). SymPy 파서를 부르지 않는다.
 
-    CAS 파서는 안전 진입점(`whymath_backend.l3.safe_parse`)으로만 불러야 하는데(tests/infra
-    CAS 진입점 거버넌스), 주입기는 옛 모듈을 import하지 않는다(`test_sim_errors.py` — LLM·옛
-    로더 없음). 그래서 일차식만 읽는 작은 재귀 하강 파서를 둔다. 곱은 한쪽이 상수일 때만,
+    옛 주입기에서 그대로 옮겼다(옛 주입기는 옛 모듈을 import하지 않으려고 이 파서를 두었다 ·
+    core는 채점기 `core.grade`를 거쳐 안전 진입점 `safe_parse`를 쓰지만, 식 칸 읽기는 옛 결과와
+    같게 이 파서로 한다). 일차식만 읽는 작은 재귀 하강 파서다. 곱은 한쪽이 상수일 때만,
     나눗셈은 상수로만 허용한다(그 밖은 일차식이 아니므로 ValueError). 수는 분수로 정확히 읽는다.
     """
 
@@ -629,7 +628,7 @@ def _solve_pair(first: _Line, second: _Line) -> _Pair | None:
 
 @dataclass(frozen=True)
 class _SysInfo:
-    """연립 문항 한 개 — 식 문자열 2개와 그 계수, 정답 순서쌍."""
+    """식 두 개 문항 한 개 — 식 문자열 2개와 그 계수, 정답 순서쌍."""
 
     texts: tuple[str, str]
     lines: tuple[_Line, _Line]
@@ -908,6 +907,8 @@ class _Operation:
 
     read: Callable[[Problem], Any]
     make: Callable[[Any, str | None], list[str]]
+    # 표가 이 연산에 적을 수 있는 변형 — 부호 연산만 변형이 꼭 있고, 나머지는 없음(None)만
+    variants: tuple[str | None, ...] = (None,)
 
 
 def _pair_candidates(
@@ -936,7 +937,7 @@ def _ray_candidates(
 
 OPERATIONS: Mapping[str, _Operation] = {
     # 본문 일차식
-    "op01": _Operation(_info, _op01),
+    "op01": _Operation(_info, _op01, VARIANTS),
     "op02": _Operation(_info, _op02),
     "op03": _Operation(_info, _op03),
     "op04": _Operation(_info, _op04),
@@ -991,6 +992,10 @@ class Rule:
         return all(step.op_code != self.id for step in self.steps)
 
 
+# OP 코드 꼴(`OP_00` 미분류 · `OP_01`~ 오류 유형 — 정본 `golden.sim.seed_extract.OP_CODES`)
+_OP_CODE = re.compile(r"OP_\d{2}")
+
+
 def _read_step(rule_id: str, raw: object) -> Step:
     """표의 단계 한 칸 → `Step`. 모르는 연산·변형은 멈춘다(빈 답이 "안 맞는다"로 숨지 않게)."""
     if not isinstance(raw, dict) or set(raw) != {"op", "variant", "op_code"}:
@@ -998,14 +1003,15 @@ def _read_step(rule_id: str, raw: object) -> Step:
     op, variant, op_code = raw["op"], raw["variant"], raw["op_code"]
     if op not in OPERATIONS:
         raise ValueError(f"{rule_id}: 연산 모음에 없는 연산 {op!r}")
-    if variant is not None and variant not in VARIANTS:
-        raise ValueError(f"{rule_id}: 모르는 변형 {variant!r}")
-    if not isinstance(op_code, str) or not op_code:
-        raise ValueError(f"{rule_id}: op_code가 비었다")
+    if variant not in OPERATIONS[op].variants:
+        # 옛 주입기처럼 읽기에서 막는다 — 부호 연산에 변형이 없으면 계산이 한 번도 틀리지 않아
+        # 그 규칙은 늘 빈 답이 되고, 다른 연산에 적은 변형은 아무 말 없이 무시된다
+        raise ValueError(f"{rule_id}: 연산 {op}에 맞지 않는 변형 {variant!r}")
+    if not isinstance(op_code, str) or not _OP_CODE.fullmatch(op_code):
+        raise ValueError(f"{rule_id}: op_code는 OP_두자리 꼴이어야 한다({op_code!r})")
     return Step(op=op, variant=variant, op_code=op_code)
 
 
-@lru_cache(maxsize=None)
 def _rules_at(root: Path) -> dict[str, Rule]:
     """단원 폴더 → 오개념 ID(또는 OP 코드) → 규칙(파일 순서). 틀린 표는 빈 표로 두지 않고 멈춘다."""
     path = root / RULES_FILE
@@ -1030,11 +1036,10 @@ def _rules_at(root: Path) -> dict[str, Rule]:
 
 
 def rules(spec: UnitSpec) -> dict[str, Rule]:
-    """그 단원의 규칙 표(처음 한 번 읽고 기억한다)."""
+    """그 단원의 규칙 표 — 부를 때마다 파일에서 읽는다(공통 규칙 4 · 캐싱 금지)."""
     return _rules_at(spec.root)
 
 
-@lru_cache(maxsize=None)
 def _ids_beside(units_root: Path) -> frozenset[str]:
     """같은 `units/` 아래 단원 폴더 전부의 규칙 ID 합집합.
 
