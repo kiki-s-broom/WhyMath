@@ -275,3 +275,25 @@ def test_generate_default_out_is_the_unit_regen_folder(
     unit_run = tmp_path / "golden" / "content" / "linear_ineq" / "regen" / f"r{_ROUND}"
     assert (unit_run / "candidates.jsonl").is_file()
     assert not (tmp_path / "phase2_regen").exists()
+
+
+# ── 5. 실제 3회차 기록(S59 ⑫ · Kiki 머신 2026-12-05) ─────────────────────────
+
+
+def test_committed_r3_failure_agrees_with_the_live_file() -> None:
+    """3회차 실제 기록: `LI-24` 교체 실패 · 문항 파일은 그대로(`A-009`) · 사이드카와 결과 파일이 맞는다."""
+    run = gen.regen_run_dir(3, "linear_ineq")
+    result = json.loads((run / "regen_result.json").read_text(encoding="utf-8"))
+    assert result["targets"] == [_DEFECT] and result["replaced"] == []
+    assert result["success_rate"] == 0.0 and result["candidates"] == 4
+    assert result["failed"][0]["id"] == _DEFECT
+    assert "결과를 바꿀 수 없다" in result["kiki_review_minutes_note"]
+    live = {p["id"]: p for p in json.loads(_PROBLEMS.read_text(encoding="utf-8"))}
+    assert len(live) == 30 and live[_DEFECT]["cand_id"] == "A-009"
+    # 교체되지 않은 까닭이 기록과 같다 — 후보 넷 모두 자리의 슬롯 둘을 함께 갖지 않는다
+    slots = set(live[_DEFECT]["misconception_ids"])
+    cands = rv.load_candidates(run / "candidates.jsonl")
+    assert len(cands) == 4 and not any(slots <= set(c["misconception_ids"]) for c in cands)
+    entries = json.loads(_PROVENANCE.read_text(encoding="utf-8"))["regeneration"]
+    assert [e["round"] for e in entries] == [3]
+    assert entries[0]["failed"] == result["failed"] and entries[0]["replaced"] == []

@@ -54,5 +54,25 @@
     "≤": 8,
     "≥": 7
   },
-  "answer_signs_note": "스펙 inequality_signs는 제안값 — 대조 기록만(강제 안 함)"
+  "answer_signs_note": "스펙 inequality_signs는 제안값 — 대조 기록만(강제 안 함)",
+  "regeneration": [
+    {
+      "round": 3,
+      "date": "2026-12-05",
+      "regen_dir": "golden/content/linear_ineq/regen/r3",
+      "targets": [
+        "LI-24"
+      ],
+      "replaced": [],
+      "failed": [
+        {
+          "id": "LI-24",
+          "reason": "맞는 후보 없음 — 합의 통과 0 · 살린 불일치 0 가운데 난이도 3·슬롯 M0564,M0028에 맞고 건너뛰지 않은 후보가 없다(건너뜀 0)"
+        }
+      ],
+      "candidates": 4,
+      "kiki_review_minutes": null,
+      "kiki_review_minutes_note": "불일치 4개는 보지 않음 — 모두 살려도 기계 조건(난이도·오개념 슬롯·식 중복·힌트·V2)에 맞는 후보가 없어 Kiki 판정이 결과를 바꿀 수 없다"
+    }
+  ]
 }

@@ -558,25 +558,17 @@ def pick_replacements(
         for bucket, pool in (("consensus", consensus), ("saved", saved)):
             for cid in sorted(pool):
                 cand = by_id[cid]
-                if cid in used or cand.get("difficulty") != target.difficulty:
+                if cid in used:
                     continue
-                if not set(target.misconception_ids) <= {
-                    str(m) for m in cand.get("misconception_ids") or []
-                }:
-                    continue
-                key = combo_key(cand, spec.answer_type)
-                if key in keys:
-                    pick.skipped.append((cid, "남은 문항·앞서 고른 후보와 식이 같다"))
-                    continue
-                if hint_leaks_answer(cand, spec.answer_type):
-                    pick.skipped.append((cid, "힌트가 정답 성분을 말한다"))
-                    continue
-                if v2_reasons(cand, spec):
-                    pick.skipped.append((cid, "V2 재검산 실패"))
+                why = regen_misfit(cand, target, keys, spec)
+                if why == "":
+                    continue  # 난이도·슬롯이 다른 후보는 건너뜀 목록에 적지 않는다
+                if why is not None:
+                    pick.skipped.append((cid, why))
                     continue
                 pick.new, pick.bucket = cand, bucket
                 used.add(cid)
-                keys.add(key)
+                keys.add(combo_key(cand, spec.answer_type))
                 break
             if pick.new is not None:
                 break
@@ -588,6 +580,28 @@ def pick_replacements(
             )
         picks.append(pick)
     return picks
+
+
+def regen_misfit(
+    cand: dict[str, Any], target: RegenTarget, keys: set[Any], spec: Spec
+) -> str | None:
+    """후보가 재생성 자리에 맞지 않는 까닭 — 맞으면 None(기계 조건만 · 사람 판정은 따로).
+
+    난이도가 다르거나 자리의 오개념 슬롯을 다 갖지 않으면 빈 문자열(건너뜀 목록에 적지 않는 꼴),
+    `keys`(남은 문항·앞서 고른 후보의 식)와 같거나 힌트가 정답을 말하거나
+    V2 재검산이 실패하면 그 사유.
+    """
+    if cand.get("difficulty") != target.difficulty:
+        return ""
+    if not set(target.misconception_ids) <= {str(m) for m in cand.get("misconception_ids") or []}:
+        return ""
+    if combo_key(cand, spec.answer_type) in keys:
+        return "남은 문항·앞서 고른 후보와 식이 같다"
+    if hint_leaks_answer(cand, spec.answer_type):
+        return "힌트가 정답 성분을 말한다"
+    if v2_reasons(cand, spec):
+        return "V2 재검산 실패"
+    return None
 
 
 def _dump_problems(problems: Sequence[dict[str, Any]]) -> str:
@@ -710,12 +724,36 @@ def run_regenerate(
         minutes_note = "불일치 0개 — Kiki 검토 없음"
     else:
         trial = pick_replacements(targets, problems, candidates, consensus, set(), spec)
-        if any(p.new is None for p in trial):
+        # 합의 통과로 못 채운 자리마다, 불일치 후보 하나하나를 기계 조건(난이도·슬롯·
+        # 남은 문항과 식 중복·힌트·V2)에 대 본다. 하나라도 맞으면 Kiki 판정이 결과를
+        # 바꿀 수 있으니 판정을 요구한다. 하나도 맞지 않을 때만(S59 ⑫ — 후보가 자리의
+        # 슬롯을 다 갖지 못함) 교체 실패로 기록한다. 「모두 살려 차례로 고르기」로 재면
+        # 대상이 여럿일 때 식 중복 때문에 일부만 살리는 편이 더 채우는 경우를 놓친다
+        # (golden-reviewer 반례) — 그래서 후보·자리를 하나씩 따로, 넉넉한 쪽으로 잰다.
+        unfilled = [t for t, p in zip(targets, trial, strict=True) if p.new is None]
+        kept_keys = {
+            combo_key(p, spec.answer_type)
+            for p in problems
+            if p["id"] not in {t.problem_id for t in targets}
+        }
+        by_id = {str(c["cand_id"]): c for c in candidates}
+        usable = sorted(
+            cid
+            for cid in disagree
+            if any(regen_misfit(by_id[cid], t, set(kept_keys), spec) is None for t in unfilled)
+        )
+        if usable:
             raise RegenError(
-                f"불일치 {len(disagree)}개를 Kiki가 봐야 한다(합의 통과로 다 채우지 못함) — "
-                f"판정 파일이 없다: {decisions_path}"
+                f"불일치 {len(disagree)}개를 Kiki가 봐야 한다(합의 통과로 다 채우지 못함 · "
+                f"자리에 맞을 수 있는 불일치 {usable[:3]}) — 판정 파일이 없다: {decisions_path}"
             )
-        minutes_note = f"불일치 {len(disagree)}개는 보지 않음 — 합의 통과로 모두 교체됨"
+        if not unfilled:
+            minutes_note = f"불일치 {len(disagree)}개는 보지 않음 — 합의 통과로 모두 교체됨"
+        else:
+            minutes_note = (
+                f"불일치 {len(disagree)}개는 보지 않음 — 모두 살려도 기계 조건(난이도·오개념 "
+                "슬롯·식 중복·힌트·V2)에 맞는 후보가 없어 Kiki 판정이 결과를 바꿀 수 없다"
+            )
     picks = pick_replacements(targets, problems, candidates, consensus, saved, spec)
     if zero_candidates:
         for p in picks:

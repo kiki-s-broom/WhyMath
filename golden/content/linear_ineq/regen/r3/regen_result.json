@@ -1,0 +1,76 @@
+{
+  "round": 3,
+  "date": "2026-12-05",
+  "regen_dir": "golden/content/linear_ineq/regen/r3",
+  "targets": [
+    "LI-24"
+  ],
+  "replaced": [],
+  "failed": [
+    {
+      "id": "LI-24",
+      "reason": "맞는 후보 없음 — 합의 통과 0 · 살린 불일치 0 가운데 난이도 3·슬롯 M0564,M0028에 맞고 건너뛰지 않은 후보가 없다(건너뜀 0)"
+    }
+  ],
+  "candidates": 4,
+  "kiki_review_minutes": null,
+  "kiki_review_minutes_note": "불일치 4개는 보지 않음 — 모두 살려도 기계 조건(난이도·오개념 슬롯·식 중복·힌트·V2)에 맞는 후보가 없어 Kiki 판정이 결과를 바꿀 수 없다",
+  "success_rate": 0.0,
+  "verified": true,
+  "regen_yield": 0.0,
+  "v1_fail": 0,
+  "v2_fail": 0,
+  "v3_fail": 0,
+  "v4": {
+    "consensus": 0,
+    "disagree": 4,
+    "reject": 0
+  },
+  "saved_disagree": 0,
+  "tokens_generate": {
+    "A": {
+      "gen_model": "deepseek/deepseek-v4.1-flash",
+      "requested": 2,
+      "written": 2,
+      "calls": 1,
+      "input_tokens": 1516,
+      "output_tokens": 7042
+    },
+    "B": {
+      "gen_model": "qwen3-coder:30b",
+      "requested": 2,
+      "written": 2,
+      "calls": 2,
+      "input_tokens": 3048,
+      "output_tokens": 535
+    }
+  },
+  "tokens_review": {
+    "A": {
+      "seat": "A",
+      "model": "deepseek/deepseek-v4-pro",
+      "calls": 4,
+      "errors": 0,
+      "error_kinds": {},
+      "input_tokens": 5359,
+      "output_tokens": 478,
+      "tokens_unknown_calls": 0,
+      "elapsed_s": 7.1
+    },
+    "B": {
+      "seat": "B",
+      "model": "qwen3:32b",
+      "calls": 4,
+      "errors": 0,
+      "error_kinds": {},
+      "input_tokens": 5712,
+      "output_tokens": 377,
+      "tokens_unknown_calls": 0,
+      "elapsed_s": 47.4
+    }
+  },
+  "cost_usd": null,
+  "skipped": {
+    "LI-24": []
+  }
+}

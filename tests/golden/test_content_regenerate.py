@@ -468,6 +468,82 @@ def test_disagreement_without_decisions_refuses_and_writes_nothing(tmp_path: Pat
     assert not (tmp_path / "regen" / "regen_result.json").exists()
 
 
+def test_disagreement_that_cannot_fill_any_slot_is_failure_not_kiki_review(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """S59 ⑫ — 불일치를 모두 살려도 자리를 못 채우면(슬롯·난이도가 다름) Kiki 판정을 요구하지 않는다.
+
+    결과를 바꿀 수 없는 검토는 검토 시간을 쓰게만 한다. 교체 실패로 기록하고 문항 파일은 그대로다.
+    """
+    problems, provenance = _setup(tmp_path)
+    snapshot = problems.read_bytes()
+    cands = [
+        _cand("R1A-001", 7, -3, misconception_ids=["M0021"]),  # 슬롯이 다르다
+        _cand("R1B-001", 5, 1, level=2),  # 난이도가 다르다
+    ]
+    _write_run(tmp_path / "regen", cands, {"R1A-001": "disagree", "R1B-001": "disagree"})
+    assert _review_cli(tmp_path, problems, provenance) == 0
+    out = capsys.readouterr().out
+    assert f"REGEN_FAILED {_TARGET}" in out and "REGEN_REFUSED" not in out
+    assert problems.read_bytes() == snapshot
+    assert not (tmp_path / "replaced").exists()
+    result = json.loads((tmp_path / "regen" / "regen_result.json").read_text("utf-8"))
+    assert result["success_rate"] == 0.0 and result["kiki_review_minutes"] is None
+    assert "결과를 바꿀 수 없다" in result["kiki_review_minutes_note"]
+    assert "맞는 후보 없음" in result["failed"][0]["reason"]
+
+
+def test_one_usable_disagreement_still_needs_kiki(tmp_path: Path) -> None:
+    """대조 — 불일치 가운데 하나라도 살리면 자리를 채울 수 있으면 지금처럼 판정을 요구한다(exit 2)."""
+    problems, provenance = _setup(tmp_path)
+    snap = (problems.read_bytes(), provenance.read_bytes())
+    cands = [_cand("R1A-001", 7, -3, misconception_ids=["M0021"]), _cand("R1B-001", 5, 1)]
+    _write_run(tmp_path / "regen", cands, {"R1A-001": "disagree", "R1B-001": "disagree"})
+    assert _review_cli(tmp_path, problems, provenance) == 2
+    assert (problems.read_bytes(), provenance.read_bytes()) == snap
+    assert not (tmp_path / "regen" / "regen_result.json").exists()
+
+
+def test_two_targets_where_partial_saving_fills_more_still_need_kiki(tmp_path: Path) -> None:
+    """대상 둘 반례(golden-reviewer) — 불일치를 「모두」 살려 차례로 고르면 채우는 자리 수가 같지만,
+    일부만 살리면 더 채울 수 있다. 이때 판정 생략은 결과를 바꿀 수 있는 검토를 숨기므로 거부해야 한다.
+
+    SE-06(난이도 1 · M0029) · SE-07(난이도 1 · M0021).
+    - 합의 C(`R1A-001`)는 SE-07에만 맞고 식 K.
+    - 불일치 D1(`R1A-002`)은 SE-06에 맞고 식이 C와 같은 K, D2(`R1B-001`)도 SE-06에 맞고 식이 다르다.
+    - 모두 살리면 SE-06←D1 뒤 SE-07의 C가 식 중복으로 빠져 1자리(살리지 않아도 SE-07←C로 1자리).
+    - D2만 살리면 2자리 — 판정이 결과를 바꾼다.
+    """
+    problems, provenance = _setup(tmp_path)
+    snap = (problems.read_bytes(), provenance.read_bytes())
+    slots = {p["id"]: p["misconception_ids"] for p in _problems()}
+    assert slots["SE-06"] == ["M0029"] and slots["SE-07"] == ["M0021"]  # 픽스처 전제
+    cands = [
+        _cand("R1A-001", 7, -3, misconception_ids=["M0021"]),
+        _cand("R1A-002", 7, -3),
+        _cand("R1B-001", 5, 1),
+    ]
+    buckets = {"R1A-001": "consensus", "R1A-002": "disagree", "R1B-001": "disagree"}
+    _write_run(tmp_path / "regen", cands, buckets)
+    code = rv.main(
+        [
+            "--regenerate",
+            "SE-06,SE-07",
+            "--regen-dir",
+            str(tmp_path / "regen"),
+            "--out",
+            str(problems),
+            "--provenance",
+            str(provenance),
+            "--archive-dir",
+            str(tmp_path / "replaced"),
+        ]
+    )
+    assert code == 2
+    assert (problems.read_bytes(), provenance.read_bytes()) == snap
+    assert not (tmp_path / "regen" / "regen_result.json").exists()
+
+
 def test_saved_disagreement_replaces_and_review_minutes_are_kept(tmp_path: Path) -> None:
     problems, provenance = _setup(tmp_path)
     decisions = "시작: 2026-12-03T10:00+09:00\n종료: 2026-12-03T10:04+09:00\n살림: R1B-001\n"
