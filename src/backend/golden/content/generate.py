@@ -88,6 +88,9 @@ REJECTS_PATH = REPO_ROOT / "golden" / "content" / "generate_rejects.jsonl"
 # 재생성(S48) — 확정 문항 파일(대상 자리의 난이도·오개념 슬롯을 읽는 곳)과 회차 폴더 뿌리
 SYS_EQ_PROBLEMS_PATH = REPO_ROOT / "golden" / "data" / "problems_sys_eq.json"
 REGEN_DIR = REPO_ROOT / "golden" / "content" / "regen"
+# 2단계 연립의 재생성 경로는 위 두 상수 그대로 둔다(S48 기록이 그 자리에 있다) · 그 밖의 단원은
+# 단원 파일(`problems_<unit>.json`)과 단원 폴더(`golden/content/<unit>/regen/`)를 쓴다(S59 ⑫)
+_PHASE2_UNIT = "sys_eq"
 # 재생성 좌석당 후보 수 = 자리 수 × 이 비율(올림) — 1회차와 같은 비율(좌석당 45개 ÷ 30자리 = 1.5)
 REGEN_PER_SEAT_RATIO = (45, 30)
 
@@ -812,7 +815,9 @@ async def generate(
 # 프롬프트로 가는 길(`subset_spec`)은 (난이도, 오개념 ID)만 받으므로
 # 문항 ID·본문·결함 사유·학생 문장이 실릴 수 없다.
 
-_TARGET_ID = re.compile(r"^SE-\d{2}$")
+# 대상 ID 접두 — 스펙의 확정 ID 접두(`LI-` 등)를 받는다 · 주지 않으면 2단계 규칙 `SE-`(S59 ⑫)
+DEFAULT_TARGET_PREFIX = "SE-"
+_PREFIX_SHAPE = re.compile(r"^[A-Z]{2}-$")
 
 
 @dataclass(frozen=True)
@@ -828,12 +833,18 @@ class RegenTarget:
         return (self.difficulty, self.misconception_ids)
 
 
-def parse_target_ids(text: str) -> list[str]:
-    """`SE-06,SE-11` → ID 목록. 형식이 틀리거나 겹치면 ValueError(조용히 건너뛰지 않는다)."""
+def parse_target_ids(text: str, prefix: str = DEFAULT_TARGET_PREFIX) -> list[str]:
+    """`SE-06,SE-11`(일차부등식 스펙이면 `LI-24`) → ID 목록.
+
+    형식이 틀리거나 겹치거나 다른 단원 접두면 ValueError(조용히 건너뛰지 않는다).
+    """
+    if not _PREFIX_SHAPE.match(prefix):
+        raise ValueError(f"대상 ID 접두는 대문자 두 글자와 '-'다(받은 값 {prefix!r})")
+    shape = re.compile(rf"^{re.escape(prefix)}\d{{2}}$")
     ids = [t for t in re.split(r"[,\s]+", text) if t]
-    bad = [t for t in ids if not _TARGET_ID.match(t)]
+    bad = [t for t in ids if not shape.match(t)]
     if not ids or bad:
-        raise ValueError(f"재생성 대상은 SE-01 꼴 ID다(받은 값 {text!r})")
+        raise ValueError(f"재생성 대상은 {prefix}01 꼴 ID다(받은 값 {text!r})")
     if len(set(ids)) != len(ids):
         raise ValueError(f"재생성 대상이 겹친다: {ids}")
     return ids
@@ -874,9 +885,21 @@ def regen_id_prefix(round_no: int, seat: str) -> str:
     return f"R{round_no}{seat}"
 
 
-def regen_run_dir(round_no: int) -> Path:
-    """회차 폴더(`golden/content/regen/r<회차>`) — 후보·버림·검증 보고·판정·결과가 함께 산다."""
-    return REGEN_DIR / f"r{round_no}"
+def regen_run_dir(round_no: int, unit: str = _PHASE2_UNIT) -> Path:
+    """회차 폴더 — 후보·버림·검증 보고·판정·결과가 함께 산다.
+
+    연립은 2단계 경로(`golden/content/regen/r<회차>`) 그대로, 그 밖은 단원 폴더
+    (`golden/content/<unit>/regen/r<회차>`)라 같은 회차 번호가 두 단원에서 섞이지 않는다.
+    """
+    root = REGEN_DIR if unit == _PHASE2_UNIT else REPO_ROOT / "golden" / "content" / unit / "regen"
+    return root / f"r{round_no}"
+
+
+def unit_problems_path(unit: str) -> Path:
+    """재생성 대상을 읽는 확정 문항 파일 — 연립은 2단계 상수, 그 밖은 `problems_<unit>.json`."""
+    if unit == _PHASE2_UNIT:
+        return SYS_EQ_PROBLEMS_PATH
+    return REPO_ROOT / "golden" / "data" / f"problems_{unit}.json"
 
 
 # ── 로컬 좌석 진단(--probe) ─────────────────────────────────────────────────────
@@ -967,10 +990,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--regenerate",
         default=None,
-        help="결함 문항 재생성(S48) — 대상 ID(SE-06,SE-11). 그 자리의 난이도·오개념 슬롯만 "
-        "스펙 부분집합으로 넘긴다",
+        help="결함 문항 재생성(S48) — 대상 ID(SE-06,SE-11 · 일차부등식 스펙이면 LI-24). 그 자리의 "
+        "난이도·오개념 슬롯만 스펙 부분집합으로 넘긴다",
     )
-    parser.add_argument("--problems", type=Path, default=SYS_EQ_PROBLEMS_PATH)
+    parser.add_argument(
+        "--problems", type=Path, default=None, help="기본: 스펙 단원의 확정 문항 파일"
+    )
     parser.add_argument(
         "--round",
         type=int,
@@ -998,10 +1023,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     rejects_path: Path = REJECTS_PATH if args.rejects is None else args.rejects
     id_prefix: str | None = None
     if args.regenerate is not None:
-        targets = load_regen_targets(args.problems, parse_target_ids(args.regenerate))
+        problems_path: Path = args.problems or unit_problems_path(spec.unit)
+        prefix = spec.id_prefix or DEFAULT_TARGET_PREFIX
+        targets = load_regen_targets(problems_path, parse_target_ids(args.regenerate, prefix))
+        run_dir = regen_run_dir(args.round, spec.unit)
         spec = regen_spec(spec, targets)
         n = regen_n_per_seat(len(targets)) if args.n is None else args.n
-        run_dir = regen_run_dir(args.round)
         out_path = run_dir / "candidates.jsonl" if args.out is None else args.out
         rejects_path = run_dir / "generate_rejects.jsonl" if args.rejects is None else args.rejects
         id_prefix = regen_id_prefix(args.round, args.seat)

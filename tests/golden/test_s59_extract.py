@@ -93,7 +93,12 @@ def _run_dir(
         "skipped_sessions": 720 - len(rows) if skipped is None else skipped,
         "notes": ["unit=linear_ineq"] if notes is None else notes,
         "blocking_failures": ["M3", _SENTENCE],
-        "unit_confusion": {"linear_ineq": {"sessions": 0, "turns": 0}},
+        "unit_confusion": {  # 러너가 쓰는 실제 모양(metrics.unit_confusion · S59 실행 run_meta와 같다)
+            "sessions": 2,
+            "turns": 3,
+            "by_unit": {"linear_ineq": {"sessions": 2, "turns": 3}},
+            "by_term": {"기울기": 2},
+        },
         "degraded_tutor_turns": 0,
     }
     (out / "sim_report.json").write_text(json.dumps(report, ensure_ascii=False), "utf-8")
@@ -159,7 +164,8 @@ def test_live_run_passes_and_copies_no_sentence(tmp_path: Path) -> None:
     # 문장·detail은 평문으로도 없다(run_meta 원본의 base64 안에만 있다 — 한 글자도 평문으로 나오지 않음)
     assert _SENTENCE not in text and _DETAIL not in text and "모르겠어요" not in text
     run = _line(text, "S59_RUN")
-    assert "blocking=['M3']" in run and "confusion_sessions=0" in run
+    assert "blocking=['M3']" in run
+    assert "confusion_sessions=2 confusion_turns=3 confusion_by_term={'기울기': 2}" in run
     assert "grade_has_range=True" in _line(text, "S59_M3_RESCORED")
     assert _line(text, "S59_SYMPY") == "S59_SYMPY domain=integer mismatched=[]"
     inj = _line(text, "S59_INJ")

@@ -786,20 +786,21 @@ def run_regenerate(
 
 def regen_main(args: argparse.Namespace) -> int:
     """`--regenerate SE-06` 교체 단계. 거부는 exit 2(아무것도 쓰지 않음) · 실패 자리가 있어도 0."""
-    run_dir: Path = args.regen_dir or regen_run_dir(args.round)
+    spec = load_spec(args.spec)
+    run_dir: Path = args.regen_dir or regen_run_dir(args.round, spec.unit)
     result_path = run_dir / "regen_result.json"
     if result_path.exists():
         print(f"REGEN_REFUSED 이미 교체 단계를 돌렸다(덮어쓰지 않는다): {result_path}")
         return 2
     try:
         result = run_regenerate(
-            parse_target_ids(args.regenerate),
+            parse_target_ids(args.regenerate, id_prefix(spec)),
             round_no=args.round,
             run_dir=run_dir,
             problems_path=args.out,
             provenance_path=args.provenance,
             archive_dir=args.archive_dir,
-            spec=load_spec(args.spec),
+            spec=spec,
             today=datetime.now(UTC).date().isoformat(),
             allow_fake=os.environ.get("GOLDEN_FAKE_LLM") == "1",
         )
@@ -926,7 +927,8 @@ def fill_from_extra_round(
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI — `python -m golden.content.review --decisions <판정 파일>`(S39 확정) ·
     `--spec golden/content/spec_linear_ineq.yaml`(S58 · 범위 답 단원 확정) ·
-    `--regenerate SE-06`(S48 결함 자리 교체 — 대상 ID·회차 폴더가 연립 전용이라 지금은 연립만).
+    `--regenerate SE-06`(S48 결함 자리 교체 — 대상 ID 접두·회차 폴더는 스펙 단원을 따른다 ·
+    일차부등식이면 `--regenerate LI-24 --round 3` · S59 ⑫).
 
     경로 칸(`--decisions`·`--report`·`--candidates`·`--out`·`--provenance`)을 주지 않으면 스펙의
     단원으로 정한다(`unit_paths` — 연립 스펙이면 2단계 경로 그대로)."""
@@ -945,12 +947,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--regenerate",
         default=None,
-        help="결함 자리 교체(S48) — 대상 ID(SE-06,SE-11). 회차 폴더의 후보·검증 보고·판정을 읽어 "
-        "같은 ID로 교체하고 교체 전 문항은 보관 폴더로 옮긴다",
+        help="결함 자리 교체(S48) — 대상 ID(SE-06,SE-11 · 일차부등식 스펙이면 LI-24). "
+        "회차 폴더의 후보·검증 보고·판정을 읽어 같은 ID로 교체하고 "
+        "교체 전 문항은 보관 폴더로 옮긴다",
     )
     parser.add_argument("--round", type=int, default=1, help="재생성 회차(S48)")
     parser.add_argument(
-        "--regen-dir", type=Path, default=None, help="회차 폴더(기본 regen/r<회차>)"
+        "--regen-dir",
+        type=Path,
+        default=None,
+        help="회차 폴더(기본: 연립 regen/r<회차> · 그 밖 <단원>/regen/r<회차>)",
     )
     parser.add_argument("--archive-dir", type=Path, default=ARCHIVE_DIR)
     parser.add_argument(
