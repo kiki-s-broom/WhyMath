@@ -8,6 +8,8 @@
 5. 러너 스텝은 러너 명령 자신이다(파이프·echo·`|| true`가 종료 코드를 가리지 않게) · 잡의 마지막
    스텝도 러너다.
 6. 빨강이면 열린 PR에 `sim-red` 라벨을 붙이는 잡은 그대로다.
+7. S65: 세 러너 스텝 모두 `--engine core`다(새 길 — 서버·문항 은행·주입기 전부 core · 러너가 받는 값).
+8. 잡 이름·머리 주석의 세션 수 표기가 실제 스텝과 맞는다(낡은 「240 = 120 × 2단원」 표기 금지 · S65 검토).
 """
 
 from __future__ import annotations
@@ -89,6 +91,28 @@ def test_runner_steps_are_the_bare_runner_command(workflow: dict[str, Any]) -> N
         text = str(step["run"]).strip()
         assert "\n" not in text and not re.search(r"[|;&]|\becho\b|\|\|", text), text
     assert _RUNNER in str(steps[-1].get("run", ""))
+
+
+def test_all_three_steps_run_the_core_engine(workflow: dict[str, Any]) -> None:
+    # S65: 야간 스모크는 새 길(core)을 잰다 — 한 스텝이라도 빠지면 그 단원은 옛 길만 재는 셈이다
+    args = [_args(s) for s in _runner_steps(workflow)]
+    assert len(args) == 3
+    assert [a.get("--engine") for a in args] == ["core", "core", "core"]
+    assert "core" in run.ENGINE_CHOICES and run.DEFAULT_ENGINE == "legacy"  # 플래그가 실제로 있다
+
+
+def test_job_name_and_header_match_the_steps(workflow: dict[str, Any]) -> None:
+    # S65 검토: 단원을 더할 때 잡 이름·머리 주석이 옛 숫자로 남지 않게 실제 스텝에서 낸 값과 대조한다
+    args = [_args(s) for s in _runner_steps(workflow)]
+    want = f"{sum(int(a['--sessions']) for a in args)} = 120 × {len(args)}단원"
+    assert want == "360 = 120 × 3단원"
+    assert want in workflow["jobs"]["sim-smoke"]["name"]
+    header = _WORKFLOW.read_text(encoding="utf-8").split("\nname:", 1)[0]
+    assert want in header
+    # 낡은 표기 — 이력 줄(「120 → 240 → 360」)은 괜찮지만 현재 상태를 240·두 단원으로 적으면 안 된다
+    for stale in ("240세션", "× 2단원", "두 단원", "둘 중 하나"):
+        assert stale not in header, stale
+        assert stale not in workflow["jobs"]["sim-smoke"]["name"], stale
 
 
 def test_label_job_still_follows_failure(workflow: dict[str, Any]) -> None:

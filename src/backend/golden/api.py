@@ -1,6 +1,10 @@
 """골든 패스 HTTP 엔드포인트 3개(session · next · answer, 접두 /golden) — S4가 채운다.
 
 서버: `uvicorn golden.api:app`. 옛 `create_app`에는 등록하지 않는다(파사드 분리 — 옛 앱은 그대로).
+
+S65: 문항 고르기·채점·튜터 프롬프트·bkt 섀도 계산은 엔진(`golden.engine`)이 한다. 요청마다
+`GOLDEN_ENGINE=core|legacy`(기본 legacy)를 읽어 엔진을 고르고, 모르는 값이면 그 요청이 실패한다.
+LLM 호출·유출 검사·T1 루브릭·T2 오개념 매칭·simple 숙련도·저장은 두 엔진 공통(옛 것 그대로)이다.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from fastapi import APIRouter, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
-from golden import grade, mastery, problems, store, tutor
+from golden import engine, mastery, problems, store, tutor
 from golden.eval import (
     T2_MATCHER_VERSION,
     evaluate_tutor_reply,
@@ -106,9 +110,10 @@ async def start_session(body: SessionIn) -> dict[str, object]:
 
     응답 `mastery`는 첫 문항(cursor 0)의 단원 숙련도다(S46 · B7 — 혼합이면 첫 단원).
     """
-    if body.unit not in problems.known_session_units():
+    eng = engine.select()
+    if body.unit not in eng.known_session_units():
         raise HTTPException(status_code=422, detail=f"모르는 단원: {body.unit}")
-    first_unit = problems.unit_of(problems.pick(body.unit, 0)[0])
+    first_unit = eng.pick(body.unit, 0)[0].unit
     session_id, mastery = await store.create_session(body.nickname, body.unit, first_unit)
     return {
         "session_id": str(session_id),
@@ -126,12 +131,13 @@ async def next_problem(session_id: str) -> dict[str, object]:
     S46: 혼합 세션은 cursor 홀짝으로 두 단원을 번갈아 내고 단원마다 따로 순환한다(`problems.pick`).
     `index`·`total`은 그 단원 안의 번호다.
     """
+    eng = engine.select()
     row = await _require_session(session_id)
-    problem, position, total = problems.pick(row.unit, row.cursor)
-    view = problems.public_view(problem, index=position + 1, total=total)
+    item, position, total = eng.pick(row.unit, row.cursor)
+    view = problems.public_view(item.problem, index=position + 1, total=total)
     # S41 — 앱이 입력 안내를 바꾸는 데만 쓴다(판정은 서버) · S46 — `unit`은 이 문항의 단원
-    view["unit"] = problems.unit_of(problem)
-    view["answer_kind"] = problem["answer_kind"]
+    view["unit"] = item.unit
+    view["answer_kind"] = item.problem["answer_kind"]
     return view
 
 
@@ -142,21 +148,23 @@ async def answer(body: AnswerIn) -> dict[str, object]:
     판정 순서는 고정: ①먼저 채점 ②정답이면 graded ③오답이고 튜터 턴 3회 미만이면 tutor_turn
     ④오답이고 3회를 이미 썼으면 graded(정답 공개, 비난 표현 금지).
     """
+    eng = engine.select()
     row = await _require_session(body.session_id)
     # 이 세션이 내는 단원(혼합이면 둘)의 문항에서만 찾는다 — 다른 단원 문항은 404(S41·S46)
-    problem = problems.find_problem(row.unit, body.problem_id)
-    if problem is None:
+    item = eng.find(row.unit, body.problem_id)
+    if item is None:
         raise HTTPException(status_code=404, detail="알 수 없는 problem_id")
+    problem = item.problem
 
     history = await store.open_turns(row.session_id, problem["id"])
     turns_used = len(history)  # 이 문제에서 이미 쓴 튜터 턴 수(0~3)
 
-    # ① 채점 먼저 (GP-5 — SymPy 비교)
-    correct = grade.is_correct(problem, body.text)
+    # ① 채점 먼저 (GP-5 — SymPy 비교 · 엔진의 채점기)
+    correct = eng.is_correct(item, body.text)
 
     if correct:
         # ② 정답 — 몇 턴째든 판정. 숙련도 +0.10(GP-6)
-        return await _graded(row, problem, body.text, True, turns_used, FEEDBACK_CORRECT)
+        return await _graded(row, eng, item, body.text, True, turns_used, FEEDBACK_CORRECT)
 
     if turns_used < MAX_TUTOR_TURNS:
         # ③ 오답 + 튜터 턴 남음 → 되묻기
@@ -165,7 +173,14 @@ async def answer(body: AnswerIn) -> dict[str, object]:
         # S30 판정(효과 없음 · 잠정 · AI 대체)으로 되돌렸다(지시서 S30 할 일 ④).
         # 튜터는 S28 이전과 같은 프롬프트를 받는다.
         t2 = _t2_match(problem, body.text) if misconception_enabled() else None
-        reply = await tutor.ask(problem, history, body.text)
+        # S65: core 엔진이면 사용자 프롬프트를 core로 만든다
+        # (LLM 호출·유출 검사는 옛 tutor.ask 그대로).
+        # legacy는 S64까지와 같은 인자로만 부른다(키워드 인자 없음).
+        builder = eng.prompt_builder(item, history, body.text)
+        if builder is None:
+            reply = await tutor.ask(problem, history, body.text)
+        else:
+            reply = await tutor.ask(problem, history, body.text, prompt_builder=builder)
         turn_no = turns_used + 1
         turn_id = await store.record_turn(
             session_id=row.session_id,
@@ -197,7 +212,7 @@ async def answer(body: AnswerIn) -> dict[str, object]:
 
     # ④ 오답 + 튜터 턴 3회 소진 → 정답을 알려 주며 판정. 숙련도 −0.05(GP-6)
     feedback = wrong_feedback(problem["answer"])
-    return await _graded(row, problem, body.text, False, turns_used, feedback)
+    return await _graded(row, eng, item, body.text, False, turns_used, feedback)
 
 
 async def _record_t1_eval(
@@ -307,7 +322,12 @@ async def _record_t3r(turn_id: int, problem: problems.Problem, guard: dict[str, 
 
 
 async def _shadow_mastery(
-    row: store.SessionRow, problem_id: str, unit: str, correct: bool, simple_mastery: float
+    row: store.SessionRow,
+    eng: engine.GoldenEngine,
+    problem_id: str,
+    unit: str,
+    correct: bool,
+    simple_mastery: float,
 ) -> float:
     """T3 섀도(S32 · 다섯 걸음 ④): 두 엔진을 모두 계산해 golden.mastery_shadow에 1행씩 쌓는다.
 
@@ -320,10 +340,12 @@ async def _shadow_mastery(
     - S46(B7): prior와 기록은 문항의 단원(`unit`)별이다 — 단원 값은 키로만 쓴다.
     - S51(B6): bkt 파라미터(시작값·학습률·추측률·실수율)도 문항의 단원 설정에서 읽는다
       — 단원은 값으로만 넘긴다.
+    - S65: 시작값·갱신은 엔진이 계산한다(legacy = 단원 설정 · core = `golden.core.mastery` 상수).
+      섀도 표의 엔진 이름(simple·bkt)과 응답 플래그는 그대로다.
     """
     prior = await store.get_shadow_mastery(row.nickname, mastery.ENGINE_BKT, unit)
-    start = mastery.bkt_initial(unit) if prior is None else prior
-    bkt_mastery = mastery.update(start, correct, unit)
+    start = eng.bkt_initial(unit) if prior is None else prior
+    bkt_mastery = eng.bkt_update(start, correct, unit)
     await store.record_mastery_shadow(
         nickname=row.nickname,
         session_id=row.session_id,
@@ -338,13 +360,15 @@ async def _shadow_mastery(
 
 async def _graded(
     row: store.SessionRow,
-    problem: problems.Problem,
+    eng: engine.GoldenEngine,
+    item: engine.Item,
     student_text: str,
     correct: bool,
     turns_used: int,
     feedback: str,
 ) -> dict[str, object]:
     """판정 응답 — 턴 기록 → 숙련도 갱신 → 지금 보던 문제라면 cursor를 다음 문제로 옮긴다."""
+    problem = item.problem
     turn_id = await store.record_turn(
         session_id=row.session_id,
         problem_id=problem["id"],
@@ -354,15 +378,15 @@ async def _graded(
         kind="graded",
         correct=correct,
     )
-    if problems.pick(row.unit, row.cursor)[0]["id"] == problem["id"]:
+    if eng.pick(row.unit, row.cursor)[0].problem["id"] == problem["id"]:
         await store.advance_cursor(row.session_id)
     # GP-6 숙련도 갱신: 맞으면 +0.10, 틀리면 −0.05 → set_mastery가 0.0~1.0 잘라내기·둘째 자리 반올림
     # S46(B7): 문항의 단원 행을 갱신하고 응답 `mastery`도 그 단원 값이다(단원 값은 키로만 쓴다)
-    unit = problems.unit_of(problem)
+    unit = item.unit
     current = await store.get_mastery(row.nickname, unit)
     delta = MASTERY_GAIN if correct else -MASTERY_LOSS
     simple_mastery = await store.set_mastery(row.nickname, unit, current + delta)
-    mastery_value = await _shadow_mastery(row, problem["id"], unit, correct, simple_mastery)
+    mastery_value = await _shadow_mastery(row, eng, problem["id"], unit, correct, simple_mastery)
     if not correct and misconception_enabled():
         # S27 T2(플래그 켜짐 · 3턴을 다 쓴 마지막 오답): 기록만 한다 — 응답 불변.
         # cursor·숙련도 갱신 뒤에 부른다 — 좁은 except 밖의 예외가 나도 판정 상태가 반쯤 남지 않게.
@@ -380,7 +404,9 @@ async def _graded(
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """앱 시작 시 golden 스키마와 표 3개를 만든다."""
+    """앱 시작 시 엔진 플래그를 검사하고(S65 · 모르는 값이면 시작하지 않는다) golden 스키마와 표를
+    만든다."""
+    engine.check()
     await store.ensure_schema()
     yield
 
