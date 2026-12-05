@@ -34,6 +34,7 @@ ENTRYPOINTS: dict[str, str] = {
     "golden.content.verify": "python -m golden.content.verify --out-dir <폴더> (검증기 4단 · S38)",
     "golden.content.review": "python -m golden.content.review --decisions <판정 파일> (불일치 검토 반영·30개 확정 · S39)",
     "golden.content.pipeline": "python -m golden.content.pipeline --spec <스펙 yaml> (생성+검증 한 명령 · S57)",
+    "golden.core.loader": "python -m golden.core.loader (단원 폴더 검사 · Subject Contract · S62)",
     "golden.driver.next_task": "python -m golden.driver.next_task [--json] (다음 지시문 계산)",
     "golden.llm.sync": "python -m golden.llm.sync (LLM 좌석 동기화)",
     "golden.measure_unreferenced": "python -m golden.measure_unreferenced (미참조 측정)",
