@@ -5,7 +5,8 @@
 - core 일치: `golden.core.grade.is_correct`가 `legacy_output`과 같은 값을 낸다. 다르면 파일에 `verdict`가
   빈칸으로 남아 있어야 한다(판정 전에는 core를 「맞춰」 없애지 않는다 — 지시문 하지 말 것).
 
-단원 수를 박지 않는다. 파일에 있는 단원이 지금 `units/`에 있고, 그 단원 문항이 빠짐없이 들어 있는지만 본다.
+`units/` 폴더의 단원 수는 박지 않는다(파일 스냅샷의 3단원·90케이스는 고정값이다). 파일에 있는 단원이
+지금 `units/`에 있고, 그 단원 문항이 빠짐없이 들어 있는지만 본다.
 네 번째 단원 폴더가 생겨도 이 테스트는 고칠 필요가 없다(S73 드라이런 · 공통 규칙 6 · S62 검토 반영).
 """
 
@@ -98,6 +99,7 @@ def test_core_matches_legacy(
 
 
 def test_mismatch_count_is_zero() -> None:
-    # 완료 기준 ① — 지금은 불일치 0. 불일치가 생기면 위 테스트가 판정 대기로 건너뛰고 이 테스트가 센다
+    # 완료 기준 ① — 불일치 0. 불일치가 생기면 위 테스트는 판정 대기로 건너뛰지만 이 테스트가 빨개져
+    # PR을 막는다(공통 규칙 12) — 그때는 S63을 「일부 완료 · Kiki 판정 대기」로 보고하고 이 단언을 판정 반영과 함께 고친다
     differ = [(u, p, r) for u, p, r, _, legacy, core, _ in _ROWS if legacy is not core]
     assert differ == []

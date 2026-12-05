@@ -22,8 +22,11 @@
 - `pair`: 성분마다 `number` 비교 · 순서 x, y 고정.
 - `range`: `solveset`으로 구간을 만들어 같은 집합인지 비교한다(부등호 방향·경계 포함 여부까지).
   `2x > 6`처럼 한쪽이 `x` 하나가 아니면 풀기 전 부등식이라 오답이다.
-- `expression`: `expand(학생 - 정답) == 0`. 동치이지만 전개·정리 전인 답(`(x+1)(x-1)`)은
-  `judge_expression`이 「맞지만 정리 필요」로 가른다. `is_correct`에서는 옛 코드와 같게 정답이다.
+- `expression`: 동치는 옛 코드와 같게 `simplify(학생 - 정답) == 0`으로 본다. 공유 계약 §3-4는
+  `expand`라 적었지만, `expand`는 약분하지 않아 `(x^2-1)/(x-1)`(정답 `x+1`)을 오답으로 만든다 —
+  옛 코드와 다른 판정이라 쓰지 않았다(DECISIONS S63). `expand`는 「정리 필요」를 가르는 데만 쓴다:
+  동치인데 전개하면 모양이 바뀌는 답(`(x+1)(x-1)`)은 `judge_expression`이 「맞지만 정리 필요」로
+  가르고, `is_correct`에서는 옛 코드와 같게 정답이다.
 
 파싱 실패는 오답이다. 예외를 삼키지 않고 예외 타입명을 로그에 남긴다(침묵 실패 금지).
 """
@@ -248,13 +251,13 @@ def compare_range(student_text: str, answer_text: str) -> bool:
 def judge_expression(student_text: str, answer_text: str) -> ExpressionVerdict:
     """`expression` 세 판정 — 정답 · 맞지만 정리 필요 · 오답.
 
-    `expand(학생 - 정답) == 0`이면 동치다. 동치인데 학생 식을 전개하면 모양이 바뀌면
-    (`(x+1)(x-1)` → `x**2 - 1`) 「정리 필요」다. SymPy가 읽으면서 자동으로 정리하는 꼴
+    `simplify(학생 - 정답) == 0`이면 동치다(옛 코드와 같음). 동치인데 학생 식을 전개하면
+    모양이 바뀌면(`(x+1)(x-1)` → `x**2 - 1`) 「정리 필요」다. SymPy가 읽으면서 자동으로 정리하는 꼴
     (`2(x+1)` → `2x+2` · `x+x` → `2x`)은 정리된 것으로 본다.
     """
     student = parse(_last_equals(clean(student_text)))
     answer = parse(_last_equals(clean(answer_text)))
-    if sympy.expand(student - answer) != 0:
+    if sympy.simplify(student - answer) != 0:
         return "wrong"
     if sympy.expand(student) != student:
         return "needs_tidy"

@@ -115,6 +115,8 @@ def test_range(student: str, answer: str, expected: bool) -> None:
         ("x^2-1", "x**2 - 1", "correct"),
         ("(x+1)(x-1)", "x**2 - 1", "needs_tidy"),  # 동치 · 전개 전
         ("(x+1)^2", "x^2 + 2x + 1", "needs_tidy"),
+        # 약분 전 분수식 — expand만으로는 동치를 못 본다(옛 코드는 simplify라 정답 · 리뷰 [중])
+        ("(x^2-1)/(x-1)", "x + 1", "needs_tidy"),
         ("x^2+1", "x**2 - 1", "wrong"),
         ("2x+4", "2*x + 3", "wrong"),
     ],
