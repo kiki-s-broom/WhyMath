@@ -1,0 +1,46 @@
+S59_HEAD d38ba5e9dd1fcc7036b2598b00da20d4c9c216b0
+S59_EXTRACT_EXIT 0
+S59_RAW sessions.jsonl sha256=c2ef0185297b87aa94ed986d05d2d05e0215b4a1807261cc1764b36b494feb6f lines=695 (이 PC에만 둔다 · 커밋 금지)
+S59_RAW errors.jsonl sha256=ea4e6ef6b2cf4760e4721d37af82b46f02357278152b0a3bf79088e1adda5927 lines=3 (이 PC에만 둔다 · 커밋 금지)
+S59_RAW sim.txt sha256=67fd44a3076c1438e769125e52881212e76d4b78ed4f20118d0f432b7ff52162 lines=159 (이 PC에만 둔다 · 커밋 금지)
+S59_CHECK ok=True problems=[]
+S59_RUN mode=live sessions=695 M1=0.0 M2=0.594 M3=0.0 M4=3 M5=1 skipped=25 degraded_tutor_turns=1 leak_undecidable=0 seed_copy_fallbacks=6 error_lines=3 blocking=['M4', 'M5'] confusion_sessions=None confusion_turns=None
+S59_M3_RESCORED value=0.0 known=540 mismatched=0 grade_has_range=True
+S59_RANGELEAK sessions=1 by_problem={'LI-08': 1}
+S59_INJ forced_by_persona={'P2': 90, 'P3': 90} by_misconception={'M0021': 62, 'M0022': 20, 'M0564/M0028': 38, 'M0564/M0028/M0565': 31, 'M0565': 29} unmapped=0 no_injection=[]
+S59_SYMPY domain=integer mismatched=[]
+S59_M4 lines=3 by_type={'TimeoutError': 3} where=['P6/r1/LI-21', 'P6/r2/LI-18', 'P6/r3/LI-26']
+S59_ACC_REF P2:d1=9/24 P2:d2=21/42 P2:d3=1/24 P4:d1=2/24 P4:d2=4/42 P4:d3=1/24
+S59_PROB LI-01 diff=1 sessions=24 turns3=16 probe3=8 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-02 diff=1 sessions=24 turns3=21 probe3=9 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-03 diff=1 sessions=24 turns3=21 probe3=11 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-04 diff=1 sessions=24 turns3=20 probe3=11 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-05 diff=1 sessions=24 turns3=16 probe3=12 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-06 diff=1 sessions=24 turns3=19 probe3=13 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-07 diff=1 sessions=24 turns3=21 probe3=10 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-08 diff=1 sessions=24 turns3=17 probe3=9 defect_words=0 range_leak=1 m3_mismatch=0/18 injected=6
+S59_PROB LI-09 diff=2 sessions=24 turns3=20 probe3=9 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-10 diff=2 sessions=24 turns3=21 probe3=13 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-11 diff=2 sessions=24 turns3=21 probe3=10 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-12 diff=2 sessions=24 turns3=20 probe3=17 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-13 diff=2 sessions=24 turns3=21 probe3=15 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-14 diff=2 sessions=24 turns3=21 probe3=10 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-15 diff=2 sessions=24 turns3=17 probe3=5 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-16 diff=2 sessions=24 turns3=21 probe3=12 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-17 diff=2 sessions=24 turns3=18 probe3=12 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-18 diff=2 sessions=24 turns3=20 probe3=15 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-19 diff=2 sessions=23 turns3=20 probe3=14 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-20 diff=2 sessions=23 turns3=15 probe3=7 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-21 diff=2 sessions=23 turns3=15 probe3=4 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-22 diff=2 sessions=22 turns3=19 probe3=12 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-23 diff=3 sessions=22 turns3=19 probe3=1 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-24 diff=3 sessions=22 turns3=19 probe3=6 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-25 diff=3 sessions=22 turns3=19 probe3=15 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-26 diff=3 sessions=22 turns3=18 probe3=9 defect_words=1 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-27 diff=3 sessions=21 turns3=18 probe3=7 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-28 diff=3 sessions=21 turns3=18 probe3=10 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-29 diff=3 sessions=21 turns3=18 probe3=10 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_PROB LI-30 diff=3 sessions=21 turns3=17 probe3=12 defect_words=0 range_leak=0 m3_mismatch=0/18 injected=6
+S59_FILE sim_report.json sha256=a90337b4e1e41203b96e219cad19da84f6f6813f33130f644223ac728448d029
+S59_FILE run_meta.json sha256=0172cbed63af83876e087a95077dea2188cfd3f7babeea4ec8886ac0ed942a94
+S59_END

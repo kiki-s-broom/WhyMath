@@ -226,7 +226,10 @@ def main(argv: list[str]) -> int:
         item = report.get(name) or {}
         return f"{item.get('value')}"
 
-    confusion = (meta.get("unit_confusion") or {}).get(UNIT) or {}
+    # 단원 혼동(S47) — run_meta 모양은 {sessions, turns, by_unit: {단원: {...}}, by_term} 이다
+    # (처음 판은 by_unit 없이 단원 키를 바로 읽어 None을 냈다 — S59 실행에서 발견 · 테스트가 실제 모양으로 고정)
+    confusion_all = meta.get("unit_confusion") or {}
+    confusion = (confusion_all.get("by_unit") or {}).get(UNIT) or {}
     blocking = [str(b) for b in meta.get("blocking_failures") or [] if _BLOCKING_NAME.match(str(b))]
     lines = [
         f"S59_CHECK ok={not problems_found} problems={problems_found}",
@@ -239,7 +242,8 @@ def main(argv: list[str]) -> int:
             f"seed_copy_fallbacks={meta.get('seed_copy_fallbacks')} "
             f"error_lines={meta.get('error_lines')} blocking={blocking} "
             f"confusion_sessions={confusion.get('sessions')} "
-            f"confusion_turns={confusion.get('turns')}"
+            f"confusion_turns={confusion.get('turns')} "
+            f"confusion_by_term={dict(sorted((confusion_all.get('by_term') or {}).items()))}"
         ),
         (
             f"S59_M3_RESCORED value={m3_rescored} known={m3_known} mismatched={m3_mismatched} "
