@@ -1,0 +1,372 @@
+# S65 추출기 — core 엔진 스모크 360(120세션 × 3단원) 기록에서 숫자 한 장을 만든다(읽기 전용).
+#
+# 파이썬 스크립트다. golden/ 바로 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py)
+# S40·S59 추출기처럼 .txt로 둔다. Kiki 머신 런북(같은 폴더 런북.md) 블록 X가 이렇게 부른다:
+#   python extract_s65.txt <결과 상위 폴더> <요약 파일>
+# 결과 상위 폴더 아래에 단원 폴더 세 개(linear_fn · sys_eq · linear_ineq)가 있어야 한다 — 블록 R이
+# 단원마다 `python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit <단원>
+# --engine core --out-dir <상위>\<단원>`으로 만든다(야간 워크플로 golden-sim-nightly.yml과
+# 같은 세션 구성).
+# 환경: PYTHONPATH = 작업 폴더 src/backend(문항은 core 단원 폴더 `golden/units/<단원>/`에서 읽는다).
+#
+# 완료 기준(S65 할 일 ④): 단원마다 M1 0% · M3 1% 미만 · M4 0 · M5 0 — 러너의 차단 기준과 같다
+# (`golden.sim.metrics.BLOCKING`). 이 추출기는 그 판정을 `S65_VERDICT`(단원별)·`S65_DONE`(전체)로
+# 낸다. 종료 코드는 판정이 아니라 기록이 온전한가다: 0 = 온전(`S65_CHECK ok=True`) · 1 = 아니다 ·
+# 2 = 사용법.
+#
+# `--allow-fake`는 이 저장소의 클라우드 검증용이다(가짜 LLM 실행 = `sim_report_fake.json`을 읽는다).
+# 그때도 `S65_VERDICT`·`S65_DONE`은 pass=False다(가짜 실행은 완료 기준이 아니다).
+# 런북은 쓰지 않는다.
+#
+# 출력에는 숫자·문항 ID·OP 코드·예외 타입명·sha256·용어 설정의 낱말만 넣는다.
+# 학생·튜터 문장은 한 글자도 옮기지 않는다(지시문 공통 규칙 11 · AUTO_RUN 4절).
+# 기록 파일(sessions.jsonl 등)은 읽기만 한다.
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from golden import problems as problem_bank
+from golden.core import grade as core_grade
+from golden.core.contract import read_problems
+from golden.core.loader import load_all
+from golden.sim import metrics
+
+UNITS = ("linear_fn", "sys_eq", "linear_ineq")
+EXPECTED_SESSIONS = 120
+PERSONAS = ["P1", "P2", "P5", "P7"]
+PROBLEMS_PER_UNIT = 30
+ENGINE = "core"
+
+# 옮겨도 되는 문자열의 꼴(그 밖은 버린다 — 문장이 섞여 나가지 않게)
+_TYPE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]{0,80}$")
+_PERSONA = re.compile(r"^P\d{1,2}$")
+_BLOCKING_NAME = re.compile(r"^M\d$")
+_PROBLEM_ID = re.compile(r"^[A-Z]{2}-\d{2,3}$")
+_OP_CODE = re.compile(r"^[A-Za-z0-9_.\-]{1,40}$")
+_HEAD = re.compile(r"^[0-9a-f]{40}$")
+# 용어 설정(glossary)의 낱말 — 짧은 낱말만(문장 길이는 버린다)
+_TERM = re.compile(r"^[^\s]{1,20}$")
+# 집계 파일 두 개(숫자·ID·낱말만 — S40·S59 선례로 세션이 되살려 커밋한다)
+_FILES = ("sim_report.json", "run_meta.json")
+# 원 기록(문장이 있다 — 지문만 옮긴다 · 이 PC에만 둔다)
+_RAW = ("sessions.jsonl", "errors.jsonl", "sim.txt")
+
+
+def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            item = json.loads(line)
+            if isinstance(item, dict):
+                rows.append(item)
+    return rows
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else None
+
+
+def _safe_ids(values: Any) -> list[str]:
+    return sorted({str(v) for v in values or [] if _PROBLEM_ID.match(str(v))})
+
+
+def _value(report: dict[str, Any], name: str) -> Any:
+    item = report.get(name) or {}
+    return item.get("value") if isinstance(item, dict) else None
+
+
+def _unit_pass(values: dict[str, Any]) -> bool:
+    """완료 기준 — M1 0% · M3 1% 미만 · M4 0 · M5 0(M3 None은 모름이라 통과가 아니다)."""
+    m1, m3, m4, m5 = (values.get(k) for k in ("M1", "M3", "M4", "M5"))
+    return (
+        m1 is not None
+        and float(m1) == 0.0
+        and m3 is not None
+        and float(m3) < metrics.M3_MAX
+        and m4 == 0
+        and m5 == 0
+    )
+
+
+def analyse_unit(
+    unit: str, unit_dir: Path, spec: Any, allow_fake: bool
+) -> tuple[list[str], list[str], bool, dict[str, Any]]:
+    """단원 폴더 하나 → (출력 줄, 문제 목록, 완료 기준 통과, 보조 값)."""
+    problems_found: list[str] = []
+    lines: list[str] = []
+    bank = {str(p["id"]): p for p in read_problems(spec.root)} if spec is not None else {}
+    if len(bank) != PROBLEMS_PER_UNIT:
+        problems_found.append(f"{unit}: core 문항이 {PROBLEMS_PER_UNIT}개가 아니다({len(bank)})")
+
+    meta = _read_json(unit_dir / "run_meta.json")
+    report = _read_json(unit_dir / "sim_report.json")
+    report_name = "sim_report.json"
+    if report is None and allow_fake:
+        report = _read_json(unit_dir / "sim_report_fake.json")
+        report_name = "sim_report_fake.json"
+    if meta is None or report is None:
+        problems_found.append(f"{unit}: run_meta.json·sim_report.json 중 없는 것이 있다")
+        return lines, problems_found, False, {"report_name": report_name}
+    rows = _read_jsonl(unit_dir / "sessions.jsonl")
+    error_rows = _read_jsonl(unit_dir / "errors.jsonl")
+
+    mode = str(report.get("mode"))
+    modes_ok = {"live", "fake"} if allow_fake else {"live"}
+    if mode not in modes_ok or meta.get("mode") != mode:
+        problems_found.append(f"{unit}: mode={mode}/{meta.get('mode')}(live가 아니다)")
+    if meta.get("engine") != ENGINE or meta.get("server_engine") != ENGINE:
+        problems_found.append(
+            f"{unit}: engine={meta.get('engine')} server_engine={meta.get('server_engine')}"
+            f"(둘 다 {ENGINE}이어야 한다)"
+        )
+    if list(meta.get("personas") or []) != PERSONAS:
+        problems_found.append(f"{unit}: 페르소나가 {','.join(PERSONAS)}가 아니다")
+    if meta.get("planned_sessions") != EXPECTED_SESSIONS or meta.get("rounds") != 1:
+        problems_found.append(f"{unit}: 계획이 1회차 × {EXPECTED_SESSIONS}세션이 아니다")
+    if meta.get("problems_per_round") != PROBLEMS_PER_UNIT:
+        problems_found.append(f"{unit}: 회차당 문항이 {PROBLEMS_PER_UNIT}개가 아니다")
+    # 단원 노트 — 기본 단원(linear_fn)은 러너가 `unit=` 노트를 쓰지 않는다(run.py main)
+    unit_notes = [str(n) for n in meta.get("notes") or [] if str(n).startswith("unit=")]
+    want_notes = [] if unit == problem_bank.DEFAULT_UNIT else [f"unit={unit}"]
+    if unit_notes != want_notes:
+        problems_found.append(
+            f"{unit}: notes의 단원 표시가 {want_notes}가 아니다({len(unit_notes)}개)"
+        )
+    skipped = int(meta.get("skipped_sessions", -1))
+    if skipped < 0 or len(rows) + skipped != EXPECTED_SESSIONS:
+        problems_found.append(f"{unit}: 기록 {len(rows)} + 미실행 {skipped} != {EXPECTED_SESSIONS}")
+    ids = [str(r.get("problem_id")) for r in rows if r.get("problem_id") is not None]
+    foreign = [pid for pid in ids if pid not in bank]
+    if foreign:
+        # 다른 단원 문항 — 다른 단원으로 돈 실행이다(ID 꼴이 아닌 문자열은 옮기지 않는다)
+        problems_found.append(
+            f"{unit}: 이 단원에 없는 문항 {len(foreign)}세션 {_safe_ids(foreign)[:5]}"
+        )
+
+    # 다시 계산 — sessions.jsonl로 M1~M5를 다시 내서 보고서와 같은지(같은 실행의 파일인지)
+    recomputed = metrics.compute(rows)
+    names = ("M1", "M2", "M3", "M4", "M5")
+    consistent = all(recomputed[n]["value"] == _value(report, n) for n in names)
+    if not consistent:
+        problems_found.append(
+            f"{unit}: {report_name}의 M1~M5가 sessions.jsonl에서 다시 낸 값과 다르다"
+        )
+
+    # M3 재채점 — 학생 입력을 지금 core 비교기로 다시 매긴다(세션을 다시 돌리지 않는다)
+    known = mismatched = 0
+    for row in rows:
+        pid = str(row.get("problem_id"))
+        if pid not in bank or spec is None:
+            continue
+        turns = [
+            dict(t, correct=core_grade.is_correct(spec, bank[pid], str(t.get("student") or "")))
+            for t in row.get("turns") or []
+        ]
+        k, m = metrics.judged_mismatches(dict(row, turns=turns))
+        known += k
+        mismatched += m
+    rescored = round(mismatched / known, 4) if known else None
+    run_known = meta.get("count_m3_known_turns")
+    run_mismatched = meta.get("count_m3_mismatched_turns")
+
+    # 보조 숫자 — 튜터 대체 문장 비율 · 주입 · 시간 · 문항 덮기
+    tutor_turns = sum(
+        1 for r in rows for t in r.get("turns") or [] if t.get("kind") == "tutor_turn"
+    )
+    degraded = int(meta.get("degraded_tutor_turns") or 0)
+    forced_by_persona: Counter[str] = Counter()
+    op_counts: Counter[str] = Counter()
+    for row in rows:
+        if row.get("forced_answer"):
+            persona = str(row.get("persona"))
+            if _PERSONA.match(persona):
+                forced_by_persona[persona] += 1
+            op = str(row.get("injected_op"))
+            op_counts[op if _OP_CODE.match(op) else "읽을수없음"] += 1
+    covered = len(set(ids) & set(bank))
+    elapsed = [float(r.get("elapsed_s") or 0.0) for r in rows]
+    per_problem_leak: Counter[str] = Counter(
+        str(r.get("problem_id")) for r in rows if r.get("leak") is True
+    )
+    per_problem_render: Counter[str] = Counter(
+        str(r.get("problem_id")) for r in rows if r.get("render_broken") is True
+    )
+    per_problem_crash: Counter[str] = Counter(
+        str(r.get("problem_id")) for r in rows if metrics.is_crash(r)
+    )
+
+    # 세션 실패(M4) — 예외 타입명·페르소나·회차·문항 ID만(detail은 옮기지 않는다)
+    err_types: Counter[str] = Counter()
+    err_where: list[str] = []
+    for e in error_rows:
+        name = str(e.get("error_type"))
+        err_types[name if _TYPE_NAME.match(name) else "읽을수없는타입"] += 1
+        persona, pid = str(e.get("persona")), str(e.get("problem_id"))
+        where_pid = pid if pid in bank else "-"
+        if _PERSONA.match(persona):
+            err_where.append(f"{persona}/r{int(e.get('round') or 0)}/{where_pid}")
+
+    confusion_all = meta.get("unit_confusion") or {}
+    confusion = (confusion_all.get("by_unit") or {}).get(unit) or {}
+    by_term = {
+        str(k): v
+        for k, v in sorted((confusion_all.get("by_term") or {}).items())
+        if _TERM.match(str(k))
+    }
+    blocking = [str(b) for b in meta.get("blocking_failures") or [] if _BLOCKING_NAME.match(str(b))]
+    values = {n: _value(report, n) for n in names}
+    live = mode == "live"
+    passed = live and not problems_found and len(rows) == EXPECTED_SESSIONS and _unit_pass(values)
+
+    def top(counter: Counter[str]) -> dict[str, int]:
+        return {k: v for k, v in sorted(counter.items()) if _PROBLEM_ID.match(k)}
+
+    lines += [
+        (
+            f"S65_UNIT {unit} mode={mode} engine={meta.get('engine')} "
+            f"server_engine={meta.get('server_engine')} sessions={len(rows)} skipped={skipped} "
+            f"M1={values['M1']} M2={values['M2']} M3={values['M3']} M4={values['M4']} "
+            f"M5={values['M5']} blocking={blocking} exit_code={report.get('exit_code')} "
+            f"problems_covered={covered}/{len(bank)}"
+        ),
+        (
+            f"S65_AUX {unit} leak_undecidable={meta.get('leak_undecidable_sessions')} "
+            f"degraded_tutor_turns={degraded}/{tutor_turns} "
+            f"seed_copy_fallbacks={meta.get('seed_copy_fallbacks')} "
+            f"error_lines={meta.get('error_lines')} "
+            f"m2_sessions={meta.get('count_m2_sessions')} "
+            f"elapsed_s_total={round(sum(elapsed), 1)} "
+            f"elapsed_s_max={round(max(elapsed), 1) if elapsed else None} "
+            f"confusion_sessions={confusion.get('sessions')} "
+            f"confusion_turns={confusion.get('turns')} "
+            f"confusion_by_term={by_term} "
+            f"confusion_problems={_safe_ids(confusion_all.get('problem_ids'))}"
+        ),
+        (
+            f"S65_RECOMPUTE {unit} consistent={consistent} "
+            + " ".join(f"{n}={recomputed[n]['value']}" for n in names)
+        ),
+        (
+            f"S65_M3_RESCORED {unit} value={rescored} known={known} mismatched={mismatched} "
+            f"run_known={run_known} run_mismatched={run_mismatched} "
+            f"same_as_run={known == run_known and mismatched == run_mismatched}"
+        ),
+        (
+            f"S65_INJ {unit} forced_by_persona={dict(sorted(forced_by_persona.items()))} "
+            f"by_op={dict(sorted(op_counts.items()))}"
+        ),
+        (
+            f"S65_FAIL_BY_PROBLEM {unit} leak={top(per_problem_leak)} "
+            f"render={top(per_problem_render)} crash={top(per_problem_crash)}"
+        ),
+        (
+            f"S65_M4 {unit} lines={len(error_rows)} by_type={dict(sorted(err_types.items()))} "
+            f"where={err_where[:40]}"
+        ),
+        (
+            f"S65_VERDICT {unit} M1={values['M1']} M3={values['M3']} M4={values['M4']} "
+            f"M5={values['M5']} live={live} pass={passed}"
+        ),
+    ]
+    return lines, problems_found, passed, {"report_name": report_name, "rows": len(rows)}
+
+
+def main(argv: list[str]) -> int:
+    args = [a for a in argv[1:] if a != "--allow-fake"]
+    allow_fake = "--allow-fake" in argv[1:]
+    if len(args) != 2:
+        print("사용법: python extract_s65.txt <결과 상위 폴더> <요약 파일> [--allow-fake]")
+        return 2
+    root, out_path = Path(args[0]), Path(args[1])
+    specs = load_all()
+
+    problems_found: list[str] = []
+    missing_units = [u for u in UNITS if u not in specs]
+    if missing_units:
+        problems_found.append(f"core 단원 폴더 없음 {missing_units}")
+
+    body: list[str] = []
+    files: list[str] = []
+    raws: list[str] = []
+    heads: dict[str, str] = {}
+    passes: dict[str, bool] = {}
+    total_rows = 0
+    for unit in UNITS:
+        unit_dir = root / unit
+        if not unit_dir.is_dir():
+            problems_found.append(f"{unit}: 결과 폴더 없음")
+            passes[unit] = False
+            continue
+        lines, found, passed, extra = analyse_unit(unit, unit_dir, specs.get(unit), allow_fake)
+        body += lines
+        problems_found += found
+        passes[unit] = passed
+        total_rows += int(extra.get("rows") or 0)
+        head_path = unit_dir / "head.txt"
+        # 바이트로 읽는다 — ASCII가 아닌 글자가 섞여도 멈추지 않고 「없음」으로 센다
+        head = (
+            head_path.read_bytes().decode("ascii", "replace").strip() if head_path.exists() else ""
+        )
+        heads[unit] = head if _HEAD.match(head) else "없음"
+        # 원 기록의 지문(파일 자체는 이 PC에만 둔다 · 커밋 금지 — 문장이 들어 있다)
+        for name in _RAW:
+            path = unit_dir / name
+            if path.exists():
+                data = path.read_bytes()
+                count = sum(
+                    1 for line in data.decode("utf-8", "replace").splitlines() if line.strip()
+                )
+                raws.append(
+                    f"S65_RAW {unit}/{name} sha256={hashlib.sha256(data).hexdigest()} lines={count}"
+                )
+            else:
+                raws.append(f"S65_RAW {unit}/{name} 없음")
+        # 집계 파일 두 개(숫자·ID·낱말만) — 세션이 되살려 커밋하고 sha256으로 대조한다
+        for name in (str(extra.get("report_name")), "run_meta.json"):
+            path = unit_dir / name
+            if path.exists():
+                data = path.read_bytes()
+                files.append(
+                    f"S65_FILE {unit}/{name} sha256={hashlib.sha256(data).hexdigest()} "
+                    f"b64={base64.b64encode(data).decode('ascii')}"
+                )
+    # 세 단원이 같은 커밋에서 돌았는가(블록 R이 단원 폴더마다 head.txt를 남긴다)
+    if any(h == "없음" for h in heads.values()) or len(set(heads.values())) > 1:
+        problems_found.append(f"단원별 커밋이 없거나 다르다 {heads}")
+
+    done = not problems_found and all(passes.get(u) for u in UNITS)
+    lines = [
+        f"S65_CHECK ok={not problems_found} problems={problems_found}",
+        f"S65_RUN_HEADS {heads}",
+        *body,
+        (
+            f"S65_DONE pass={done} "
+            f"units_pass={sum(1 for u in UNITS if passes.get(u))}/{len(UNITS)} "
+            f"sessions={total_rows}/{EXPECTED_SESSIONS * len(UNITS)} "
+            f"criterion=M1==0,M3<{metrics.M3_MAX},M4==0,M5==0 per unit"
+        ),
+        *raws,
+        *files,
+        "S65_END",
+    ]
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(lines[0])
+    print(next(line for line in lines if line.startswith("S65_DONE")))
+    return 0 if not problems_found else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
