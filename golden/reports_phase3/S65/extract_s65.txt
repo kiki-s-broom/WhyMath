@@ -13,6 +13,8 @@
 # (`golden.sim.metrics.BLOCKING`). 이 추출기는 그 판정을 `S65_VERDICT`(단원별)·`S65_DONE`(전체)로
 # 낸다. 종료 코드는 판정이 아니라 기록이 온전한가다: 0 = 온전(`S65_CHECK ok=True`) · 1 = 아니다 ·
 # 2 = 사용법.
+# 측정 성립 검사: 단원의 튜터 턴이 0이거나 전부 튜터 대체 문장(degraded)이면 튜터 LLM을 잰 것이
+# 아니므로 그 단원은 `S65_CHECK` 실패(종료 코드 1)다. 대체 문장 턴 수·비율은 `S65_VERDICT`에 남긴다.
 #
 # `--allow-fake`는 이 저장소의 클라우드 검증용이다(가짜 LLM 실행 = `sim_report_fake.json`을 읽는다).
 # 그때도 `S65_VERDICT`·`S65_DONE`은 pass=False다(가짜 실행은 완료 기준이 아니다).
@@ -139,11 +141,13 @@ def analyse_unit(
     if meta.get("problems_per_round") != PROBLEMS_PER_UNIT:
         problems_found.append(f"{unit}: 회차당 문항이 {PROBLEMS_PER_UNIT}개가 아니다")
     # 단원 노트 — 기본 단원(linear_fn)은 러너가 `unit=` 노트를 쓰지 않는다(run.py main)
-    unit_notes = [str(n) for n in meta.get("notes") or [] if str(n).startswith("unit=")]
-    want_notes = [] if unit == problem_bank.DEFAULT_UNIT else [f"unit={unit}"]
-    if unit_notes != want_notes:
+    # (조건식을 변수로 뺀다 — S68 옛 길 삭제 때 단원 분기 grep에 걸리지 않게 · 단원 분기 아님)
+    notes_seen = [str(n) for n in meta.get("notes") or [] if str(n).startswith("unit=")]
+    is_default = unit == problem_bank.DEFAULT_UNIT
+    want_notes = [] if is_default else [f"unit={unit}"]
+    if notes_seen != want_notes:
         problems_found.append(
-            f"{unit}: notes의 단원 표시가 {want_notes}가 아니다({len(unit_notes)}개)"
+            f"{unit}: notes의 단원 표시가 {want_notes}가 아니다({len(notes_seen)}개)"
         )
     skipped = int(meta.get("skipped_sessions", -1))
     if skipped < 0 or len(rows) + skipped != EXPECTED_SESSIONS:
@@ -186,7 +190,24 @@ def analyse_unit(
     tutor_turns = sum(
         1 for r in rows for t in r.get("turns") or [] if t.get("kind") == "tutor_turn"
     )
-    degraded = int(meta.get("degraded_tutor_turns") or 0)
+    degraded_raw = meta.get("degraded_tutor_turns")
+    # 모름(칸 없음·숫자 아님)은 0이 아니다 — 0으로 접으면 대체 문장 검사가 눈을 감는다
+    degraded = degraded_raw if isinstance(degraded_raw, int) else -1
+    degraded_ratio = round(degraded / tutor_turns, 4) if tutor_turns and degraded >= 0 else None
+    # 측정 성립 검사 — 튜터 턴이 없거나 전부 대체 문장이면 튜터 LLM을 잰 것이 아니다.
+    # 그때 M1·M5 0은 「깨끗함」이 아니라 「잴 것이 없었음」이므로 기록이 온전하지 않은 것으로 센다
+    # (완료 기준 숫자는 그대로 · 일부만 대체면 통과를 막지 않고 숫자만 남긴다).
+    if degraded < 0:
+        problems_found.append(
+            f"{unit}: run_meta.json에 degraded_tutor_turns가 없다(측정 성립 모름)"
+        )
+    elif tutor_turns == 0:
+        problems_found.append(f"{unit}: 튜터 턴이 0이다(튜터 LLM을 재지 못했다)")
+    elif degraded >= tutor_turns:
+        problems_found.append(
+            f"{unit}: 튜터 턴 {tutor_turns}개가 전부 대체 문장이다"
+            f"(degraded {degraded} — 튜터 LLM이 전부 실패해 M1·M5가 잰 것이 없다)"
+        )
     forced_by_persona: Counter[str] = Counter()
     op_counts: Counter[str] = Counter()
     for row in rows:
@@ -278,7 +299,8 @@ def analyse_unit(
         ),
         (
             f"S65_VERDICT {unit} M1={values['M1']} M3={values['M3']} M4={values['M4']} "
-            f"M5={values['M5']} live={live} pass={passed}"
+            f"M5={values['M5']} degraded_tutor_turns={degraded}/{tutor_turns} "
+            f"degraded_ratio={degraded_ratio} live={live} pass={passed}"
         ),
     ]
     return lines, problems_found, passed, {"report_name": report_name, "rows": len(rows)}

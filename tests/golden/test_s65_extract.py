@@ -6,6 +6,8 @@
 3. 가짜 모드 · legacy 엔진 · 다른 단원 문항 · 합이 120 아님 · 단원별 커밋 다름 · 보고서와 jsonl 불일치는
    `ok=False`(exit 1)와 이유. `--allow-fake`면 가짜 실행도 읽지만 pass는 언제나 False.
 4. 학생·튜터 문장 · 오류 detail · 타입명이 아닌 문자열은 한 글자도 평문으로 옮기지 않는다.
+5. 측정 성립 — 튜터 턴이 0이거나 전부 대체 문장(degraded)이면 `ok=False`(exit 1). 일부만 대체면
+   통과를 막지 않고 `S65_VERDICT`에 대체 턴 수·비율만 남긴다.
 """
 
 from __future__ import annotations
@@ -86,10 +88,12 @@ def _write_unit(
     head: str = _HEAD,
     report_override: dict[str, Any] | None = None,
     error_rows: list[dict[str, Any]] | None = None,
+    degraded: int | None = 0,
 ) -> None:
     out = root / unit
     out.mkdir(parents=True)
     rows = _rows(unit) if rows is None else rows
+    is_default = unit == "linear_fn"  # 러너 기본 단원 — `unit=` 노트가 없다
     computed = metrics.compute(rows)
     report: dict[str, Any] = {"sessions": len(rows), "mode": mode, **computed, "exit_code": 0}
     report.update(report_override or {})
@@ -104,10 +108,10 @@ def _write_unit(
         "skipped_sessions": skipped,
         "error_lines": len(error_rows or []),
         "leak_undecidable_sessions": 0,
-        "degraded_tutor_turns": 0,
+        "degraded_tutor_turns": degraded,
         "seed_copy_fallbacks": 0,
         "blocking_failures": metrics.blocking_failures(computed) + [_SENTENCE],
-        "notes": ([] if unit == "linear_fn" else [f"unit={unit}"]) if notes is None else notes,
+        "notes": ([] if is_default else [f"unit={unit}"]) if notes is None else notes,
         **{f"count_{k}": v for k, v in metrics.counts(rows).items()},
         "unit_confusion": {
             "sessions": 1,
@@ -117,6 +121,8 @@ def _write_unit(
             "problem_ids": [_BANK[unit][0]["id"], _SENTENCE],
         },
     }
+    if degraded is None:  # 칸 없음(모름)
+        del meta["degraded_tutor_turns"]
     name = "sim_report_fake.json" if mode == "fake" else "sim_report.json"
     (out / name).write_text(json.dumps(report, ensure_ascii=False), "utf-8")
     (out / "run_meta.json").write_text(json.dumps(meta, ensure_ascii=False), "utf-8")
@@ -306,3 +312,51 @@ def test_allow_fake_reads_fake_run_but_never_passes(tmp_path: Path) -> None:
     assert code == 0 and text.startswith("S65_CHECK ok=True")
     assert all(_line(text, f"S65_VERDICT {u}").endswith("live=False pass=False") for u in _UNITS)
     assert _line(text, "S65_DONE").startswith("S65_DONE pass=False units_pass=0/3")
+
+
+# ── 5. 측정 성립 — 튜터 대체 문장(degraded) ─────────────────────────────────
+
+# 고정 행에서 단원마다 튜터 턴 수 — P5 30세션은 0턴 · 나머지 90세션은 3턴씩
+_TUTOR_TURNS = 90 * 3
+
+
+def _no_tutor_rows(unit: str) -> list[dict[str, Any]]:
+    """튜터 턴이 하나도 없는 기록 — 모든 세션이 첫 입력에서 바로 채점됐다."""
+    rows = _rows(unit)
+    for row in rows:
+        row["turns"] = [dict(t, n=1) for t in row["turns"] if t["kind"] == "graded"]
+    return rows
+
+
+@pytest.mark.parametrize(
+    ("per_unit", "reason"),
+    [
+        ({"sys_eq": {"degraded": _TUTOR_TURNS}}, f"튜터 턴 {_TUTOR_TURNS}개가 전부 대체 문장"),
+        ({"linear_ineq": {"rows": _no_tutor_rows("linear_ineq")}}, "튜터 턴이 0이다"),
+        ({"linear_fn": {"degraded": None}}, "degraded_tutor_turns가 없다"),
+    ],
+)
+def test_measurement_not_established_is_refused(
+    tmp_path: Path, per_unit: dict[str, dict[str, Any]], reason: str
+) -> None:
+    # 튜터 LLM이 전부 실패해도 M1·M5는 0이다 — 그것을 「깨끗함」으로 읽어 pass를 내면 안 된다
+    code, text = _extract(tmp_path, _root(tmp_path, **per_unit))
+    assert code == 1
+    first = text.splitlines()[0]
+    assert first.startswith("S65_CHECK ok=False") and reason in first
+    (unit,) = per_unit
+    assert _line(text, f"S65_VERDICT {unit}").endswith("pass=False")
+    assert _line(text, "S65_DONE").startswith("S65_DONE pass=False")
+
+
+def test_partly_degraded_still_passes_and_records_ratio(tmp_path: Path) -> None:
+    # 대조군 — 일부만 대체면 통과를 막지 않고 숫자만 남긴다(기준 숫자는 바꾸지 않는다)
+    code, text = _extract(tmp_path, _root(tmp_path, sys_eq={"degraded": 27}))
+    assert code == 0 and text.startswith("S65_CHECK ok=True")
+    verdict = _line(text, "S65_VERDICT sys_eq")
+    assert f"degraded_tutor_turns=27/{_TUTOR_TURNS} degraded_ratio=0.1 " in verdict
+    assert verdict.endswith("pass=True")
+    assert f"degraded_tutor_turns=0/{_TUTOR_TURNS} degraded_ratio=0.0 " in _line(
+        text, "S65_VERDICT linear_fn"
+    )
+    assert _line(text, "S65_DONE").startswith("S65_DONE pass=True units_pass=3/3")

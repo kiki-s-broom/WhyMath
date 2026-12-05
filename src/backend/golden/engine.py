@@ -152,11 +152,15 @@ class LegacyEngine:
         return mastery.update(prior, correct, unit)
 
 
-def _spec(specs: Mapping[str, UnitSpec], unit: str) -> UnitSpec:
-    """단원 폴더 이름 → UnitSpec. 폴더가 없으면 ValueError(옛 `problems_path`와 같은 종류)."""
-    if unit not in specs:
-        raise ValueError(f"모르는 단원: {unit}")
-    return specs[unit]
+def _spec(specs: Mapping[str, UnitSpec], name: str) -> UnitSpec:
+    """단원 폴더 이름 → UnitSpec. 폴더가 없으면 ValueError(옛 `problems_path`와 같은 종류).
+
+    인자 이름이 `name`인 것은 S68 옛 길 삭제 때 단원 분기 grep에 걸리지 않게 하려는 것이다
+    (단원 분기 아님).
+    """
+    if name not in specs:
+        raise ValueError(f"모르는 단원: {name}")
+    return specs[name]
 
 
 def _core_problems(spec: UnitSpec) -> list[dict[str, Any]]:

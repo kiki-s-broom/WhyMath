@@ -184,14 +184,16 @@ def _one_problem(unit: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, A
     return shown, wrong, right
 
 
-@pytest.mark.parametrize("unit", ["linear_fn", "sys_eq", "linear_ineq"])
+@pytest.mark.parametrize("unit", _SESSION_UNITS)
 def test_core_request_uses_core_functions(
     monkeypatch: pytest.MonkeyPatch, counts: _Counts, unit: str
 ) -> None:
     monkeypatch.setenv(engine.ENGINE_ENV, "core")
     seen = _ask_spy(monkeypatch)
+    # 혼합 세션의 첫 문제(cursor 0)는 첫 구성 단원 문항이다 — 단원 하나면 그 단원
+    first_unit = problems.session_units(unit)[0]
     shown, wrong, right = _one_problem(unit)
-    assert shown["unit"] == unit
+    assert shown["unit"] == first_unit
     assert wrong["kind"] == "tutor_turn" and right["kind"] == "graded" and right["correct"] is True
 
     c = counts.calls
@@ -206,7 +208,7 @@ def test_core_request_uses_core_functions(
     before = c["core.tutor"]
     prompt = seen[0]["prompt_builder"]()
     assert c["core.tutor"] == before + 1
-    spec = load_all()[unit]
+    spec = load_all()[first_unit]
     source = next(p for p in read_problems(spec.root) if p["id"] == shown["id"])
     assert prompt == core_tutor.build_user_prompt(spec, source, [], "모르겠어요")
 
@@ -249,6 +251,42 @@ def test_pick_order_and_view_match_legacy(
         assert found is not None and found.problem["id"] == a.problem["id"]
         assert new.is_correct(found, a.problem["answer"])
     assert new.find(session_unit, "XX-99") is None
+
+
+def test_core_problem_unit_field_matches_its_folder() -> None:
+    """core 문항의 옛 모양(`legacy_view` — api가 `_t2_match`·저장에 넘기는 것)의 단원 = 단원 폴더 이름.
+
+    core 엔진도 T2 오개념 매칭(`golden/eval/misconception.py`의 `unit_of(problem)`)과 단원 혼동이
+    문항의 `unit` 칸으로 단원을 정한다(칸이 없으면 기본 단원 — 일차함수 문항은 칸이 없다).
+    이 칸을 지우면 연립·부등식 문항이 조용히 일차함수 오개념 표로 매칭된다. S62가 S65로 넘긴
+    「문항 `unit` 칸 제거」는 하지 않고 S68(옛 길 삭제 · T2 core 이전)로 미뤘다 — 이 테스트가 동결한다.
+    """
+    specs = load_all()
+    assert set(specs) >= {"linear_fn", "sys_eq", "linear_ineq"}
+    for folder, spec in specs.items():
+        sources = read_problems(spec.root)
+        assert sources, folder
+        for source in sources:
+            assert problems.unit_of(engine.legacy_view(source)) == folder, (folder, source["id"])
+
+
+@pytest.mark.parametrize("session_unit", _SESSION_UNITS)
+def test_core_picked_items_carry_their_folder_unit(session_unit: str) -> None:
+    """core 엔진이 실제로 내는 문항(혼합 포함 · 모든 문항을 한 바퀴)의 `unit_of` = 나온 단원 폴더 이름."""
+    new = engine.CoreEngine()
+    specs = load_all()
+    members = problems.session_units(session_unit)
+    want = {(u, str(p["id"])) for u in members for p in read_problems(specs[u].root)}
+    seen: set[tuple[str, str]] = set()
+    longest = max(len(read_problems(specs[u].root)) for u in members)
+    for cursor in range(len(members) * longest):
+        item = new.pick(session_unit, cursor)[0]
+        assert item.spec is not None and item.spec.root.name == item.unit
+        assert problems.unit_of(item.problem) == item.unit, (cursor, item.problem["id"])
+        found = new.find(session_unit, item.problem["id"])
+        assert found is not None and problems.unit_of(found.problem) == item.unit
+        seen.add((item.unit, item.problem["id"]))
+    assert seen == want  # 모든 단원·모든 문항을 덮었다
 
 
 def test_find_other_unit_problem_is_none() -> None:

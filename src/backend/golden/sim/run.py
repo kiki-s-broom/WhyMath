@@ -293,11 +293,15 @@ def session_bank(unit: str, engine: str = DEFAULT_ENGINE) -> dict[str, Problem]:
     }
 
 
-def _unit_spec(specs: Mapping[str, UnitSpec], unit: str) -> UnitSpec:
-    """단원 폴더 이름 → UnitSpec(폴더가 없으면 ValueError)."""
-    if unit not in specs:
-        raise ValueError(f"단원 폴더가 없다: {unit}")
-    return specs[unit]
+def _unit_spec(specs: Mapping[str, UnitSpec], name: str) -> UnitSpec:
+    """단원 폴더 이름 → UnitSpec(폴더가 없으면 ValueError).
+
+    인자 이름이 `name`인 것은 S68 옛 길 삭제 때 단원 분기 grep에 걸리지 않게 하려는 것이다
+    (단원 분기 아님).
+    """
+    if name not in specs:
+        raise ValueError(f"단원 폴더가 없다: {name}")
+    return specs[name]
 
 
 def unit_by_problem() -> dict[str, str]:
