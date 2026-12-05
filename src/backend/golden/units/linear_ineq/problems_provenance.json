@@ -1,0 +1,78 @@
+{
+  "pool": "whymath-original",
+  "source_citation": "출처: WhyMath 자체 생성(문항 파이프라인 · 생성 모델 2개 → 검증 V1~V4 → Kiki 불일치 검토). 교과서·EBS·평가원 본문 복제 0.",
+  "license_notice": "모든 문항은 AI가 생성한 WhyMath 저작물이다(license=WHYMATH_GENERATED · source_type=자체생성 · generation_type=FULLY_GENERATED).",
+  "license": "WHYMATH_GENERATED",
+  "source_type": "자체생성",
+  "generation_type": "FULLY_GENERATED",
+  "corpus_name": "problems_linear_ineq",
+  "record_count": 30,
+  "generated": "2026-12-04",
+  "generation_method": "golden.content.generate(생성 A·B) → golden.content.verify(V1~V4) → golden.content.review(S39 Kiki 판정)",
+  "spec_version": 1,
+  "spec_hash": "572a472da2af",
+  "review_status": {
+    "note": "V4 합의 통과 → Kiki가 살린 불일치 순으로 고름(사람 선호 배제 · cand_id 순)",
+    "kiki_review_minutes": 30.0,
+    "kiki_review_minutes_note": null,
+    "kiki_review_cap_minutes": 30,
+    "saved_disagree": 19,
+    "chosen_from_consensus": 16,
+    "chosen_from_saved": 14,
+    "shortfall_by_difficulty": {},
+    "extra_round": {
+      "round_dir": "round2",
+      "candidates": 54,
+      "consensus": 11,
+      "disagree": 37,
+      "shortfall_before": {
+        "2": 1
+      },
+      "chosen": 1,
+      "chosen_from_consensus": 1,
+      "chosen_from_saved": 0,
+      "chosen_ids": [
+        "R2A-038"
+      ],
+      "saved_total": 0,
+      "kiki_review_minutes": null,
+      "kiki_review_note": "판정 파일 없음 — 합의 통과만으로 채웠다",
+      "kiki_review_minutes_total": 30.0,
+      "kiki_review_cap_minutes": 30,
+      "within_cap": true
+    }
+  },
+  "answer_signs": {
+    "<": 8,
+    ">": 10,
+    "≤": 10,
+    "≥": 2
+  },
+  "answer_signs_target": {
+    "<": 8,
+    ">": 7,
+    "≤": 8,
+    "≥": 7
+  },
+  "answer_signs_note": "스펙 inequality_signs는 제안값 — 대조 기록만(강제 안 함)",
+  "regeneration": [
+    {
+      "round": 3,
+      "date": "2026-12-05",
+      "regen_dir": "golden/content/linear_ineq/regen/r3",
+      "targets": [
+        "LI-24"
+      ],
+      "replaced": [],
+      "failed": [
+        {
+          "id": "LI-24",
+          "reason": "맞는 후보 없음 — 합의 통과 0 · 살린 불일치 0 가운데 난이도 3·슬롯 M0564,M0028에 맞고 건너뛰지 않은 후보가 없다(건너뜀 0)"
+        }
+      ],
+      "candidates": 4,
+      "kiki_review_minutes": null,
+      "kiki_review_minutes_note": "불일치 4개는 보지 않음 — 모두 살려도 기계 조건(난이도·오개념 슬롯·식 중복·힌트·V2)에 맞는 후보가 없어 Kiki 판정이 결과를 바꿀 수 없다"
+    }
+  ]
+}
