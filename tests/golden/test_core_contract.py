@@ -124,6 +124,23 @@ def test_unit_id_must_equal_folder_name(tmp_path: Path) -> None:
     assert len(found) == 1 and "폴더 이름" in found[0]
 
 
+def test_cli_exit_code_follows_violations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 명령줄 진입점: 깨끗하면 0, 위반 단원이 하나라도 있으면 1, 단원 0개도 1(공허한 통과 금지)
+    units = _copy_units(tmp_path)
+    monkeypatch.setenv(loader.UNITS_DIR_ENV, str(units))
+    assert loader.main([]) == 0
+    assert f"UNITS={len(loader.load_all())} · 위반 단원 0" in capsys.readouterr().out
+    (units / "sys_eq" / "glossary.md").unlink()
+    assert loader.main([]) == 1
+    assert "필수 파일 없음: glossary.md" in capsys.readouterr().out
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    monkeypatch.setenv(loader.UNITS_DIR_ENV, str(empty))
+    assert loader.main([]) == 1
+
+
 # ── ③ 자동 발견 ───────────────────────────────────────────────────────────────
 
 
