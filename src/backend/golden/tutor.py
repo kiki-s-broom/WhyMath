@@ -6,6 +6,7 @@ import asyncio
 import logging
 import os
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
@@ -55,6 +56,10 @@ MAX_TUTOR_TURNS = 3
 # 남은 시간이 이보다 짧으면 다시 만들지 않고 고정 문장으로 바꾼다.
 LEAK_GUARD_WAIT_S = 30.0
 LEAK_GUARD_MIN_REGEN_S = 2.0
+
+# S65: 사용자 프롬프트를 만드는 함수(인자 없음). core 엔진이 `ask(prompt_builder=…)`로 넘긴다.
+# 넘기지 않으면(None) S64까지처럼 이 모듈의 `build_user_prompt`로 만든다.
+PromptBuilder = Callable[[], str]
 
 
 def _now() -> float:
@@ -169,16 +174,39 @@ def _routing_request() -> RoutingRequest:
     )
 
 
-async def ask(problem: Problem, history: list[TurnRow], student_text: str) -> TutorReply:
+async def ask(
+    problem: Problem,
+    history: list[TurnRow],
+    student_text: str,
+    *,
+    prompt_builder: PromptBuilder | None = None,
+) -> TutorReply:
     """되묻기 문장 1개를 만든다. LLM은 1회 부른다(유출 검사가 켜져 ⓐ로 걸리면 최대 2회).
 
     `GOLDEN_T3R_LEAK_GUARD=0`이면 S32R 이전과 같다(LLM 1회 · `guard` 없음). 기본은 켬(GOLD-44).
+
+    S65: `prompt_builder`를 주면 사용자 프롬프트를 그 함수로 만든다(core 엔진 — `golden.engine`).
+    LLM 호출·가짜 LLM·유출 검사·대체 문장은 그대로다. 주지 않으면 S64까지와 한 글자도 같다
+    (`_ask_once`도 S64까지와 같은 인자로 부른다).
     """
     started = _now()
-    reply = await _ask_once(problem, history, student_text, LLM_TIMEOUT_S)
+    reply = await _call_once(problem, history, student_text, LLM_TIMEOUT_S, prompt_builder)
     if not leak_guard_enabled():
         return reply
-    return await _guard(problem, history, student_text, reply, started)
+    return await _guard(problem, history, student_text, reply, started, prompt_builder)
+
+
+async def _call_once(
+    problem: Problem,
+    history: list[TurnRow],
+    student_text: str,
+    timeout_s: float,
+    prompt_builder: PromptBuilder | None,
+) -> TutorReply:
+    """`_ask_once` 1회 — 프롬프트 함수가 없으면 S64까지와 같은 인자(위치 인자 4개)로만 부른다."""
+    if prompt_builder is None:
+        return await _ask_once(problem, history, student_text, timeout_s)
+    return await _ask_once(problem, history, student_text, timeout_s, prompt_builder=prompt_builder)
 
 
 def _guard_record(
@@ -201,6 +229,7 @@ async def _guard(
     student_text: str,
     reply: TutorReply,
     started: float,
+    prompt_builder: PromptBuilder | None = None,
 ) -> TutorReply:
     """S32R T3R(다섯 걸음 ④): 튜터가 정답을 새로 말했으면(ⓐ) 같은 입력으로 한 번만 다시 만들고,
     그래도 걸리면 고정 문장으로 바꾼다. 학생 값 되짚기(ⓑ)·부호 반대 오답 되짚기(ⓒ)는 막지 않는다.
@@ -219,7 +248,9 @@ async def _guard(
         # 지연 상한 — 다시 만들지 않고 고정 문장으로만 바꾼다(지시서 "막히면")
         logger.info("golden T3R: 정답 유출 — 시간 부족, 고정 문장 problem=%s", problem["id"])
         return TutorReply(FIXED_SENTENCE, False, _guard_record("replaced_no_time", first, None))
-    second_reply = await _ask_once(problem, history, student_text, min(LLM_TIMEOUT_S, remaining))
+    second_reply = await _call_once(
+        problem, history, student_text, min(LLM_TIMEOUT_S, remaining), prompt_builder
+    )
     if second_reply.degraded:
         logger.info("golden T3R: 정답 유출 — 다시 만들기 실패, 고정 문장 problem=%s", problem["id"])
         return TutorReply(
@@ -234,12 +265,19 @@ async def _guard(
 
 
 async def _ask_once(
-    problem: Problem, history: list[TurnRow], student_text: str, timeout_s: float
+    problem: Problem,
+    history: list[TurnRow],
+    student_text: str,
+    timeout_s: float,
+    *,
+    prompt_builder: PromptBuilder | None = None,
 ) -> TutorReply:
     """LLM을 정확히 1회 부른다(S32R 이전의 `ask` 본문 그대로 · 제한 시간만 인자로 받는다).
 
     GOLDEN_FAKE_LLM=1이면 LLM을 부르지 않는다(테스트·CI). 환경변수는 호출 시점에 읽는다.
     호출 실패(예외·제한 시간 초과)는 삼키지 않고 예외 타입명을 로그에 남긴 뒤 대체 문장을 쓴다.
+    S65: 사용자 프롬프트는 `prompt_builder`가 있으면 그것으로, 없으면 `build_user_prompt`로 만든다 —
+    만드는 시점(관할 판정 뒤 · 같은 try 안)은 S64까지와 같다. 만들다 실패해도 대체 문장이다.
     """
     if os.environ.get("GOLDEN_FAKE_LLM") == "1":
         return TutorReply(message=_fake_message(problem), degraded=False)
@@ -251,7 +289,9 @@ async def _ask_once(
         # 보내기 직전 관할 판정(옛 CompositeProvider와 같은 판정 · GOLD-20) — 막히면 호출 0회
         guard_cloud_jurisdiction(provider, decision)
         result = await asyncio.wait_for(
-            provider.generate(build_user_prompt(problem, history, student_text), system, decision),
+            provider.generate(
+                _user_prompt(problem, history, student_text, prompt_builder), system, decision
+            ),
             timeout=timeout_s,
         )
         message = result.text.strip()
@@ -261,3 +301,15 @@ async def _ask_once(
         logger.warning("golden 튜터 LLM 호출 실패 — 대체 문장 사용: %s", type(exc).__name__)
         return TutorReply(message=_fake_message(problem), degraded=True)
     return TutorReply(message=message, degraded=False)
+
+
+def _user_prompt(
+    problem: Problem,
+    history: list[TurnRow],
+    student_text: str,
+    prompt_builder: PromptBuilder | None,
+) -> str:
+    """LLM에 보낼 사용자 프롬프트 — 함수가 있으면 그것(core), 없으면 옛 `build_user_prompt`."""
+    if prompt_builder is None:
+        return build_user_prompt(problem, history, student_text)
+    return prompt_builder()

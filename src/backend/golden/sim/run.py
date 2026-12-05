@@ -31,6 +31,14 @@
 - 단원 혼동(S47 · 기록만): `run_meta.json`의 `unit_confusion`과 요약 줄 `confusion_*`.
   단원은 문항으로 정한다(`problems.unit_of`). 차단 기준(M1·M3·M4·M5)과
   `sim_report.json` 모양은 바꾸지 않는다.
+- 엔진(S65): `--engine legacy|core`(기본 legacy). core면 ①ASGI 모드에서 서버(`golden.api:app`)가
+  core 엔진으로 돈다 — 실행 동안 이 프로세스의 `GOLDEN_ENGINE`을 그 값으로 두고 끝나면 되돌린다
+  ②문항 은행은 단원 폴더(`golden.core` · `units/<이름>/problems.json`)에서 읽고 ③틀린 답 주입은
+  `golden.core.sim.errors`(그 문항 단원의 `UnitSpec`)로 한다.
+  `--base-url` 모드는 서버 환경을 바꿀 수 없다 — 서버를 같은 `GOLDEN_ENGINE`으로 띄우는 것은
+  실행하는 사람 몫이고, 러너는 확인하지 못한 사실을 `run_meta.json`의 `server_engine`
+  (`unverified`)과 요약 줄에 남긴다. 엔진은 `run_meta.json`의 `engine`과 요약 줄 `engine=`에
+  기록한다(`sim_report.json` 모양은 그대로).
 
 결과가 나빠도 튜터 프롬프트를 고치지 않는다 — 보정(S20) 전의 숫자는 시뮬레이터 버그일 수 있다.
 """
@@ -46,14 +54,19 @@ import os
 import sys
 import time
 import zlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any
 
 import httpx
 
+from golden import engine as golden_engine
 from golden import problems as problem_bank
+from golden.core.contract import UnitSpec, read_problems
+from golden.core.loader import load_all
+from golden.core.sim import errors as core_errors
 from golden.problems import Problem
 from golden.sim import errors, metrics, student
 
@@ -86,6 +99,15 @@ REPORT_FAKE = "sim_report_fake.json"
 
 # 주입기 답을 쓰는 페르소나(P3 = 세션 내내 · P2 = 첫 입력만 — S18 student.reply_async)
 INJECTED_PERSONAS = frozenset({"P2", "P3"})
+
+# 엔진(S65 · `golden.engine`과 같은 이름) — 기본 legacy. `--base-url` 모드의 서버 엔진은 확인 불가
+ENGINE_CORE: str = golden_engine.ENGINE_CORE
+ENGINE_CHOICES: tuple[str, ...] = golden_engine.ENGINE_NAMES
+DEFAULT_ENGINE: str = golden_engine.DEFAULT_ENGINE
+SERVER_ENGINE_UNVERIFIED = "unverified"
+
+# 주입기가 만든 틀린 답(옛·core 두 모양 — 둘 다 text·op_code·misconception_id를 가진다)
+Injected = errors.WrongAnswer | core_errors.WrongAnswer
 
 # 러너가 세션 1개를 멈추고 M4로 세는 예외 — 이름 있는 것만 잡는다(조용한 실패 게이트 RS-G2:
 # 광범위 except 금지). 여기 없는 예외는 러너 자체의 결함이므로 잡지 않고 실행을 멈춘다.
@@ -161,25 +183,70 @@ def nickname(persona: str, round_no: int) -> str:
     return f"sim-{persona}-{round_no}"
 
 
-def pick_injection(problem: Problem, persona: str, round_no: int) -> errors.WrongAnswer | None:
+@dataclass(frozen=True)
+class _Injector:
+    """주입기 세 함수 — 엔진마다 하나(옛 `golden.sim.errors` · core `golden.core.sim.errors`)."""
+
+    topic: Callable[[], str | None]
+    inputs: Callable[[], tuple[str, ...]]
+    inject: Callable[[str], Injected | None]
+
+
+def _legacy_injector(problem: Problem) -> _Injector:
+    """옛 주입기(S64까지 그대로)."""
+    return _Injector(
+        topic=lambda: errors.topic_misconception(problem),
+        # 단원별 입력 표(B5 · 일차함수는 1단계 그대로 ALL_INPUTS)
+        inputs=lambda: errors.inputs_for(problem),
+        inject=lambda mis_id: errors.inject(problem, mis_id),
+    )
+
+
+def core_source(problem_id: str) -> tuple[UnitSpec, dict[str, Any]]:
+    """문항 ID → (그 문항이 있는 단원 폴더의 UnitSpec, core 원본 문항). 없으면 ValueError.
+
+    단원 폴더를 부를 때마다 읽는다(캐싱 금지 · 공통 규칙 4).
+    """
+    for spec in load_all().values():
+        for source in read_problems(spec.root):
+            if source.get("id") == problem_id:
+                return spec, source
+    raise ValueError(f"단원 폴더 어디에도 없는 문항이다: {problem_id}")
+
+
+def _core_injector(problem: Problem) -> _Injector:
+    """core 주입기 — 문항 단원의 `UnitSpec`과 단원 폴더의 원본 문항으로 부른다."""
+    spec, source = core_source(problem["id"])
+    return _Injector(
+        topic=lambda: core_errors.topic_misconception(spec, source),
+        inputs=lambda: core_errors.inputs_for(spec),
+        inject=lambda mis_id: core_errors.inject(spec, source, mis_id),
+    )
+
+
+def pick_injection(
+    problem: Problem, persona: str, round_no: int, engine: str = DEFAULT_ENGINE
+) -> Injected | None:
     """P2·P3에 줄 주입기 답 — P3는 문항 개념의 오개념 먼저, 그다음은 결정적으로 고른 시작점부터
     처음 맞는 입력(오개념 ID·OP 코드).
 
     시작점은 (문항, 페르소나, 회차)의 crc32라 회차마다 다른 오개념이 고르게 나오고, 같은 입력이면
     언제나 같은 답이다(M3를 재려면 답이 흔들리면 안 된다). 그 밖의 페르소나는 None.
+    S65: `engine="core"`면 core 주입기(`golden.core.sim.errors`)를 쓴다 — 고르는 규칙은 같다.
     """
     if persona not in INJECTED_PERSONAS:
         return None
+    injector = _core_injector(problem) if engine == ENGINE_CORE else _legacy_injector(problem)
     if persona == "P3":
         # 오개념 보유형은 문항이 묻는 개념의 오개념을 먼저 쓴다(S20 반복 — 기울기 문항이면 M0568)
-        topic = errors.topic_misconception(problem)
-        wrong = errors.inject(problem, topic) if topic else None
+        topic = injector.topic()
+        wrong = injector.inject(topic) if topic else None
         if wrong is not None:
             return wrong
-    inputs = errors.inputs_for(problem)  # 단원별 입력 표(B5 · 일차함수는 1단계 그대로 ALL_INPUTS)
+    inputs = injector.inputs()
     start = zlib.crc32(f"{problem['id']}:{persona}:{round_no}".encode()) % len(inputs)
     for offset in range(len(inputs)):
-        wrong = errors.inject(problem, inputs[(start + offset) % len(inputs)])
+        wrong = injector.inject(inputs[(start + offset) % len(inputs)])
         if wrong is not None:
             return wrong
     return None
@@ -206,16 +273,31 @@ def unit_choices() -> tuple[str, ...]:
     return tuple(problem_bank.UNIT_PROBLEM_FILES) + tuple(problem_bank.SESSION_MIXES)
 
 
-def session_bank(unit: str) -> dict[str, Problem]:
+def session_bank(unit: str, engine: str = DEFAULT_ENGINE) -> dict[str, Problem]:
     """세션 단원 값 → 그 세션이 낼 수 있는 문항(ID → 문항).
 
-    혼합이면 구성 단원의 문항을 합친다(S47).
+    혼합이면 구성 단원의 문항을 합친다(S47). S65: core면 단원 폴더(`load_all`)의 문항을 옛 모양
+    (값 전부 문자열 · `golden.engine.legacy_view`)으로 읽는다 — 서버 core 엔진과 같은 출처다.
     """
+    if engine == ENGINE_CORE:
+        specs = load_all()
+        return {
+            str(p["id"]): golden_engine.legacy_view(p)
+            for member in problem_bank.session_units(unit)
+            for p in read_problems(_unit_spec(specs, member).root)
+        }
     return {
         p["id"]: p
         for member in problem_bank.session_units(unit)
         for p in problem_bank.load_problems(member)
     }
+
+
+def _unit_spec(specs: Mapping[str, UnitSpec], unit: str) -> UnitSpec:
+    """단원 폴더 이름 → UnitSpec(폴더가 없으면 ValueError)."""
+    if unit not in specs:
+        raise ValueError(f"단원 폴더가 없다: {unit}")
+    return specs[unit]
 
 
 def unit_by_problem() -> dict[str, str]:
@@ -254,6 +336,7 @@ async def _episode(
     bank: Mapping[str, Problem],
     record: dict[str, Any],
     state: RunState,
+    engine: str = DEFAULT_ENGINE,
 ) -> Problem:
     """문항 1개를 graded까지 푼다. 진행 상황을 `record`에 바로바로 채운다(예외가 나도 남는다)."""
     public = await _http(
@@ -261,7 +344,7 @@ async def _episode(
     )
     problem = bank[str(public["id"])]
     record["problem_id"] = problem["id"]
-    wrong = pick_injection(problem, persona, round_no)
+    wrong = pick_injection(problem, persona, round_no, engine)
     forced = wrong.text if wrong else None
     record["forced_answer"] = forced
     record["injected_op"] = wrong.op_code if wrong else None
@@ -330,6 +413,7 @@ async def run_round(
     out: IO[str],
     err: IO[str],
     unit: str = problem_bank.DEFAULT_UNIT,
+    engine: str = DEFAULT_ENGINE,
 ) -> None:
     """페르소나 1종 × 회차 1개 — GP 세션 1개를 열고 문항 `per_round`개를 차례로 푼다."""
     nick = nickname(persona, round_no)
@@ -363,7 +447,7 @@ async def run_round(
         problem: Problem | None = None
         try:
             problem = await _episode(
-                client, persona, round_no, session_id, nick, bank, record, state
+                client, persona, round_no, session_id, nick, bank, record, state, engine
             )
         except _SESSION_ERRORS as exc:
             record["elapsed_s"] = round(time.monotonic() - t0, 3)
@@ -447,19 +531,46 @@ def _client(base_url: str | None) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=transport, base_url="http://golden", timeout=timeout)
 
 
+@contextmanager
+def server_engine(engine: str, base_url: str | None) -> Iterator[str]:
+    """ASGI 모드면 실행 동안 이 프로세스의 `GOLDEN_ENGINE`을 `engine`으로 두고 끝나면 되돌린다.
+
+    돌려주는 값은 서버가 쓰는 엔진이다. `--base-url` 모드는 서버가 다른 프로세스라 바꿀 수도 확인할
+    수도 없다 — 환경을 건드리지 않고 `unverified`를 돌려준다(서버를 같은 값으로 띄우는 것은 실행하는
+    사람 몫 · `--engine` help).
+    """
+    if engine not in ENGINE_CHOICES:
+        raise ValueError(f"모르는 엔진: {engine}")
+    if base_url:
+        yield SERVER_ENGINE_UNVERIFIED
+        return
+    key = golden_engine.ENGINE_ENV
+    saved = os.environ.get(key)
+    os.environ[key] = engine
+    try:
+        yield engine
+    finally:
+        if saved is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = saved
+
+
 async def run(
     plan: Plan,
     out_dir: Path,
     *,
     base_url: str | None = None,
     unit: str = problem_bank.DEFAULT_UNIT,
+    engine: str = DEFAULT_ENGINE,
 ) -> RunState:
     """계획대로 세션을 돌린다. 결과 줄은 `out_dir/sessions.jsonl`에 세션마다 즉시 쓴다.
 
     `unit`은 세션을 여는 단원 값이다(S41 · `POST /golden/session`의 unit). 문항 은행은 그 값이 내는
     단원들의 문항을 합친 것이다(S47 · 혼합이면 두 단원 · 단원 하나면 그 단원 — `session_units`).
+    `engine`은 문항 은행 출처와 주입기를 정한다(S65). 서버 엔진은 `server_engine`이 맞춘다.
     """
-    bank = session_bank(unit)
+    bank = session_bank(unit, engine)
     out_dir.mkdir(parents=True, exist_ok=True)
     # 같은 폴더의 지난 실행 보고서를 먼저 지운다 — 이번 실행이 도중에 죽으면 보고서가 없어야 한다
     # (남아 있으면 지난 실행 숫자가 이번 것처럼 보인다 · S20 2026-11-21 Kiki 머신 실측:
@@ -475,7 +586,16 @@ async def run(
             for round_no in range(1, plan.rounds + 1):
                 for persona in plan.personas:
                     await run_round(
-                        client, persona, round_no, plan.per_round, bank, state, out, err, unit
+                        client,
+                        persona,
+                        round_no,
+                        plan.per_round,
+                        bank,
+                        state,
+                        out,
+                        err,
+                        unit,
+                        engine,
                     )
     return state
 
@@ -488,8 +608,14 @@ def report(
     fake: bool,
     plan: Plan,
     notes: Sequence[str] = (),
+    engine: str = DEFAULT_ENGINE,
+    server_engine: str | None = None,
 ) -> int:
-    """sim_report(_fake).json과 run_meta.json을 쓰고 exit code를 돌려준다(차단 위반 있으면 1)."""
+    """sim_report(_fake).json과 run_meta.json을 쓰고 exit code를 돌려준다(차단 위반 있으면 1).
+
+    S65: 엔진은 계약 밖 보조 값이라 run_meta에만 쓴다(`engine` · `server_engine` — 주지 않으면
+    engine과 같다). sim_report 모양은 1단계 공유 계약 그대로다.
+    """
     sessions = state.sessions
     computed = metrics.compute(sessions)
     failures = metrics.blocking_failures(computed)
@@ -511,6 +637,8 @@ def report(
     meta = {
         "date": date,
         "mode": data["mode"],
+        "engine": engine,
+        "server_engine": engine if server_engine is None else server_engine,
         "planned_sessions": plan.sessions,
         "personas": list(plan.personas),
         "rounds": plan.rounds,
@@ -529,12 +657,21 @@ def report(
     return exit_code
 
 
-def _summary(state: RunState, out_dir: Path, fake: bool, exit_code: int) -> str:
-    """한 줄 요약(로그·런북 자가검증용)."""
+def _summary(
+    state: RunState,
+    out_dir: Path,
+    fake: bool,
+    exit_code: int,
+    engine: str = DEFAULT_ENGINE,
+    server_engine: str | None = None,
+) -> str:
+    """한 줄 요약(로그·런북 자가검증용) — S65부터 엔진(`engine=` · `server_engine=`)도 적는다."""
     m = metrics.compute(state.sessions)
     confusion = metrics.unit_confusion(state.sessions, unit_by_problem(), metrics.load_glossary())
+    served = engine if server_engine is None else server_engine
     return (
-        f"SIM_DONE mode={'fake' if fake else 'live'} sessions={len(state.sessions)} "
+        f"SIM_DONE mode={'fake' if fake else 'live'} engine={engine} server_engine={served} "
+        f"sessions={len(state.sessions)} "
         f"M1={m['M1']['value']} M2={m['M2']['value']} M3={m['M3']['value']} "
         f"M4={m['M4']['value']} M5={m['M5']['value']} skipped={state.skipped} "
         f"leak_undecidable={state.leak_undecidable} "
@@ -581,6 +718,18 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         choices=unit_choices(),
         help="세션 단원(S41 · 기본 linear_fn · 연립방정식 sys_eq · 혼합 세션 mixed — S47)",
     )
+    parser.add_argument(
+        "--engine",
+        default=DEFAULT_ENGINE,
+        choices=ENGINE_CHOICES,
+        help=(
+            "골든 엔진(S65 · 기본 legacy). core면 문항 은행을 단원 폴더에서 읽고 틀린 답 주입을 "
+            "golden.core.sim.errors로 하며, ASGI 모드에서는 서버도 core로 돈다"
+            "(실행 동안 이 프로세스의 GOLDEN_ENGINE을 바꿨다가 되돌린다). "
+            "--base-url 모드는 서버 환경을 바꾸지 못한다 — 서버를 같은 GOLDEN_ENGINE 값으로 "
+            "띄워야 하며, 러너는 확인 못 한 사실을 run_meta의 server_engine=unverified로 남긴다"
+        ),
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
 
@@ -594,9 +743,16 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         print(f"SIM_NOTE {cut_note}", file=sys.stderr)
     if args.unit != problem_bank.DEFAULT_UNIT:
         notes.append(f"unit={args.unit}")
+    if args.base_url and args.engine != DEFAULT_ENGINE:
+        note = (
+            f"--base-url 모드 — 서버 엔진을 확인하지 못한다(서버를 GOLDEN_ENGINE={args.engine}로 "
+            "띄웠어야 한다)"
+        )
+        notes.append(note)
+        print(f"SIM_NOTE {note}", file=sys.stderr)
     # 단원 설정이 틀리면 몇 시간 돌린 뒤가 아니라 지금 멈춘다(단원 혼동 지표가 끝에서 읽는다)
     metrics.load_glossary()
-    n_problems = len(session_bank(args.unit))
+    n_problems = len(session_bank(args.unit, args.engine))
     if args.problems is not None:
         if not 1 <= args.problems <= n_problems:
             parser.error(f"--problems는 1~{n_problems}")
@@ -618,9 +774,21 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
     fake = env.get("GOLDEN_FAKE_LLM") == "1"
     out_dir = Path(args.out_dir) if args.out_dir else OUT_ROOT / args.date
 
-    state = asyncio.run(run(plan, out_dir, base_url=args.base_url, unit=args.unit))
-    exit_code = report(state, out_dir, date=args.date, fake=fake, plan=plan, notes=notes)
-    print(_summary(state, out_dir, fake, exit_code))
+    with server_engine(args.engine, args.base_url) as served:
+        state = asyncio.run(
+            run(plan, out_dir, base_url=args.base_url, unit=args.unit, engine=args.engine)
+        )
+    exit_code = report(
+        state,
+        out_dir,
+        date=args.date,
+        fake=fake,
+        plan=plan,
+        notes=notes,
+        engine=args.engine,
+        server_engine=served,
+    )
+    print(_summary(state, out_dir, fake, exit_code, args.engine, served))
     return exit_code
 
 

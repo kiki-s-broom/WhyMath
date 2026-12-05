@@ -8,6 +8,7 @@
 5. 러너 스텝은 러너 명령 자신이다(파이프·echo·`|| true`가 종료 코드를 가리지 않게) · 잡의 마지막
    스텝도 러너다.
 6. 빨강이면 열린 PR에 `sim-red` 라벨을 붙이는 잡은 그대로다.
+7. S65: 세 러너 스텝 모두 `--engine core`다(새 길 — 서버·문항 은행·주입기 전부 core · 러너가 받는 값).
 """
 
 from __future__ import annotations
@@ -89,6 +90,14 @@ def test_runner_steps_are_the_bare_runner_command(workflow: dict[str, Any]) -> N
         text = str(step["run"]).strip()
         assert "\n" not in text and not re.search(r"[|;&]|\becho\b|\|\|", text), text
     assert _RUNNER in str(steps[-1].get("run", ""))
+
+
+def test_all_three_steps_run_the_core_engine(workflow: dict[str, Any]) -> None:
+    # S65: 야간 스모크는 새 길(core)을 잰다 — 한 스텝이라도 빠지면 그 단원은 옛 길만 재는 셈이다
+    args = [_args(s) for s in _runner_steps(workflow)]
+    assert len(args) == 3
+    assert [a.get("--engine") for a in args] == ["core", "core", "core"]
+    assert "core" in run.ENGINE_CHOICES and run.DEFAULT_ENGINE == "legacy"  # 플래그가 실제로 있다
 
 
 def test_label_job_still_follows_failure(workflow: dict[str, Any]) -> None:

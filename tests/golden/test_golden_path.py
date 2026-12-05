@@ -22,8 +22,20 @@ UNITS = [
 ]
 
 
+# S65: 엔진 두 개(옛 길 legacy · 새 길 core — `GOLDEN_ENGINE`)마다 같은 e2e를 돈다 → 3단원 × 2엔진 = 6.
+# 엔진은 요청마다 환경변수에서 읽으므로 monkeypatch로 바꾼다. core를 실제로 탔는지는 test_engine.py가 센다.
+ENGINES = ["legacy", "core"]
+
+
+@pytest.fixture(params=ENGINES)
+def engine(request, monkeypatch):
+    """이 테스트가 쓸 엔진 — 환경변수 GOLDEN_ENGINE을 그 값으로 둔다(테스트가 끝나면 되돌린다)."""
+    monkeypatch.setenv("GOLDEN_ENGINE", request.param)
+    return request.param
+
+
 @pytest.mark.parametrize(("unit", "prefix", "nickname"), UNITS, ids=[u[0] for u in UNITS])
-def test_student_solves_one_problem_end_to_end(unit, prefix, nickname):
+def test_student_solves_one_problem_end_to_end(unit, prefix, nickname, engine):
     # GP-1 세션 시작: 닉네임만으로 익명 세션(단원 선택 — 기본 일차함수)
     r = client.post("/golden/session", json={"nickname": nickname, "unit": unit})
     assert r.status_code == 200
@@ -73,7 +85,7 @@ def test_student_solves_one_problem_end_to_end(unit, prefix, nickname):
 
 # S46 혼합 세션(B7) — 한 세션에서 두 단원이 번갈아 나오고 숙련도는 단원마다 따로 오른다.
 # 숙련도를 한 줄로 쌓았다면 0.10·0.20·0.30·0.40이 되었을 것이다. 단원별이면 0.10·0.10·0.20·0.20.
-def test_mixed_session_alternates_units_and_keeps_mastery_per_unit():
+def test_mixed_session_alternates_units_and_keeps_mastery_per_unit(engine):
     nickname = "혼합-" + uuid.uuid4().hex[:10]  # 새 학생(이전 실행의 숙련도와 섞이지 않게)
     r = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"})
     assert r.status_code == 200
