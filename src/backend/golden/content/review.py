@@ -710,12 +710,24 @@ def run_regenerate(
         minutes_note = "불일치 0개 — Kiki 검토 없음"
     else:
         trial = pick_replacements(targets, problems, candidates, consensus, set(), spec)
-        if any(p.new is None for p in trial):
+        # 불일치를 모두 살렸다고 쳐도 채워지는 자리가 늘지 않으면 Kiki 판정은 결과를 바꿀 수 없다
+        # (S59 ⑫ — 후보가 자리의 오개념 슬롯을 다 갖지 못하는 등 기계 조건에서 이미 빠진다).
+        # 그때는 판정을 요구하지 않고 교체 실패로 기록한다. 고르는 규칙 자체는 바꾸지 않는다.
+        reach = pick_replacements(targets, problems, candidates, consensus, disagree, spec)
+        filled_trial = sum(p.new is not None for p in trial)
+        filled_reach = sum(p.new is not None for p in reach)
+        if filled_trial < len(targets) and filled_reach > filled_trial:
             raise RegenError(
                 f"불일치 {len(disagree)}개를 Kiki가 봐야 한다(합의 통과로 다 채우지 못함) — "
                 f"판정 파일이 없다: {decisions_path}"
             )
-        minutes_note = f"불일치 {len(disagree)}개는 보지 않음 — 합의 통과로 모두 교체됨"
+        if filled_trial == len(targets):
+            minutes_note = f"불일치 {len(disagree)}개는 보지 않음 — 합의 통과로 모두 교체됨"
+        else:
+            minutes_note = (
+                f"불일치 {len(disagree)}개는 보지 않음 — 모두 살려도 기계 조건(난이도·오개념 "
+                "슬롯·식 중복·힌트·V2)에 맞는 후보가 없어 Kiki 판정이 결과를 바꿀 수 없다"
+            )
     picks = pick_replacements(targets, problems, candidates, consensus, saved, spec)
     if zero_candidates:
         for p in picks:
