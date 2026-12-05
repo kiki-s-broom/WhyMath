@@ -114,7 +114,10 @@
     "answer_kind": "number",
     "hint1": "두 점 사이에서 x가 늘어난 양과 y가 늘어난 양을 각각 구해 볼래?",
     "concept": "[9수02-15]",
-    "source": "authored:S3"
+    "source": "authored:S3",
+    "misconception_ids": [
+      "M0568"
+    ]
   },
   {
     "id": "LF-14",
@@ -123,7 +126,10 @@
     "answer_kind": "number",
     "hint1": "y의 값의 증가량을 x의 값의 증가량으로 나누면 돼. 증가량이 음수일 수도 있다는 점에 주의해 볼래?",
     "concept": "[9수02-15]",
-    "source": "authored:S3"
+    "source": "authored:S3",
+    "misconception_ids": [
+      "M0568"
+    ]
   },
   {
     "id": "LF-15",
@@ -132,7 +138,10 @@
     "answer_kind": "number",
     "hint1": "y = (수)x + (수) 꼴에서 x에 곱해진 수가 무엇을 뜻하는지 떠올려 볼래?",
     "concept": "[9수02-15]",
-    "source": "authored:S3"
+    "source": "authored:S3",
+    "misconception_ids": [
+      "M0568"
+    ]
   },
   {
     "id": "LF-16",
@@ -204,7 +213,10 @@
     "answer_kind": "expression",
     "hint1": "먼저 두 점으로 기울기를 구해 볼래? 그다음 한 점을 넣으면 나머지를 찾을 수 있어.",
     "concept": "[9수02-16]",
-    "source": "authored:S3"
+    "source": "authored:S3",
+    "misconception_ids": [
+      "M0568"
+    ]
   },
   {
     "id": "LF-24",
@@ -213,7 +225,10 @@
     "answer_kind": "expression",
     "hint1": "두 점 사이에서 y의 증가량을 x의 증가량으로 나눠 기울기부터 구해 볼래?",
     "concept": "[9수02-16]",
-    "source": "authored:S3"
+    "source": "authored:S3",
+    "misconception_ids": [
+      "M0568"
+    ]
   },
   {
     "id": "LF-25",
