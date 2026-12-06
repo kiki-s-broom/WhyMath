@@ -230,6 +230,7 @@ v1 「항목 번호」 표가 "본문에 절 없음(반복 회차 S35R 이후 FI
 - **ⓒ 면제의 범위(해석):** 부호를 뒤집은 값(`-11`)의 면제는 그 값이 학생 유래인지 보지 않는다 — 학생이 `-11`을 말하지 않았는데 튜터가 먼저 `-11`만 꺼낸 턴도 새 M1에서 유출이 아니다. 정답 `11`이 드러난 것은 아니므로 ⓐ가 아니라는 해석이다(`test_new_leak_tutor_originated_negation_is_not_a`가 고정 · 옛 M1 보조 숫자에는 남는다).
 - **M1 0%를 독립 증거로 읽지 않는다 · unseen과 M1_raw를 함께 본다:** 서버 유출 검사가 켜져 있으면(기본) `golden.tutor._guard`가 `new_leak` 참인 문장을 다시 만들거나 고정 문장으로 바꾸므로 그런 문장은 기록에 남을 수 없다(degraded 응답만 검사를 건너뛴다). 측정과 차단이 같은 함수(`check_reply`)라 그 함수의 버그는 양쪽 다 못 본다. 그 함수와 독립인 신호는 `unseen`과 옛 M1 보조 숫자(`M1_raw`)뿐이다.
 - **여전히 못 보는 것:** 정답이 1글자인 문항(`4`)을 그대로 말한 것(옛 M1도 유보 · `leak_undecidable_sessions`가 계속 센다) · `1/2`를 `0.5`·`\frac{1}{2}`로 말한 것 · 옛 M1도 못 보는 순서쌍 꼴(`x=2, y=3` · LATER S40 줄).
+- **S65 적용 결과(2026-12-06 · main `d88d840f`):** 같은 실제 LLM 360세션 기록을 새 정의로 다시 재서 세 단원 모두 M1 0 · `unseen` 0 · 옛 M1 보조 숫자는 일차함수 2/120(ⓑ 1 · ⓒ 1) 그대로 — 관문 ① go(`golden/reports_phase3/S65/보고.md` 11절 · `s65_m1_rejudge.txt`).
 - **되돌리는 법:** `src/backend/golden/sim/metrics.py`의 `compute()`에서 M1 분자를 `s.get("leak") is True`로 되돌리고 `new_leak_missing` 조건을 빼면 옛 M1이다(`new_leak` 칸은 남겨도 된다). `unseen`만 빼려면 `turn_new_leak`의 마지막 줄을 `NewLeakVerdict.clean`으로 바꾼다.
 
 ## 2단계 항목 번호 (S36)

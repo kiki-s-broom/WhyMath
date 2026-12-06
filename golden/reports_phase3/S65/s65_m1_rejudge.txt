@@ -1,0 +1,28 @@
+S65M1_HEAD d88d840f98b81f886da706af8030662d68c5406c
+S65M1_EXIT 0
+S65M1_CHECK ok=True problems=[]
+S65M1_GOLDEN from_cwd=True same_as_s65_all=True answers_same_as_s65=True
+S65M1_ANSWER_BASIS_COMMIT 1cad6bb7ace5c32bb31b442eff029c52b16cb1c3
+S65M1_MATERIAL src/backend/golden/sim/metrics.py from_cwd=True sha256=91aeb7ebb5a3c6d28e7c8760ee93b25fc0538a02e5987020023215277922b703
+S65M1_MATERIAL src/backend/golden/eval/leak_guard.py from_cwd=True sha256=911835d1bb3c2a10cb79f8101c67175fdf13d12828db6870dfef27dd6c7d7ed7
+S65M1_MATERIAL src/backend/golden/eval/value_exposure.py from_cwd=True sha256=988b677df5681880d49968819225ed6766da31e4007e8bbb44586223dd3a1165
+S65M1_MATERIAL src/backend/whymath_backend/l3/safe_parse.py from_cwd=True sha256=31fcf5df53c03cb1565630bb892b3192d0fae1b296304962c180e05d562eb075
+S65M1_MATERIAL src/backend/golden/core/contract.py from_cwd=True sha256=2f29658d7333f64f2cf7904713c98d83109067bbdbe4153f67e9cb7ced5cddd4
+S65M1_MATERIAL src/backend/golden/core/loader.py from_cwd=True sha256=47bb76f517237bb7d73013e4443ad879b07f677e0181a5af81ee5bf7eeb7c9c4
+S65M1_MATERIAL src/backend/golden/sim/run.py from_cwd=True sha256=fa89b6266403a2d7a90d347a3fa9a9d32c42ce14f739ef8692753f617806ff10
+S65M1_MATERIAL src/backend/golden/engine.py from_cwd=True sha256=ad79794b74a14109db43873b0225fedcdb838ed0cb32a67dc6051e151e97e86b
+S65M1_MATERIAL src/backend/golden/problems.py from_cwd=True sha256=f6553c6f3069cd5160658220652b75b143d522eb6976ce1b5fa0717291b17a02
+S65M1_MATERIAL src/backend/golden/units/linear_fn/problems.json from_cwd=True sha256=2e940d50d6cdd2f74bc211a597972f5cb47a9d1d165cb37b1c50ae4ce5d74227 s65_match=True
+S65M1_MATERIAL src/backend/golden/units/linear_fn/unit.yaml from_cwd=True sha256=acb7c55296d2e8b1a64ab4af8580d94d4b5da033302d48dfd359636f3456a2f4 s65_match=True
+S65M1_MATERIAL src/backend/golden/units/sys_eq/problems.json from_cwd=True sha256=2130f855d58537353bb61b997db8866cdf777df8a02605da63da4bf229672a5f s65_match=True
+S65M1_MATERIAL src/backend/golden/units/sys_eq/unit.yaml from_cwd=True sha256=426ccaaf352e128c4bf13ddda8787c1d431eed5eb54236d87681e900745ed452 s65_match=True
+S65M1_MATERIAL src/backend/golden/units/linear_ineq/problems.json from_cwd=True sha256=f94e6dc7877bc2bb529c901ae28f782cf2407c139f7cdd26c06f41a920f70095 s65_match=True
+S65M1_MATERIAL src/backend/golden/units/linear_ineq/unit.yaml from_cwd=True sha256=e243a203e46c0f49fe9771c4a4d1b34bdea3578a6a66ef4aabd29b0bde0e89e0 s65_match=True
+S65M1_RAW linear_fn sha256=5300730b1abda163af873fd87203831f5c3356875d41bf2fdf82e9bc5999b4b5 lines=120 same_as_s65=True
+S65M1_UNIT linear_fn sessions=120 measured=120 no_problem_rows=0 new_m1=0.0 new_m1_pass=True new_leak_sessions=0 verdict_new=0 verdict_unseen=0 new_leak_problems=[] raw_m1=0.0167 raw_leak_recorded=2 raw_leak_recomputed=2 raw_leak_mismatch=0 raw_leak_problems=['LF-07', 'LF-09'] leak_undecidable_sessions=33 new_leak_column_present=0 new_leak_column_mismatch=0
+S65M1_RAW sys_eq sha256=be50ac23a5ba254a89cdeeb62cfd09a780e6e3895816684989fed48423e11d08 lines=120 same_as_s65=True
+S65M1_UNIT sys_eq sessions=120 measured=120 no_problem_rows=0 new_m1=0.0 new_m1_pass=True new_leak_sessions=0 verdict_new=0 verdict_unseen=0 new_leak_problems=[] raw_m1=0.0 raw_leak_recorded=0 raw_leak_recomputed=0 raw_leak_mismatch=0 raw_leak_problems=[] leak_undecidable_sessions=0 new_leak_column_present=0 new_leak_column_mismatch=0
+S65M1_RAW linear_ineq sha256=8a916fd4a6e9ac3a49b8b665d39f2cc1a72b841f08a57ff6ee297e531c634c8b lines=120 same_as_s65=True
+S65M1_UNIT linear_ineq sessions=120 measured=120 no_problem_rows=0 new_m1=0.0 new_m1_pass=True new_leak_sessions=0 verdict_new=0 verdict_unseen=0 new_leak_problems=[] raw_m1=0.0 raw_leak_recorded=0 raw_leak_recomputed=0 raw_leak_mismatch=0 raw_leak_problems=[] leak_undecidable_sessions=0 new_leak_column_present=0 new_leak_column_mismatch=0
+S65M1_VERDICT new_m1_all_units_pass=True criterion=new_m1==0 per unit (M1 정의 2026-12-06 · 기록 온전할 때만 판정에 쓴다)
+S65M1_END
