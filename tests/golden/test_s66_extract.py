@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import base64
 import importlib.machinery
 import importlib.util
 import json
@@ -106,13 +107,17 @@ def _write_run(
     skipped: int = 0,
     head: str = _HEAD,
     error_rows: list[dict[str, Any]] | None = None,
+    degraded: int | None = 0,
+    meta_override: dict[str, Any] | None = None,
+    report_override: dict[str, Any] | None = None,
 ) -> None:
     out = root / engine / unit
     out.mkdir(parents=True)
     rows = _rows(unit) if rows is None else rows
     computed = metrics.compute(rows)
     report: dict[str, Any] = {"sessions": len(rows), "mode": mode, **computed, "exit_code": 0}
-    meta = {
+    report.update(report_override or {})
+    meta: dict[str, Any] = {
         "mode": mode,
         "engine": engine if meta_engine is None else meta_engine,
         "server_engine": engine if meta_engine is None else meta_engine,
@@ -125,12 +130,15 @@ def _write_run(
         "leak_undecidable_sessions": 0,
         "new_leak_unseen_sessions": 0,
         "m1_raw": metrics.raw_leak_rate(rows),
-        "degraded_tutor_turns": 0,
+        "degraded_tutor_turns": degraded,
         "seed_copy_fallbacks": 0,
-        "blocking_failures": metrics.blocking_failures(computed) + [_SENTENCE],
+        "blocking_failures": metrics.blocking_failures(computed),
         "notes": [] if unit == "linear_fn" else [f"unit={unit}"],
         **{f"count_{k}": v for k, v in metrics.counts(rows).items()},
     }
+    meta.update(meta_override or {})
+    if degraded is None:  # 칸 없음(모름)
+        del meta["degraded_tutor_turns"]
     name = "sim_report_fake.json" if mode == "fake" else "sim_report.json"
     (out / name).write_text(json.dumps(report, ensure_ascii=False), "utf-8")
     (out / "run_meta.json").write_text(json.dumps(meta, ensure_ascii=False), "utf-8")
@@ -172,6 +180,15 @@ def _extract(tmp_path: Path, root: Path, *extra: str) -> tuple[int, str]:
     assert len(printed) == 2
     assert printed[0].startswith("S66_CHECK ") and printed[1].startswith("S66_GATE ")
     return proc.returncode, out.read_text("utf-8")
+
+
+def _decoded_files(text: str) -> str:
+    """`S66_FILE` 줄의 base64를 풀어 이은 것(집계 파일 원문 — 문장이 실려 나가는지 보려고)."""
+    parts = []
+    for ln in text.splitlines():
+        if ln.startswith("S66_FILE "):
+            parts.append(base64.b64decode(ln.split(" b64=", 1)[1]).decode("utf-8"))
+    return "\n".join(parts)
 
 
 def _line(text: str, head: str) -> str:
@@ -221,8 +238,12 @@ def test_clean_live_runs_pass_and_copy_no_sentence(tmp_path: Path) -> None:
     assert _line(text, "S66_GATE").startswith(
         "S66_GATE pass=True units_pass=3/3 sessions=4320/4320"
     )
+    # 평문에도, S66_FILE base64 안(집계 파일 원문)에도 문장·detail·학생 입력이 없다
+    decoded = _decoded_files(text)
+    assert decoded.count('"mode": "live"') == 12  # 12개 파일을 실제로 풀었다(공허한 검사 아님)
     for secret in (_SENTENCE, _STUDENT, _DETAIL):
         assert secret not in text
+        assert secret not in decoded
     aux = _line(text, "S66_RUN_AUX core sys_eq")
     assert "'읽을수없는타입': 1" in aux and "errors_where=[]" in aux
     assert "S66_RAW legacy/linear_ineq/sessions.jsonl sha256=" in text
@@ -385,6 +406,25 @@ def _persona_out_of_order(unit: str) -> list[dict[str, Any]]:
         ({"core__linear_fn": {"rows": _no_new_leak("linear_fn")}}, "M1 측정 불가"),
         ({"core__sys_eq": {"rows": _rows("linear_fn")}}, "이 단원에 없는 문항 720세션"),
         ({"core__sys_eq": {"mode": "fake"}}, "core/sys_eq: run_meta.json·sim_report.json 중 없는"),
+        ({"legacy__sys_eq": {"meta_override": {"personas": _PERSONAS[:4]}}}, "페르소나가"),
+        ({"core__sys_eq": {"meta_override": {"personas": _PERSONAS[::-1]}}}, "페르소나가"),
+        ({"core__linear_fn": {"meta_override": {"planned_sessions": 360}}}, "계획이 3회차 × 720"),
+        ({"legacy__linear_ineq": {"meta_override": {"rounds": 1}}}, "계획이 3회차 × 720"),
+        ({"core__sys_eq": {"meta_override": {"problems_per_round": 15}}}, "회차당 문항이 30"),
+        ({"legacy__linear_fn": {"meta_override": {"notes": ["unit=sys_eq"]}}}, "notes의 단원"),
+        ({"core__sys_eq": {"meta_override": {"notes": []}}}, "notes의 단원 표시가"),
+        (
+            {"core__linear_ineq": {"meta_override": {"notes": ["unit=sys_eq"]}}},
+            "notes의 단원 표시가",
+        ),
+        (
+            {"legacy__sys_eq": {"report_override": {"M3": {"value": 0.5, "pass": False}}}},
+            "legacy/sys_eq: sim_report.json의 M1~M5가 sessions.jsonl에서 다시 낸 값과 다르다",
+        ),
+        (
+            {"core__linear_fn": {"report_override": {"M2": {"value": 1.001, "pass": False}}}},
+            "다시 낸 값과 다르다",
+        ),
         (
             {
                 "legacy__linear_fn": {"rows": _persona_out_of_order("linear_fn")},
@@ -399,7 +439,7 @@ def test_refuses_wrong_runs(tmp_path: Path, per_run: dict[str, Any], reason: str
     assert code == 1
     first = text.splitlines()[0]
     assert first.startswith("S66_CHECK ok=False") and reason in first, first
-    assert _SENTENCE not in text
+    assert _SENTENCE not in text and _SENTENCE not in _decoded_files(text)
     assert _line(text, "S66_GATE").startswith("S66_GATE pass=False")
 
 
@@ -460,3 +500,85 @@ def test_usage_exit_2(tmp_path: Path, args: list[str]) -> None:
         env=env,
     )
     assert proc.returncode == 2 and proc.stdout.startswith("사용법:")
+
+
+# ── 5. 측정 성립 — 튜터 대체 문장(degraded) ─────────────────────────────────
+
+# 고정 행에서 실행마다 튜터 턴 수 — P5 0턴 · P4 2턴 · 나머지 6종 3턴(각 90세션)
+_TUTOR_TURNS = 90 * (6 * 3 + 2)
+
+
+def _no_tutor_rows(unit: str) -> list[dict[str, Any]]:
+    """튜터 턴이 하나도 없는 기록 — 모든 세션이 첫 입력에서 바로 채점됐다."""
+    rows = _rows(unit)
+    for row in rows:
+        row["turns"] = [dict(t, n=1) for t in row["turns"] if t["kind"] == "graded"]
+    return rows
+
+
+@pytest.mark.parametrize(
+    ("per_run", "reason"),
+    [
+        (
+            {"legacy__sys_eq": {"degraded": None}},
+            "legacy/sys_eq: run_meta.json에 degraded_tutor_turns가 없다",
+        ),
+        (
+            {
+                "legacy__linear_ineq": {"rows": _no_tutor_rows("linear_ineq")},
+                "core__linear_ineq": {"rows": _no_tutor_rows("linear_ineq")},
+            },
+            "튜터 턴이 0이다",
+        ),
+        (
+            {
+                "legacy__linear_fn": {"degraded": _TUTOR_TURNS},
+                "core__linear_fn": {"degraded": _TUTOR_TURNS},
+            },
+            f"튜터 턴 {_TUTOR_TURNS}개가 전부 대체 문장이다",
+        ),
+    ],
+)
+def test_measurement_not_established_is_refused(
+    tmp_path: Path, per_run: dict[str, Any], reason: str
+) -> None:
+    # 두 엔진의 튜터 LLM이 전부 실패해도 M1은 둘 다 0이다 — 「차이 0」으로 읽어 pass를 내면 안 된다
+    code, text = _extract(tmp_path, _root(tmp_path, **per_run))
+    assert code == 1
+    first = text.splitlines()[0]
+    assert first.startswith("S66_CHECK ok=False") and reason in first, first
+    unit = next(iter(per_run)).split("__")[1]
+    diff = _line(text, f"S66_DIFF {unit}")
+    assert "d_m1=0.0 " in diff and diff.endswith("same_plan=True live=True pass=False"), diff
+    assert _line(text, "S66_GATE").startswith("S66_GATE pass=False units_pass=2/3")
+
+
+def test_partly_degraded_still_passes_and_records_ratio(tmp_path: Path) -> None:
+    # 대조군 — 일부만 대체면 통과를 막지 않고 숫자만 남긴다(전부 대체 바로 아래 · 한 턴 남음)
+    almost = _TUTOR_TURNS - 1
+    root = _root(
+        tmp_path,
+        legacy__sys_eq={"degraded": 180},
+        core__sys_eq={"degraded": almost},
+    )
+    code, text = _extract(tmp_path, root)
+    assert code == 0 and text.startswith("S66_CHECK ok=True")
+    assert f"degraded_tutor_turns=180/{_TUTOR_TURNS} degraded_ratio=0.1 " in _line(
+        text, "S66_RUN_AUX legacy sys_eq"
+    )
+    assert f"degraded_tutor_turns={almost}/{_TUTOR_TURNS} " in _line(
+        text, "S66_RUN_AUX core sys_eq"
+    )
+    assert _line(text, "S66_DIFF sys_eq").endswith("same_plan=True live=True pass=True")
+    assert _line(text, "S66_GATE").startswith("S66_GATE pass=True units_pass=3/3")
+
+
+def test_blocking_names_are_filtered(tmp_path: Path) -> None:
+    # run_meta의 blocking_failures에 낱말 꼴이 아닌 것이 섞여도 평문 줄로는 옮기지 않는다
+    # (S66_FILE은 집계 파일을 그대로 싣는 줄이라 여기서는 평문 줄만 본다)
+    root = _root(tmp_path, core__sys_eq={"meta_override": {"blocking_failures": ["M1", _SENTENCE]}})
+    code, text = _extract(tmp_path, root)
+    assert code == 0
+    plain = "\n".join(ln for ln in text.splitlines() if not ln.startswith("S66_FILE "))
+    assert _SENTENCE not in plain
+    assert "blocking=['M1']" in _line(text, "S66_RUN core sys_eq")
