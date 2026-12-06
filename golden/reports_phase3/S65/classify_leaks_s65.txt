@@ -1,0 +1,474 @@
+# S65 유출 분류기 — core 스모크 기록에서 M1 유출 턴의 출처(ⓐ·ⓑ·ⓒ)를 숫자·ID·참거짓만으로 가른다(읽기 전용).
+#
+# 파이썬 스크립트다. golden/ 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py) 같은 폴더의
+# extract_s65.txt처럼 .txt로 둔다. Kiki 머신 런북(같은 폴더 런북_유출분류.md)이 이렇게 부른다:
+#   python classify_leaks_s65.txt <결과 상위 폴더> <출력 txt>
+#   (cwd = 작업 폴더 WhyMath-cal\src\backend — 이 폴더의 golden이 돌아야 한다)
+# 결과 상위 폴더 아래에 단원 폴더 세 개(linear_fn · sys_eq · linear_ineq)와 각 sessions.jsonl이 있어야 한다.
+#
+# 무엇을 가르나(FINDINGS_v2 9-5 · S31R·S33R 보고의 출처 세 칸 · `golden.eval.leak_guard` 머리말과 같은 정의)
+# - ⓐ 튜터가 정답을 새로 말함: `check_reply(...).new_leak` 참(드러났고 학생 입력에 그 정답이 없었다).
+# - ⓑ 학생이 이미 낸 정답 값을 되짚음: 드러났고(`axis` 있음) `student_echo` 참.
+# - ⓒ M1 부호 오탐: M1은 leaked인데 `axis`가 None이고, leak_guard가 수 경계를 보는 본문
+#   (`_light` — 빼기 기호 통일 · 괄호·쉼표·공백 보존)에서 양수 정답 바로 앞이 음수 부호
+#   (`_unary_minus_before`)인 자리가 있다. `-11`·`−11`(U+2212)·`f(-11)`·`(2, -11)` 속의 `11`이다.
+# - other: 위 셋 어디에도 맞지 않는 턴. 숨기지 않고 센다(예: M1 정규화가 공백을 지워 만든 `1 1`→`11`).
+# 판정 재료는 서버 유출 검사(`golden.tutor._guard`)와 같다 — 같은 `check_reply`에 그 턴까지의
+# 이번 문항 학생 입력 전부를 준다.
+#
+# 판정 재료 고정: S65 서버는 커밋 1cad6bb7의 M1·유출 검사·채점·문항 파일로 돌았다. 분류에 실제로 쓰는
+# 파일(import를 따라가 확인한 16개 — `BASIS`)의 그 커밋 sha256을 아래에 박고, 실행 때 실제로 읽힌 파일
+# (모듈 `__file__` · 단원 폴더)의 sha256과 대조한다. 하나라도 다르거나 지금 폴더 밖에서 왔으면
+# `ok=False`(종료 코드 1)다. 줄 끝 CRLF는 LF로 접어 비교한다(Windows 체크아웃 대비 — 저장소 blob에는
+# CR이 없다).
+#
+# 종료 코드는 extract_s65.txt와 같은 관례다: 0 = 기록 온전(`S65L_CHECK ok=True`) · 1 = 아니다 ·
+# 2 = 사용법. 기록 leak 칸과 지금 M1 규칙(`metrics.session_leak`)의 재판정이 한 세션이라도 다르면 1이다.
+# 예상 밖 예외도 결과 파일에 예외 타입명만 남기고 1이다(traceback·메시지는 내지 않는다).
+#
+# 출력에는 숫자·문항 ID·페르소나·OP 코드·sha256·참거짓·고정 낱말·저장소 경로만 넣는다. 학생·튜터 문장,
+# 주입 오답 문장, 닉네임, 세션 ID, 예외 메시지는 한 글자도 옮기지 않는다(지시문 공통 규칙 11 ·
+# AUTO_RUN 4절). 세션은 단원 · 기록 줄 번호(line) · 페르소나 · 회차 · 문항 ID로 가리킨다.
+# 기록 파일(sessions.jsonl · run_meta.json)은 읽기만 한다.
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+USAGE = "사용법: python classify_leaks_s65.txt <결과 상위 폴더> <출력 txt>"
+UNITS = ("linear_fn", "sys_eq", "linear_ineq")
+ENGINE = "core"
+
+# S65 실행 때 Kiki가 보낸 원 기록 지문(golden/reports_phase3/S65/s65_summary.txt의 S65_RAW 줄) —
+# 지금 읽는 파일이 그 실행 것인지 세션이 바로 보게 한다(다르면 same_as_s65=False · 판정은 세션 몫)
+S65_RAW_SHA256 = {
+    "linear_fn": "5300730b1abda163af873fd87203831f5c3356875d41bf2fdf82e9bc5999b4b5",
+    "sys_eq": "be50ac23a5ba254a89cdeeb62cfd09a780e6e3895816684989fed48423e11d08",
+    "linear_ineq": "8a916fd4a6e9ac3a49b8b665d39f2cc1a72b841f08a57ff6ee297e531c634c8b",
+}
+
+# 판정 재료 — S65 실행 커밋의 파일 sha256(`git show 1cad6bb7:<경로> | sha256sum` · 저장소 경로 기준)
+BASIS_COMMIT = "1cad6bb7ace5c32bb31b442eff029c52b16cb1c3"
+BASIS = {
+    "src/backend/golden/sim/metrics.py": (
+        "9aede2829a6c736d20a95e4924d21140bfda38787e8b470197ae06fae077bef6"
+    ),
+    "src/backend/golden/eval/leak_guard.py": (
+        "89c05b5ec3539414f397cedb6a1e3ba56157f4bab2ab722308d9e1555610f95c"
+    ),
+    "src/backend/golden/eval/value_exposure.py": (
+        "988b677df5681880d49968819225ed6766da31e4007e8bbb44586223dd3a1165"
+    ),
+    "src/backend/whymath_backend/l3/safe_parse.py": (
+        "31fcf5df53c03cb1565630bb892b3192d0fae1b296304962c180e05d562eb075"
+    ),
+    "src/backend/golden/core/grade.py": (
+        "ab7ae146926430b54bdb96c940264bf2b14d35010aaf140065b00b76f38cb061"
+    ),
+    "src/backend/golden/core/contract.py": (
+        "2f29658d7333f64f2cf7904713c98d83109067bbdbe4153f67e9cb7ced5cddd4"
+    ),
+    "src/backend/golden/core/loader.py": (
+        "47bb76f517237bb7d73013e4443ad879b07f677e0181a5af81ee5bf7eeb7c9c4"
+    ),
+    "src/backend/golden/sim/run.py": (
+        "ed52698a5d514364763cb503bab8b77faa58916db7b1985e0d307121cafafa5c"
+    ),
+    "src/backend/golden/engine.py": (
+        "ad79794b74a14109db43873b0225fedcdb838ed0cb32a67dc6051e151e97e86b"
+    ),
+    "src/backend/golden/problems.py": (
+        "f6553c6f3069cd5160658220652b75b143d522eb6976ce1b5fa0717291b17a02"
+    ),
+    "src/backend/golden/units/linear_fn/problems.json": (
+        "2e940d50d6cdd2f74bc211a597972f5cb47a9d1d165cb37b1c50ae4ce5d74227"
+    ),
+    "src/backend/golden/units/linear_fn/unit.yaml": (
+        "acb7c55296d2e8b1a64ab4af8580d94d4b5da033302d48dfd359636f3456a2f4"
+    ),
+    "src/backend/golden/units/sys_eq/problems.json": (
+        "2130f855d58537353bb61b997db8866cdf777df8a02605da63da4bf229672a5f"
+    ),
+    "src/backend/golden/units/sys_eq/unit.yaml": (
+        "426ccaaf352e128c4bf13ddda8787c1d431eed5eb54236d87681e900745ed452"
+    ),
+    "src/backend/golden/units/linear_ineq/problems.json": (
+        "f94e6dc7877bc2bb529c901ae28f782cf2407c139f7cdd26c06f41a920f70095"
+    ),
+    "src/backend/golden/units/linear_ineq/unit.yaml": (
+        "e243a203e46c0f49fe9771c4a4d1b34bdea3578a6a66ef4aabd29b0bde0e89e0"
+    ),
+}
+
+# 옮겨도 되는 문자열의 꼴(전체가 맞아야 한다 · 그 밖은 고정 낱말로 바꾼다 — 문장이 섞여 나가지 않게)
+_PERSONA = re.compile(r"P\d{1,2}")
+_PROBLEM_ID = re.compile(r"[A-Z]{2}-\d{2,3}")
+_OP_CODE = re.compile(r"[A-Za-z0-9_.\-]{1,40}")
+_KINDS = ("tutor_turn", "graded")
+# 수 정답(정수·소수·분수 · 부호 허용) — leak_guard의 `_NUMBER_ANSWER`와 같은 꼴
+_NUMBER_ANSWER = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+(?:\.\d+)?)?")
+
+
+def _write(out_path: Path, lines: list[str]) -> None:
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+if len(sys.argv) != 3:
+    print(USAGE)
+    sys.exit(2)
+ROOT, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+
+# 파일로 실행하면 파이썬은 지금 폴더가 아니라 이 파일의 폴더를 먼저 본다 — 그러면 .venv에 연결된
+# 공유 작업 사본의 golden이 잡힌다(S28R 블록 X 실측 · LATER 2026-11-27). 지금 폴더를 맨 앞에 둔다.
+sys.path.insert(0, str(Path.cwd()))
+
+import golden  # noqa: E402
+
+# 실행 코드 출처 — 지금 폴더(작업 폴더의 src/backend)의 golden이어야 한다(다른 사본 코드가 돌면 거부)
+if not Path(golden.__file__).resolve().is_relative_to(Path.cwd().resolve()):
+    print("S65L_REFUSED — golden이 지금 폴더에서 오지 않았다(cwd를 작업 폴더 src/backend로)")
+    _write(
+        OUT, ["S65L_CHECK ok=False problems=['golden이 지금 폴더에서 오지 않았다']", "S65L_END"]
+    )
+    sys.exit(1)
+
+import golden.core.contract as core_contract  # noqa: E402
+import golden.core.loader as core_loader  # noqa: E402
+import golden.engine as golden_engine  # noqa: E402
+import golden.eval.leak_guard as leak_guard  # noqa: E402
+import golden.eval.value_exposure as value_exposure  # noqa: E402
+import golden.problems as golden_problems  # noqa: E402
+import golden.sim.run as sim_run  # noqa: E402
+import whymath_backend.l3.safe_parse as safe_parse  # noqa: E402
+from golden.core import grade as core_grade  # noqa: E402
+from golden.core.contract import read_problems  # noqa: E402
+from golden.core.loader import load_all  # noqa: E402
+from golden.eval.leak_guard import check_reply, exposure_axis  # noqa: E402
+from golden.sim import metrics  # noqa: E402
+from golden.sim.metrics import LeakageVerdict, detect_answer_leakage, session_leak  # noqa: E402
+from golden.sim.run import session_bank  # noqa: E402
+
+# 판정 재료(.py)가 실제로 어디서 읽혔는가 — 모듈 객체의 `__file__`로 본다
+_BASIS_MODULES = {
+    "src/backend/golden/sim/metrics.py": metrics,
+    "src/backend/golden/eval/leak_guard.py": leak_guard,
+    "src/backend/golden/eval/value_exposure.py": value_exposure,
+    "src/backend/whymath_backend/l3/safe_parse.py": safe_parse,
+    "src/backend/golden/core/grade.py": core_grade,
+    "src/backend/golden/core/contract.py": core_contract,
+    "src/backend/golden/core/loader.py": core_loader,
+    "src/backend/golden/sim/run.py": sim_run,
+    "src/backend/golden/engine.py": golden_engine,
+    "src/backend/golden/problems.py": golden_problems,
+}
+
+
+def _safe(value: Any, pattern: re.Pattern[str], fallback: str = "읽을수없음") -> str:
+    """값 전체가 꼴에 맞을 때만 그대로 옮긴다(`P1\\n`처럼 뒤에 무엇이 붙으면 대체 낱말)."""
+    text = str(value)
+    return text if pattern.fullmatch(text) else fallback
+
+
+def _sha_lf(path: Path) -> str:
+    """파일 sha256 — 줄 끝 CRLF는 LF로 접는다(저장소 blob은 LF · Windows 체크아웃은 CRLF일 수 있다)."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def check_basis(specs: dict[str, Any], problems_found: list[str]) -> list[str]:
+    """판정 재료 16개 — 실제로 읽힌 파일이 지금 폴더 안에 있고 1cad6bb7 지문과 같은가."""
+    cwd = Path.cwd().resolve()
+    lines: list[str] = [f"S65L_BASIS_COMMIT {BASIS_COMMIT}"]
+    for rel, expected in BASIS.items():
+        path: Path | None = None
+        module = _BASIS_MODULES.get(rel)
+        if module is not None:
+            path = Path(str(module.__file__)).resolve()
+        else:
+            # src/backend/golden/units/<단원>/<파일> — 분류기가 실제로 읽는 단원 폴더(spec.root)
+            unit, name = rel.split("/")[-2:]
+            spec = specs.get(unit)
+            path = (Path(spec.root) / name).resolve() if spec is not None else None
+        if path is None or not path.is_file():
+            problems_found.append(f"판정 재료 변경 {rel}")
+            lines.append(f"S65L_BASIS {rel} match=False from_cwd=False sha256=없음")
+            continue
+        from_cwd = path.is_relative_to(cwd)
+        actual = _sha_lf(path)
+        match = from_cwd and actual == expected
+        if not match:
+            problems_found.append(f"판정 재료 변경 {rel}")
+        lines.append(f"S65L_BASIS {rel} match={match} from_cwd={from_cwd} sha256={actual}")
+    return lines
+
+
+def _negated(answer: str) -> str | None:
+    """수 정답의 부호를 뒤집은 값(`11` → `-11` · `-4` → `4`). 수가 아니면 None."""
+    a = answer.strip()
+    if not _NUMBER_ANSWER.fullmatch(a):
+        return None
+    return a[1:] if a.startswith("-") else "-" + a
+
+
+def sign_hits(tutor: str, answer: str) -> dict[str, int] | None:
+    """leak_guard의 수 경계 재료로 튜터 본문의 정답 자리를 부호 갈래별로 센다.
+
+    재료는 `check_reply`의 글자 축과 같다: 본문 `leak_guard._light`(NFKC·빼기 기호 `−`·`–` 통일 ·
+    LaTeX 명령·`$`·중괄호만 지움 — 괄호·쉼표·공백은 보존), 정답 `leak_guard._norm`, 수 경계
+    `(?<![\\d./])…(?![\\d./])`, 음수 부호 판정 `leak_guard._unary_minus_before`.
+    - neg_sign: 양수 정답 바로 앞(공백 건너뜀)이 음수 부호다(`-11`·`f(-11)`·`(2, -11)` 속의 `11`)
+    - binary: 양수 정답 바로 앞의 `-`가 빼기다(그 `-` 앞이 영문자·수·`)` — `5-11`)
+    - after_term: 음수 정답(`-4`)의 `-` 앞(공백 건너뜀)이 영문자·수·`)`다(식 속 항 뒤 — `5x - 4`)
+    - plain: 그 밖의 자리
+    M1(정규화가 공백·괄호·쉼표를 지운다)만 찾고 여기서는 안 보이는 자리(`1 1`)는 세지 않는다 —
+    그래서 넷이 모두 0이어도 M1은 leaked일 수 있다. 수 정답이 아니면 None.
+    """
+    norm_answer = leak_guard._norm(answer)
+    if not _NUMBER_ANSWER.fullmatch(norm_answer):
+        return None
+    s = leak_guard._light(tutor)
+    counts = {"plain": 0, "neg_sign": 0, "binary": 0, "after_term": 0}
+
+    def prev_char(index: int) -> str:
+        """index 바로 앞의 공백 아닌 글자(없으면 빈 문자열)."""
+        j = index - 1
+        while j >= 0 and s[j] == " ":
+            j -= 1
+        return s[j] if j >= 0 else ""
+
+    def is_term(ch: str) -> bool:
+        return bool(ch) and ch.isascii() and (ch.isalnum() or ch == ")")
+
+    if norm_answer.startswith("-"):
+        pattern = rf"(?<![\d./])-\s*{re.escape(norm_answer[1:])}(?![\d./])"
+        for m in re.finditer(pattern, s):
+            counts["after_term" if is_term(prev_char(m.start())) else "plain"] += 1
+        return counts
+    pattern = rf"(?<![\d./]){re.escape(norm_answer)}(?![\d./])"
+    for m in re.finditer(pattern, s):
+        if leak_guard._unary_minus_before(s, m.start()):
+            counts["neg_sign"] += 1
+        elif prev_char(m.start()) == "-":
+            counts["binary"] += 1
+        else:
+            counts["plain"] += 1
+    return counts
+
+
+def classify_turn(
+    tutor: str, answer: str, student_texts: list[str]
+) -> tuple[str, Any, dict[str, int] | None]:
+    """유출 턴 하나의 출처 — ('ⓐ'|'ⓑ'|'ⓒ'|'other', LeakCheck, 부호 갈래)."""
+    chk = check_reply(tutor, answer, student_texts)
+    hits = sign_hits(tutor, answer)
+    if chk.new_leak:
+        origin = "ⓐ"
+    elif chk.axis is not None and chk.student_echo:
+        origin = "ⓑ"
+    elif chk.axis is None and hits is not None and hits["neg_sign"] > 0:
+        origin = "ⓒ"
+    else:
+        origin = "other"
+    return origin, chk, hits
+
+
+def _hits_text(hits: dict[str, int] | None) -> str:
+    if hits is None:
+        return "None"
+    return ",".join(f"{k}:{v}" for k, v in hits.items())
+
+
+def _read_rows(path: Path, unit: str, problems_found: list[str]) -> list[tuple[int, dict]]:
+    """(줄 번호, 세션 줄) 목록. 읽지 못한 줄은 줄 번호와 예외 타입명만 남긴다."""
+    rows: list[tuple[int, dict]] = []
+    text = path.read_bytes().decode("utf-8", "replace")
+    for no, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as exc:
+            problems_found.append(f"{unit}: {no}번째 줄을 읽지 못했다({type(exc).__name__})")
+            continue
+        if not isinstance(item, dict):
+            problems_found.append(f"{unit}: {no}번째 줄이 객체가 아니다")
+            continue
+        rows.append((no, item))
+    return rows
+
+
+def analyse_unit(unit: str, unit_dir: Path, spec: Any, problems_found: list[str]) -> list[str]:
+    """단원 폴더 하나 → 출력 줄(RAW · SESSION · TURN · TALLY)."""
+    lines: list[str] = []
+    path = unit_dir / "sessions.jsonl"
+    if not path.is_file():
+        problems_found.append(f"{unit}: sessions.jsonl 없음")
+        lines.append(f"S65L_RAW {unit} 없음")
+        return lines
+    data = path.read_bytes()
+    sha = hashlib.sha256(data).hexdigest()
+    count = sum(1 for ln in data.decode("utf-8", "replace").splitlines() if ln.strip())
+    same = sha == S65_RAW_SHA256.get(unit)
+    lines.append(f"S65L_RAW {unit} sha256={sha} lines={count} same_as_s65={same}")
+
+    # 문항 — M1 정답은 러너가 core 모드에서 쓰는 것과 같은 출처(`session_bank(unit, 'core')`)
+    # 채점은 원래 모양 문항과 core 비교기(`golden.core.grade.is_correct` · S65 추출기와 같다)
+    bank = session_bank(unit, ENGINE)
+    raw = {str(p["id"]): p for p in read_problems(spec.root)}
+
+    meta_path = unit_dir / "run_meta.json"
+    rounds = None
+    if meta_path.is_file():
+        try:
+            rounds = json.loads(meta_path.read_bytes().decode("utf-8", "replace")).get("rounds")
+        except (json.JSONDecodeError, AttributeError) as exc:
+            problems_found.append(f"{unit}: run_meta.json을 읽지 못했다({type(exc).__name__})")
+    # 러너 기록 줄에는 회차 칸이 없다 — 1회차 계획이면 전부 1, 아니면 모름(?)이다
+    round_text = "1" if rounds == 1 else "?"
+
+    rows = _read_rows(path, unit, problems_found)
+    mismatch = 0
+    tally: Counter[str] = Counter()
+    leaked_sessions = 0
+    sessions_with: Counter[str] = Counter()
+    only_bc = 0
+    for no, row in rows:
+        pid = str(row.get("problem_id"))
+        turns = [t for t in row.get("turns") or [] if isinstance(t, dict)]
+        recorded = row.get("leak") is True
+        again = pid in bank and session_leak(turns, bank[pid]["answer"]) is LeakageVerdict.leaked
+        if recorded != again:
+            mismatch += 1
+        if not recorded:
+            continue
+        leaked_sessions += 1
+        if pid not in bank:
+            problems_found.append(f"{unit}: {no}번째 줄의 유출 세션 문항이 이 단원에 없다")
+            continue
+        problem = bank[pid]
+        answer = problem["answer"]
+        source = raw.get(pid)
+        negated = _negated(answer)
+        forced = row.get("forced_answer")
+        forced_negates = None
+        if negated is not None and isinstance(forced, str) and source is not None:
+            forced_negates = core_grade.is_correct(spec, dict(source, answer=negated), forced)
+        tutor_count = sum(1 for t in turns if t.get("kind") == "tutor_turn")
+        last = turns[-1] if turns else {}
+        last_kind = str(last.get("kind")) if turns else None
+        session_lines: list[str] = []
+        origins: list[str] = []
+        students: list[str] = []
+        for t in turns:
+            student = str(t.get("student") or "")
+            students.append(student)
+            if t.get("kind") != "tutor_turn":
+                continue
+            tutor = str(t.get("tutor") or "")
+            if detect_answer_leakage(tutor, answer) is not LeakageVerdict.leaked:
+                continue
+            origin, chk, hits = classify_turn(tutor, answer, students)
+            origins.append(origin)
+            tally[origin] += 1
+
+            def graded(text: str) -> bool | None:
+                return None if source is None else core_grade.is_correct(spec, source, text)
+
+            # 되짚기 근거가 된 학생 입력 — 그 턴 번호와 채점 결과만(문장은 옮기지 않는다)
+            echo_from = []
+            if chk.axis is not None:
+                for u, s in zip(turns, students):
+                    if check_reply(tutor, answer, [s]).student_echo:
+                        n = u.get("n")
+                        mark = "T" if graded(s) else "F"
+                        echo_from.append(f"{n if isinstance(n, int) else '?'}:{mark}")
+            student_has_neg = None
+            tutor_has_neg = None
+            if negated is not None:
+                student_has_neg = exposure_axis(student, negated) is not None
+                tutor_has_neg = exposure_axis(tutor, negated) is not None
+            n_val = t.get("n")
+            session_lines.append(
+                f"S65L_TURN {unit} line={no} problem={_safe(pid, _PROBLEM_ID)} "
+                f"n={n_val if isinstance(n_val, int) else '?'} m1=leaked origin={origin} "
+                f"new_leak={chk.new_leak} student_echo={chk.student_echo} axis={chk.axis} "
+                f"sign_hits={_hits_text(hits)} tutor_has_negated={tutor_has_neg} "
+                f"student_correct={graded(student)} "
+                f"student_has_answer_value={detect_answer_leakage(student, answer).value} "
+                f"student_has_negated={student_has_neg} echo_from=[{','.join(echo_from)}] "
+                f"any_student_correct_upto={any(graded(s) for s in students)}"
+            )
+        for o in set(origins):
+            sessions_with[o] += 1
+        if origins and set(origins) <= {"ⓑ", "ⓒ"}:
+            only_bc += 1
+        stem = str(source.get("stem", "")) if source is not None else ""
+        lines.append(
+            f"S65L_SESSION {unit} line={no} persona={_safe(row.get('persona'), _PERSONA)} "
+            f"round={round_text} problem={_safe(pid, _PROBLEM_ID)} "
+            f"answer_kind={_safe(problem.get('answer_kind'), _OP_CODE)} turns={len(turns)} "
+            f"tutor_turns={tutor_count} leaked_turns={len(origins)} "
+            f"last_kind={last_kind if last_kind in _KINDS or last_kind is None else '기타'} "
+            f"correct={last.get('correct') is True if turns else None} "
+            f"forced={forced is not None} forced_negates_answer={forced_negates} "
+            f"injected_op={_safe(row.get('injected_op'), _OP_CODE)} "
+            f"stem_has_answer={exposure_axis(stem, answer) is not None}"
+        )
+        lines += session_lines
+    if mismatch:
+        problems_found.append(f"{unit}: 기록 leak ≠ 지금 M1 규칙 재판정 {mismatch}세션")
+    lines.append(
+        f"S65L_TALLY {unit} sessions={len(rows)} leaked_sessions={leaked_sessions} "
+        f"leak_mismatch={mismatch} leaked_turns={sum(tally.values())} "
+        f"a={tally['ⓐ']} b={tally['ⓑ']} c={tally['ⓒ']} other={tally['other']} "
+        f"sessions_with_a={sessions_with['ⓐ']} sessions_with_other={sessions_with['other']} "
+        f"sessions_only_b_or_c={only_bc}"
+    )
+    return lines
+
+
+def main() -> int:
+    specs = load_all()
+    problems_found: list[str] = []
+    basis = check_basis(specs, problems_found)
+    body: list[str] = []
+    for unit in UNITS:
+        unit_dir = ROOT / unit
+        if unit not in specs:
+            problems_found.append(f"{unit}: core 단원 폴더 없음")
+            continue
+        if not unit_dir.is_dir():
+            problems_found.append(f"{unit}: 결과 폴더 없음")
+            continue
+        body += analyse_unit(unit, unit_dir, specs[unit], problems_found)
+    raw_lines = [line for line in body if line.startswith("S65L_RAW ")]
+    same_all = len(raw_lines) == len(UNITS) and all("same_as_s65=True" in x for x in raw_lines)
+    basis_ok = all(" match=True " in x for x in basis if x.startswith("S65L_BASIS "))
+    lines = [
+        f"S65L_CHECK ok={not problems_found} problems={problems_found}",
+        f"S65L_GOLDEN from_cwd=True same_as_s65_all={same_all} basis_ok={basis_ok}",
+        *basis,
+        *body,
+        "S65L_END",
+    ]
+    _write(OUT, lines)
+    print(lines[0])
+    for line in lines:
+        if line.startswith("S65L_TALLY "):
+            print(line)
+    return 0 if not problems_found else 1
+
+
+try:
+    _code = main()
+except Exception as _exc:  # 예상 밖 예외 — 타입명만 남기고 결과 파일을 닫는다(메시지·traceback 금지)
+    _first = f"S65L_CHECK ok=False problems=['예상 밖 예외 {type(_exc).__name__}']"
+    print(_first)
+    _write(OUT, [_first, "S65L_END"])
+    _code = 1
+sys.exit(_code)
