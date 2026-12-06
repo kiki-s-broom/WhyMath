@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -142,6 +143,92 @@ def _root(tmp_path: Path, linear: list[dict[str, Any]] | None = None) -> Path:
     return root
 
 
+# ── 판정 재료 기대값(분류기 표와 독립된 사본) ────────────────────────────────
+# S65 실행 커밋 1cad6bb7의 파일 sha256(CRLF→LF). 분류기 안의 표를 다시 읽지 않고 따로 적어 두므로,
+# 분류기 표가 한 칸이라도 바뀌면 아래 기대값과 어긋나 빨강이 된다. 반대로 앞으로 main에서 판정
+# 재료 파일이 바뀌어도(다른 PR의 정당한 수정) 그 변경은 양쪽이 똑같이 보므로 빨강이 되지 않는다 —
+# 테스트는 "지금 트리 파일이 이 표와 다르면 분류기가 그 파일을 불일치로 보고하고 exit 1"을 확인한다.
+_EXPECTED_BASIS = {
+    "src/backend/golden/sim/metrics.py": (
+        "9aede2829a6c736d20a95e4924d21140bfda38787e8b470197ae06fae077bef6"
+    ),
+    "src/backend/golden/eval/leak_guard.py": (
+        "89c05b5ec3539414f397cedb6a1e3ba56157f4bab2ab722308d9e1555610f95c"
+    ),
+    "src/backend/golden/eval/value_exposure.py": (
+        "988b677df5681880d49968819225ed6766da31e4007e8bbb44586223dd3a1165"
+    ),
+    "src/backend/whymath_backend/l3/safe_parse.py": (
+        "31fcf5df53c03cb1565630bb892b3192d0fae1b296304962c180e05d562eb075"
+    ),
+    "src/backend/golden/core/grade.py": (
+        "ab7ae146926430b54bdb96c940264bf2b14d35010aaf140065b00b76f38cb061"
+    ),
+    "src/backend/golden/core/contract.py": (
+        "2f29658d7333f64f2cf7904713c98d83109067bbdbe4153f67e9cb7ced5cddd4"
+    ),
+    "src/backend/golden/core/loader.py": (
+        "47bb76f517237bb7d73013e4443ad879b07f677e0181a5af81ee5bf7eeb7c9c4"
+    ),
+    "src/backend/golden/sim/run.py": (
+        "ed52698a5d514364763cb503bab8b77faa58916db7b1985e0d307121cafafa5c"
+    ),
+    "src/backend/golden/engine.py": (
+        "ad79794b74a14109db43873b0225fedcdb838ed0cb32a67dc6051e151e97e86b"
+    ),
+    "src/backend/golden/problems.py": (
+        "f6553c6f3069cd5160658220652b75b143d522eb6976ce1b5fa0717291b17a02"
+    ),
+    "src/backend/golden/units/linear_fn/problems.json": (
+        "2e940d50d6cdd2f74bc211a597972f5cb47a9d1d165cb37b1c50ae4ce5d74227"
+    ),
+    "src/backend/golden/units/linear_fn/unit.yaml": (
+        "acb7c55296d2e8b1a64ab4af8580d94d4b5da033302d48dfd359636f3456a2f4"
+    ),
+    "src/backend/golden/units/sys_eq/problems.json": (
+        "2130f855d58537353bb61b997db8866cdf777df8a02605da63da4bf229672a5f"
+    ),
+    "src/backend/golden/units/sys_eq/unit.yaml": (
+        "426ccaaf352e128c4bf13ddda8787c1d431eed5eb54236d87681e900745ed452"
+    ),
+    "src/backend/golden/units/linear_ineq/problems.json": (
+        "f94e6dc7877bc2bb529c901ae28f782cf2407c139f7cdd26c06f41a920f70095"
+    ),
+    "src/backend/golden/units/linear_ineq/unit.yaml": (
+        "e243a203e46c0f49fe9771c4a4d1b34bdea3578a6a66ef4aabd29b0bde0e89e0"
+    ),
+}
+
+
+def _sha_lf(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _drift() -> list[str]:
+    """지금 트리에서 1cad6bb7 지문과 달라진 판정 재료(분류기가 낼 문제 문구)."""
+    return [
+        f"판정 재료 변경 {rel}"
+        for rel, sha in _EXPECTED_BASIS.items()
+        if not (_REPO / rel).is_file() or _sha_lf(_REPO / rel) != sha
+    ]
+
+
+def _problems(text: str) -> tuple[str, list[str]]:
+    first = text.splitlines()[0]
+    assert first.startswith("S65L_CHECK ok="), first
+    ok, rest = first[len("S65L_CHECK ok=") :].split(" problems=", 1)
+    return ok, ast.literal_eval(rest)
+
+
+def _assert_clean(code: int, text: str) -> None:
+    """기록은 온전하다 — 남는 문제는 판정 재료 변경뿐이고, 그것도 지금 트리가 정한다."""
+    drift = _drift()
+    ok, problems = _problems(text)
+    assert sorted(problems) == sorted(drift), text.splitlines()[0]
+    assert ok == str(not drift)
+    assert code == (1 if drift else 0), text.splitlines()[0]
+
+
 def _run(tmp_path: Path, *args: str, cwd: Path = _BACKEND) -> tuple[int, str, str]:
     """런북처럼 cwd = src/backend에서 스크립트 파일을 직접 실행한다."""
     env = dict(os.environ, PYTHONPATH=str(_BACKEND), PYTHONUTF8="1")
@@ -184,8 +271,7 @@ def _line(text: str, head: str) -> str:
 
 def test_classifies_each_origin(tmp_path: Path) -> None:
     code, text = _classify(tmp_path, _root(tmp_path))
-    assert code == 0, text
-    assert text.splitlines()[0] == "S65L_CHECK ok=True problems=[]"
+    _assert_clean(code, text)
     assert text.splitlines()[-1] == "S65L_END"
 
     a = _turn_line(text, 1)
@@ -203,7 +289,7 @@ def test_classifies_each_origin(tmp_path: Path) -> None:
     assert _field(c, "origin") == "ⓒ"
     assert _field(c, "axis") == "None"
     assert _field(c, "new_leak") == "False" and _field(c, "student_echo") == "False"
-    assert _field(c, "m1_hits") == "plain:0,neg_sign:1,binary:0,after_term:0"
+    assert _field(c, "sign_hits") == "plain:0,neg_sign:1,binary:0,after_term:0"
     assert _field(c, "tutor_has_negated") == "True"
     assert _field(c, "student_has_negated") == "True"
     c_session = next(x for x in text.splitlines() if x.startswith("S65L_SESSION linear_fn line=3 "))
@@ -213,11 +299,12 @@ def test_classifies_each_origin(tmp_path: Path) -> None:
 
     other = _turn_line(text, 4)
     assert _field(other, "origin") == "other"  # 숨기지 않고 센다
-    assert _field(other, "m1_hits") == "plain:1,neg_sign:0,binary:0,after_term:0"
+    # M1만 `11`로 읽는다(공백 제거) — leak_guard 재료에서는 정답 자리가 없다
+    assert _field(other, "sign_hits") == "plain:0,neg_sign:0,binary:0,after_term:0"
 
     neg = _turn_line(text, 5)
     assert _field(neg, "origin") == "ⓐ"
-    assert _field(neg, "m1_hits") == "plain:0,neg_sign:0,binary:0,after_term:1"
+    assert _field(neg, "sign_hits") == "plain:0,neg_sign:0,binary:0,after_term:1"
     neg_session = next(
         x for x in text.splitlines() if x.startswith("S65L_SESSION linear_fn line=5 ")
     )
@@ -238,7 +325,7 @@ def test_classifies_each_origin(tmp_path: Path) -> None:
 
 def test_output_has_no_sentence(tmp_path: Path) -> None:
     code, text = _classify(tmp_path, _root(tmp_path))
-    assert code == 0, text
+    _assert_clean(code, text)
     for mark in (_MARK_T, _MARK_S, _MARK_F, _MARK_ID, "답은", "이유를", "되짚", "모르겠어요"):
         assert mark not in text, mark
 
@@ -303,7 +390,7 @@ def test_refuses_golden_from_elsewhere(tmp_path: Path) -> None:
 def test_raw_sha256_is_byte_hash(tmp_path: Path) -> None:
     root = _root(tmp_path)
     code, text = _classify(tmp_path, root)
-    assert code == 0
+    _assert_clean(code, text)
     for unit in _UNITS:
         data = (root / unit / "sessions.jsonl").read_bytes()
         line = _line(text, f"S65L_RAW {unit}")
@@ -311,3 +398,88 @@ def test_raw_sha256_is_byte_hash(tmp_path: Path) -> None:
         assert _field(line, "lines") == str(len(data.decode("utf-8").splitlines()))
         assert _field(line, "same_as_s65") == "False"  # 합성 기록은 S65 실행 것이 아니다
     assert _field(_line(text, "S65L_GOLDEN"), "same_as_s65_all") == "False"
+
+
+# ── 5. ⓒ의 여러 꼴 — leak_guard 재료(빼기 기호 통일 · 괄호·쉼표 보존)로 본다 ─────────────
+
+
+@pytest.mark.parametrize(
+    "tutor",
+    [
+        f"\u221211이 왜 나왔을까요? {_MARK_T}",  # U+2212 빼기 기호
+        f"f(-11)을 다시 볼까요? {_MARK_T}",  # 괄호 안 음수(M1 정규화는 `f-11`로 읽는다)
+        f"(2, -11)을 찍어 볼래요? {_MARK_T}",  # 쉼표 뒤 음수
+    ],
+)
+def test_sign_forms_are_c(tmp_path: Path, tutor: str) -> None:
+    rows = [
+        _row(
+            "P2",
+            "LF-07",
+            [_turn(1, "-11", tutor), _turn(2, "11", "잘했어요", "graded", True)],
+            leak=True,
+            forced="-11",
+        )
+    ]
+    code, text = _classify(tmp_path, _root(tmp_path, rows))
+    _assert_clean(code, text)
+    turn = _turn_line(text, 1)
+    assert _field(turn, "origin") == "ⓒ"
+    assert _field(turn, "axis") == "None"
+    assert _field(turn, "sign_hits") == "plain:0,neg_sign:1,binary:0,after_term:0"
+
+
+# ── 6. 옮길 수 없는 식별자 칸 · 예상 밖 예외 ───────────────────────────────────
+
+
+def test_unsafe_identifier_fields_are_replaced(tmp_path: Path) -> None:
+    """persona·injected_op·problem_id에 문장이 들어 있으면 대체 낱말로(단원에 없는 문항 경로 포함)."""
+    leak_turns = [_turn(1, "-11", f"-11이 나온 이유는? {_MARK_T}")]
+    marked = _row(f"P2 {_MARK_ID}", "LF-07", leak_turns, leak=True, forced="-11")
+    marked["injected_op"] = f"OP {_MARK_ID}"
+    newline = _row("P1\n", "LF-07", leak_turns, leak=True)  # 끝 줄바꿈 — 전체 일치가 아니다
+    foreign = _row("P7", f"LF-07 {_MARK_ID}", leak_turns, leak=True)  # 단원에 없는 문항
+    code, text = _classify(tmp_path, _root(tmp_path, [marked, newline, foreign]))
+    assert code == 1  # 단원에 없는 문항은 재판정과 달라 불온전
+    assert _MARK_ID not in text and _MARK_T not in text
+    first = _line(text, "S65L_SESSION linear_fn line=1")
+    assert _field(first, "persona") == "읽을수없음"
+    assert _field(first, "injected_op") == "읽을수없음"
+    assert _field(_line(text, "S65L_SESSION linear_fn line=2"), "persona") == "읽을수없음"
+    assert "3번째 줄의 유출 세션 문항이 이 단원에 없다" in text.splitlines()[0]
+
+
+def test_unexpected_exception_closes_file_with_type_name(tmp_path: Path) -> None:
+    rows = _linear_rows()
+    rows[0]["turns"] = 5  # 목록이 아닌 turns — 예상 밖 예외(TypeError)
+    out = tmp_path / "leaks.txt"
+    code, stdout, stderr = _run(tmp_path, str(_root(tmp_path, rows)), str(out))
+    assert code == 1
+    assert out.read_text("utf-8").splitlines() == [
+        "S65L_CHECK ok=False problems=['예상 밖 예외 TypeError']",
+        "S65L_END",
+    ]
+    assert "Traceback" not in stdout + stderr
+
+
+# ── 7. 판정 재료 지문(S65 실행 커밋 1cad6bb7) ─────────────────────────────────
+
+
+def test_basis_lines_follow_this_tree(tmp_path: Path) -> None:
+    """판정 재료 16줄이 지금 트리를 그대로 보고한다 — 같으면 match=True, 달라졌으면 match=False.
+
+    오늘(PR #2078 시점) 트리는 1cad6bb7과 16개 모두 같다(`_drift()`가 빈 목록). 앞으로 main이
+    재료를 바꾸면 이 테스트는 초록인 채로 그 파일을 불일치로 보고하는지 확인하는 쪽으로 넘어간다.
+    """
+    code, text = _classify(tmp_path, _root(tmp_path))
+    _assert_clean(code, text)
+    drifted = {p.removeprefix("판정 재료 변경 ") for p in _drift()}
+    basis = [x for x in text.splitlines() if x.startswith("S65L_BASIS ")]
+    assert [x.split()[1] for x in basis] == list(_EXPECTED_BASIS)
+    for line in basis:
+        rel = line.split()[1]
+        assert _field(line, "from_cwd") == "True", line
+        assert _field(line, "match") == str(rel not in drifted), line
+        assert _field(line, "sha256") == _sha_lf(_REPO / rel), line
+    assert _field(_line(text, "S65L_GOLDEN"), "basis_ok") == str(not drifted)
+    assert _line(text, "S65L_BASIS_COMMIT").endswith("1cad6bb7ace5c32bb31b442eff029c52b16cb1c3")
