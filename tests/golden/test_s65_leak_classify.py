@@ -15,6 +15,7 @@ import ast
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -433,7 +434,7 @@ def test_sign_forms_are_c(tmp_path: Path, tutor: str) -> None:
 
 
 def test_unsafe_identifier_fields_are_replaced(tmp_path: Path) -> None:
-    """persona·injected_op·problem_id에 문장이 들어 있으면 대체 낱말로(단원에 없는 문항 경로 포함)."""
+    """persona·injected_op에 문장이 들어 있으면 대체 낱말로. 단원에 없는 문항은 출력 전에 빠지고 불온전으로 센다."""
     leak_turns = [_turn(1, "-11", f"-11이 나온 이유는? {_MARK_T}")]
     marked = _row(f"P2 {_MARK_ID}", "LF-07", leak_turns, leak=True, forced="-11")
     marked["injected_op"] = f"OP {_MARK_ID}"
@@ -483,3 +484,42 @@ def test_basis_lines_follow_this_tree(tmp_path: Path) -> None:
         assert _field(line, "sha256") == _sha_lf(_REPO / rel), line
     assert _field(_line(text, "S65L_GOLDEN"), "basis_ok") == str(not drifted)
     assert _line(text, "S65L_BASIS_COMMIT").endswith("1cad6bb7ace5c32bb31b442eff029c52b16cb1c3")
+
+
+def test_drift_is_reported_on_a_drifted_copy(tmp_path: Path) -> None:
+    """일부러 표류를 만든 사본에서 sha 가지와 from_cwd 가지를 오늘 바로 밟는다.
+
+    `src/backend/golden`만 tmp 아래 저장소 모양으로 복사하고 golden/problems.py 끝에 주석 한 줄을 붙인다. cwd는 그 사본,
+    PYTHONPATH는 진짜 src/backend라서 whymath_backend(safe_parse)는 cwd 밖에서 읽힌다. 그러면 정확히
+    두 줄이 불일치여야 한다 — problems.py는 sha가 달라서(from_cwd=True), safe_parse는 cwd 밖이라서
+    (from_cwd=False). 오늘 트리에 표류가 없어도 비교 무력화·문제 미기록·종료 코드 0 고정이 여기서 빨강이다.
+    """
+    # 저장소 모양을 그대로 둔다 — golden 모듈이 `parents[3·4] / "golden"`으로 저장소 뿌리의 자료를 읽는다
+    repo = tmp_path / "repo"
+    backend = repo / "src" / "backend"
+    shutil.copytree(
+        _BACKEND / "golden", backend / "golden", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    (repo / "golden").symlink_to(_REPO / "golden", target_is_directory=True)
+    with (backend / "golden" / "problems.py").open("a", encoding="utf-8") as f:
+        f.write("\n# 표류 시뮬레이션\n")
+    out = tmp_path / "leaks.txt"
+    code, _stdout, stderr = _run(tmp_path, str(_root(tmp_path)), str(out), cwd=backend)
+    text = out.read_text("utf-8")
+    forced = {"src/backend/golden/problems.py", "src/backend/whymath_backend/l3/safe_parse.py"}
+    drifted = {x.removeprefix("판정 재료 변경 ") for x in _drift()} | forced
+    ok, problems = _problems(text)
+    assert sorted(problems) == sorted(f"판정 재료 변경 {r}" for r in drifted), stderr
+    assert ok == "False" and code == 1
+    assert _field(_line(text, "S65L_GOLDEN"), "basis_ok") == "False"
+    lines = {x.split()[1]: x for x in text.splitlines() if x.startswith("S65L_BASIS ")}
+    assert list(lines) == list(_EXPECTED_BASIS)
+    for rel, line in lines.items():
+        assert _field(line, "match") == str(rel not in drifted), line
+    problems_line = lines["src/backend/golden/problems.py"]
+    assert _field(problems_line, "from_cwd") == "True"
+    assert _field(problems_line, "sha256") != _EXPECTED_BASIS["src/backend/golden/problems.py"]
+    assert _field(lines["src/backend/whymath_backend/l3/safe_parse.py"], "from_cwd") == "False"
+    # 판정 재료가 달라도 분류는 끝까지 낸다(판정에 쓰지 않을 뿐 숨기지 않는다)
+    assert _field(_line(text, "S65L_TALLY linear_fn"), "leaked_sessions") == "5"
+    assert text.splitlines()[-1] == "S65L_END"
