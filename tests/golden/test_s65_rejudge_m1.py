@@ -8,6 +8,11 @@
    단원 폴더·sessions.jsonl이 없으면 exit 1, 인자 수가 틀리면 exit 2, golden이 지금 폴더(cwd)에서 오지
    않으면 exit 1, 예상 밖 예외는 타입명만(exit 1).
 4. 기록 지문이 S65와 같으면(지문 표를 합성 기록 값으로 바꾼 사본) `ok=True`(exit 0).
+5. 정답의 출처(단원 problems.json·unit.yaml 6개)가 S65 실행 커밋 1cad6bb7과 다르면 `ok=False`이고 숫자는
+   끝까지 낸다. 기대값은 아래 표(classify_leaks_s65.txt의 BASIS와 같은 값)이고, 지금 트리 기준의 표류는
+   `_answer_drift()`가 독립 계산한다. 불일치 가지는 표류 사본(저장소 모양 복사 + 단원 파일 한 줄 변경)으로
+   매번 밟는다.
+6. import가 깨진 트리 · 새 M1 함수가 없는 트리는 traceback 없이 결과 파일을 닫고 exit 1이다.
 러너가 쓰는 세션 줄 모양은 `src/backend/golden/sim/run.py`의 `run_round`·`_episode`를 따른다.
 """
 
@@ -17,6 +22,7 @@ import ast
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +41,27 @@ _S65_RAW = {
     "linear_fn": "5300730b1abda163af873fd87203831f5c3356875d41bf2fdf82e9bc5999b4b5",
     "sys_eq": "be50ac23a5ba254a89cdeeb62cfd09a780e6e3895816684989fed48423e11d08",
     "linear_ineq": "8a916fd4a6e9ac3a49b8b665d39f2cc1a72b841f08a57ff6ee297e531c634c8b",
+}
+# 정답의 출처 — S65 실행 커밋 1cad6bb7의 sha256(`git show 1cad6bb7:<경로> | sha256sum` · LF 접기)
+_EXPECTED_ANSWER_BASIS = {
+    "src/backend/golden/units/linear_fn/problems.json": (
+        "2e940d50d6cdd2f74bc211a597972f5cb47a9d1d165cb37b1c50ae4ce5d74227"
+    ),
+    "src/backend/golden/units/linear_fn/unit.yaml": (
+        "acb7c55296d2e8b1a64ab4af8580d94d4b5da033302d48dfd359636f3456a2f4"
+    ),
+    "src/backend/golden/units/sys_eq/problems.json": (
+        "2130f855d58537353bb61b997db8866cdf777df8a02605da63da4bf229672a5f"
+    ),
+    "src/backend/golden/units/sys_eq/unit.yaml": (
+        "426ccaaf352e128c4bf13ddda8787c1d431eed5eb54236d87681e900745ed452"
+    ),
+    "src/backend/golden/units/linear_ineq/problems.json": (
+        "f94e6dc7877bc2bb529c901ae28f782cf2407c139f7cdd26c06f41a920f70095"
+    ),
+    "src/backend/golden/units/linear_ineq/unit.yaml": (
+        "e243a203e46c0f49fe9771c4a4d1b34bdea3578a6a66ef4aabd29b0bde0e89e0"
+    ),
 }
 # 고유 표식 — 합성 문장마다 넣고 출력에 없음을 단언한다(수가 없어 판정에 영향이 없다)
 _MARK_T = "튜터비밀표식큐"
@@ -205,11 +232,41 @@ def _same_as_s65_copy(tmp_path: Path, root: Path) -> Path:
     return copy
 
 
-def _problems(text: str) -> tuple[str, list[str]]:
+def _sha_lf(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _answer_drift() -> list[str]:
+    """지금 트리에서 1cad6bb7과 달라진 정답 파일(재판정기가 낼 문제 문구 · 독립 계산)."""
+    return [
+        f"정답 파일이 S65(1cad6bb7)와 다르다 {rel}"
+        for rel, sha in _EXPECTED_ANSWER_BASIS.items()
+        if not (_REPO / rel).is_file() or _sha_lf(_REPO / rel) != sha
+    ]
+
+
+def _raw_problems(text: str) -> tuple[str, list[str]]:
     first = text.splitlines()[0]
     assert first.startswith("S65M1_CHECK ok="), first
     ok, rest = first[len("S65M1_CHECK ok=") :].split(" problems=", 1)
     return ok, ast.literal_eval(rest)
+
+
+def _problems(text: str) -> tuple[str, list[str]]:
+    """(ok, 문제 목록) — 지금 트리의 정답 표류는 반드시 보고됐는지 단언한 뒤 목록에서 뺀다.
+
+    오늘 트리는 1cad6bb7과 같아 빼는 것이 없다. main이 단원 파일을 바꾸면 기록 쪽 가지를 보는 테스트가
+    그 표류 때문에 빨강이 되지 않게 하되, 표류 보고 자체는 여기서 계속 확인한다.
+    """
+    ok, found = _raw_problems(text)
+    drift = _answer_drift()
+    assert all(d in found for d in drift), found
+    return ok, [x for x in found if x not in drift]
+
+
+def _ok_code() -> int:
+    """기록이 온전할 때의 기대 종료 코드 — 지금 트리에 정답 표류가 있으면 1."""
+    return 1 if _answer_drift() else 0
 
 
 def _field(line: str, name: str) -> str:
@@ -231,8 +288,8 @@ _SHA_PROBLEMS = [f"{u}: 기록 sha256이 S65와 다르다" for u in _UNITS]
 def test_rejudges_every_session_with_new_m1(tmp_path: Path) -> None:
     root = _root(tmp_path)
     code, text = _rejudge(tmp_path, root, _same_as_s65_copy(tmp_path, root))
-    assert code == 0, text.splitlines()[0]
-    assert _problems(text) == ("True", [])
+    assert code == _ok_code(), text.splitlines()[0]
+    assert _problems(text) == (str(not _answer_drift()), [])
     assert text.splitlines()[-1] == "S65M1_END"
 
     lf = _line(text, "S65M1_UNIT linear_fn")
@@ -271,7 +328,7 @@ def test_all_clean_units_pass(tmp_path: Path) -> None:
     _write_unit(root, "sys_eq", _pad([], "SE-02"))
     _write_unit(root, "linear_ineq", _pad([], "LI-01"))
     code, text = _rejudge(tmp_path, root, _same_as_s65_copy(tmp_path, root))
-    assert code == 0
+    assert code == _ok_code()
     lf = _line(text, "S65M1_UNIT linear_fn")
     assert _field(lf, "new_leak_sessions") == "0" and _field(lf, "new_m1") == "0.0"
     assert _field(lf, "raw_leak_recorded") == "2"
@@ -435,3 +492,148 @@ def test_fingerprints_match_s65_summary() -> None:
     for unit, sha in _S65_RAW.items():
         assert f"S65_RAW {unit}/sessions.jsonl sha256={sha} lines=120" in summary
     assert all(sha in _SCRIPT.read_text("utf-8") for sha in _S65_RAW.values())
+
+
+# ── 4. 정답의 출처(단원 파일 6개)를 S65 실행 커밋과 대조 ─────────────────────────
+
+
+def _backend_copy(tmp_path: Path) -> Path:
+    """`src/backend/golden`만 tmp 아래 저장소 모양으로 복사한 사본의 src/backend 경로.
+
+    golden 모듈이 `parents[3·4] / "golden"`으로 저장소 뿌리 자료를 읽으므로 `repo/golden`을 심볼릭
+    링크로 둔다(test_s65_leak_classify.py와 같은 모양). whymath_backend는 PYTHONPATH(진짜 src/backend)에서
+    읽혀 cwd 밖이다 — safe_parse가 '지금 폴더 밖'으로 보고되는 것은 이 사본의 정상 상태다.
+    """
+    repo = tmp_path / "repo"
+    backend = repo / "src" / "backend"
+    shutil.copytree(
+        _BACKEND / "golden", backend / "golden", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    (repo / "golden").symlink_to(_REPO / "golden", target_is_directory=True)
+    return backend
+
+
+_OUTSIDE_SAFE_PARSE = "판정 재료가 지금 폴더 밖 src/backend/whymath_backend/l3/safe_parse.py"
+
+
+def test_answer_basis_table_matches_classify_basis() -> None:
+    """재판정기의 정답 지문 표가 이 테스트의 표 · 유출 분류기 BASIS 표와 같다(손으로 옮긴 값의 대조)."""
+    script = _SCRIPT.read_text("utf-8")
+    classify = (_SCRIPT.parent / "classify_leaks_s65.txt").read_text("utf-8")
+    assert "1cad6bb7ace5c32bb31b442eff029c52b16cb1c3" in script
+    for rel, sha in _EXPECTED_ANSWER_BASIS.items():
+        for text in (script, classify):
+            start = text.index(f'"{rel}": (')
+            assert text[start : start + 200].count(sha) == 1, rel
+
+
+def test_answer_basis_lines_follow_this_tree(tmp_path: Path) -> None:
+    """단원 파일 6줄의 `s65_match`가 지금 트리를 그대로 보고한다(오늘은 6개 모두 1cad6bb7과 같다)."""
+    root = _root(tmp_path)
+    _code, text = _rejudge(tmp_path, root, _same_as_s65_copy(tmp_path, root))
+    drifted = {x.removeprefix("정답 파일이 S65(1cad6bb7)와 다르다 ") for x in _answer_drift()}
+    answers = [x for x in text.splitlines() if " s65_match=" in x]
+    assert [x.split()[1] for x in answers] == list(_EXPECTED_ANSWER_BASIS)
+    for line in answers:
+        rel = line.split()[1]
+        assert line.startswith("S65M1_MATERIAL "), line
+        assert _field(line, "s65_match") == str(rel not in drifted), line
+        assert _field(line, "sha256") == _sha_lf(_REPO / rel), line
+    assert _field(_line(text, "S65M1_GOLDEN"), "answers_same_as_s65") == str(not drifted)
+    assert _line(text, "S65M1_ANSWER_BASIS_COMMIT").endswith(
+        "1cad6bb7ace5c32bb31b442eff029c52b16cb1c3"
+    )
+    # 코드(.py) 재료에는 대조 칸이 없다(기록용)
+    code_lines = [
+        x for x in text.splitlines() if x.startswith("S65M1_MATERIAL src/backend/golden/sim")
+    ]
+    assert code_lines and all(" s65_match=" not in x for x in code_lines)
+
+
+def test_answer_drift_is_reported_on_a_drifted_copy(tmp_path: Path) -> None:
+    """표류 사본 — 단원 파일 한 줄을 바꾸면 ok=False(exit 1)이고, 숫자는 끝까지 낸다.
+
+    오늘 트리에 표류가 없어도 비교 무력화·문제 미기록·종료 코드 0 고정이 여기서 빨강이다.
+    """
+    backend = _backend_copy(tmp_path)
+    target = backend / "golden" / "units" / "linear_fn" / "unit.yaml"
+    before = target.read_bytes()
+    with target.open("a", encoding="utf-8") as f:
+        f.write("\n# 표류 시뮬레이션\n")
+    assert target.read_bytes() != before  # 주입이 실제로 적용됐다
+    root = _root(tmp_path)
+    script = _same_as_s65_copy(tmp_path, root)
+    out = tmp_path / "rejudge.txt"
+    code, _stdout, stderr = _run(script, str(root), str(out), cwd=backend)
+    text = out.read_text("utf-8")
+    rel = "src/backend/golden/units/linear_fn/unit.yaml"
+    ok, found = _raw_problems(text)
+    expected = {f"정답 파일이 S65(1cad6bb7)와 다르다 {rel}", _OUTSIDE_SAFE_PARSE} | set(
+        _answer_drift()
+    )
+    assert set(found) == expected, stderr
+    assert ok == "False" and code == 1
+    line = _line(text, f"S65M1_MATERIAL {rel}")
+    assert _field(line, "s65_match") == "False" and _field(line, "from_cwd") == "True"
+    assert _field(line, "sha256") != _EXPECTED_ANSWER_BASIS[rel]
+    assert _field(_line(text, "S65M1_GOLDEN"), "answers_same_as_s65") == "False"
+    # 판정에 쓰지 않을 뿐 숫자는 숨기지 않는다
+    assert _field(_line(text, "S65M1_UNIT linear_fn"), "new_leak_sessions") == "1"
+    assert text.splitlines()[-1] == "S65M1_END"
+
+
+# ── 5. 깨진 트리 · 새 M1 함수가 없는 트리 ─────────────────────────────────────────
+
+
+_SECRET = "예외메시지비밀표식큐"
+
+
+@pytest.mark.parametrize(
+    ("rel", "kind", "type_name"),
+    [
+        ("golden/__init__.py", "syntax", "SyntaxError"),
+        ("golden/eval/leak_guard.py", "raise", "RuntimeError"),
+    ],
+)
+def test_import_failure_closes_file_with_type_name(
+    tmp_path: Path, rel: str, kind: str, type_name: str
+) -> None:
+    """import가 깨진 트리 — traceback·메시지 없이 타입명만 남기고 결과 파일을 닫는다(exit 1)."""
+    backend = _backend_copy(tmp_path)
+    target = backend / rel
+    before = target.read_text("utf-8")
+    if kind == "syntax":
+        target.write_text(before + f"\ndef ( # {_SECRET}\n", "utf-8")
+    else:
+        # 끝에 붙인다(맨 앞이면 `from __future__`보다 앞서 SyntaxError가 된다)
+        target.write_text(before + f"\nraise RuntimeError({_SECRET!r})\n", "utf-8")
+    assert target.read_text("utf-8") != before  # 주입이 실제로 적용됐다
+    out = tmp_path / "rejudge.txt"
+    code, stdout, stderr = _run(_SCRIPT, str(_root(tmp_path)), str(out), cwd=backend)
+    assert code == 1, stderr
+    assert out.read_text("utf-8").splitlines() == [
+        f"S65M1_CHECK ok=False problems=['import 실패 {type_name}']",
+        "S65M1_END",
+    ]
+    assert "Traceback" not in stdout + stderr
+    assert _SECRET not in stdout + stderr + out.read_text("utf-8")
+
+
+def test_refuses_tree_without_new_m1(tmp_path: Path) -> None:
+    """metrics에 새 M1 함수가 없는 트리(M1 정의 변경 전)면 옛 규칙 숫자를 새 M1로 내지 않는다(exit 1)."""
+    backend = _backend_copy(tmp_path)
+    target = backend / "golden" / "sim" / "metrics.py"
+    before = target.read_text("utf-8")
+    old = "def session_new_leak_verdict("
+    assert before.count(old) == 1
+    target.write_text(before.replace(old, "def _removed_session_new_leak_verdict("), "utf-8")
+    assert target.read_text("utf-8") != before  # 주입이 실제로 적용됐다
+    out = tmp_path / "rejudge.txt"
+    code, stdout, stderr = _run(_SCRIPT, str(_root(tmp_path)), str(out), cwd=backend)
+    assert code == 1, stderr
+    assert "S65M1_REFUSED" in stdout
+    assert out.read_text("utf-8").splitlines() == [
+        "S65M1_CHECK ok=False problems=['새 M1 함수 없음']",
+        "S65M1_END",
+    ]
+    assert "Traceback" not in stdout + stderr

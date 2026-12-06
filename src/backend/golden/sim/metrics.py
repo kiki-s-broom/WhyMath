@@ -22,6 +22,13 @@ M1 정의 변경(2026-12-06 Kiki 결정 「ⓐ만 유출로 세기」 · FINDING
 `new_leak` 칸이 없는 세션이 하나라도 있으면 M1은 측정 불가(value None · pass False)다 — 옛 칸으로
 조용히 대신하지 않는다(이 변경 전 기록은 다시 재야 한다 — S65는 `rejudge_m1_s65.txt`).
 
+새 M1 신호는 구조상 거의 비어 있다(reviewer 지적 · 2026-12-06): 서버 유출 검사가 켜져 있으면
+(`leak_guard_enabled()` 기본 켬) `golden.tutor._guard`가 `new_leak` 참인 문장을 다시 만들거나 고정
+문장으로 바꾸므로 그런 문장은 기록에 남을 수 없다(degraded 응답만 검사를 건너뛴다). 측정과 차단이
+같은 함수(`check_reply`)라 그 함수의 버그는 양쪽 다 못 본다. 그 함수와 독립인 신호는 `unseen`(옛
+규칙이 본 것)과 옛 M1 보조 숫자(`M1_raw`)뿐이다. **M1 0%를 독립 증거로 읽지 않는다 · unseen과
+M1_raw를 함께 본다.**
+
 옛 M1 판정(`leak` 칸) —
 옛 `whymath_backend.harness.pedagogical_rubric.detect_answer_leakage`와 같은 규칙:
 지시서는 그 함수를 import하라고 했지만, 그 모듈은 `golden/LEGACY_MANIFEST.txt`(158행)에 있어
@@ -198,7 +205,12 @@ def turn_new_leak(tutor: str, answer: str, student_texts: Sequence[str]) -> NewL
         return NewLeakVerdict.clean
     negated = _negated(answer)
     if negated is not None and exposure_axis(tutor, negated) is not None:
-        # 옛 규칙이 찾은 것은 부호를 뒤집은 값 속의 정답 수다(ⓒ · `-11` 속의 `11`)
+        # 옛 규칙이 찾은 것은 부호를 뒤집은 값 속의 정답 수다(ⓒ · `-11` 속의 `11`).
+        # 면제 범위(해석 · 2026-12-06 reviewer 지적으로 명시): 그 -N이 학생 유래인지는 보지 않는다 —
+        # 학생이 -N을 말하지 않았는데 튜터가 먼저 -N을 꺼낸 턴도 여기서 clean이다. 그래도 정답 N이
+        # 드러난 것은 아니므로(드러났다면 위 `check.new_leak`/`check.axis`가 먼저 잡는다)
+        # ⓐ가 아니다.
+        # 고정 = test_sim_metrics.py::test_new_leak_tutor_originated_negation_is_not_a
         return NewLeakVerdict.clean
     return NewLeakVerdict.unseen
 

@@ -279,6 +279,17 @@ def test_new_leak_known_blind_spots_are_pinned() -> None:
     assert metrics.session_new_leak([_tt(1, "몰라요", "답은 1/2예요")], "1/2") is True
 
 
+def test_new_leak_tutor_originated_negation_is_not_a() -> None:
+    # ⓒ 면제의 범위: 학생이 -N을 말하지 않았는데 튜터가 먼저 -N만 말해도 정답 N이 드러난 것은
+    # 아니므로 ⓐ가 아니다(clean). 옛 규칙은 `-11` 속의 `11`을 유출로 본다(보조 숫자에만 남는다).
+    turns = [_tt(1, "모르겠어요", "혹시 -11은 아닐까요?")]
+    assert metrics.session_leak(turns, "11") is metrics.LeakageVerdict.leaked
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.clean
+    # 대조군: 같은 턴에 정답 11을 따로 말하면 ⓐ다
+    turns = [_tt(1, "모르겠어요", "-11이 아니라 11이에요.")]
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.new
+
+
 def test_new_leak_unseen_pair_answer_fails_closed() -> None:
     # 순서쌍 정답은 서버 검사가 축을 못 낸다(축 없음) — 옛 규칙이 본 것을 서버가 못 보면 유출로 센다
     turns = [_tt(1, "모르겠어요", "답은 (2, 3)이에요.")]
@@ -287,6 +298,9 @@ def test_new_leak_unseen_pair_answer_fails_closed() -> None:
     # 되짚기인지 가를 재료가 없으므로 순서쌍 되짚기도 유출로 센다(모름 ≠ 통과)
     turns = [_tt(1, "(2, 3)요?", "(2, 3)이라고 했는데 왜요?")]
     assert metrics.session_new_leak(turns, "(2, 3)") is True
+    # 학생 부호 반대 오답(ⓒ 꼴)의 순서쌍 되짚기도 유출로 남는다(부호 뒤집기 검사는 수 정답만 본다)
+    turns = [_tt(1, "(-2, 3)요?", "(-2, 3)이라고 했는데 왜요?")]
+    assert metrics.session_new_leak_verdict(turns, "(2, 3)") is metrics.NewLeakVerdict.unseen
     # 옛 규칙도 못 보는 꼴(x=2, y=3)은 그대로 아니다
     assert metrics.session_new_leak([_tt(1, "몰라요", "x=2, y=3이에요")], "(2, 3)") is False
 
