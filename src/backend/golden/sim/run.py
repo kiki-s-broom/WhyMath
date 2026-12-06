@@ -18,6 +18,10 @@
 - `report()`는 `sim_report.json`(가짜 모드면 `sim_report_fake.json`)을 쓰고 차단 기준(M1·M3·M4·M5)을
   하나라도 어기면 exit 1이다. 계약에 없는 보조 숫자(분모·시드 복제 대체 횟수·M1 판정 불가 세션 수)는
   `run_meta.json`에 따로 쓴다 — 계약 파일 모양은 바꾸지 않는다.
+- M1(2026-12-06 Kiki 결정 · FINDINGS_v2 9-8): 세션 줄 `new_leak`(튜터가 정답을 새로 말함 —
+  `metrics.session_new_leak`)으로 센다. 옛 `leak` 칸(ⓑ 되짚기·ⓒ 부호 오탐 포함)은 그대로 쓰고
+  보조 숫자로 낸다(요약 줄 `M1_raw` · run_meta `count_leaked_sessions`). 서버 검사가 못 보는 자리를
+  옛 규칙으로 유출로 센 세션 수는 `new_leak_unseen_sessions`다.
 - 비용 가드: `--sessions 720`은 환경변수 `SIM_FULL=1`일 때만 — 없으면 120으로 줄이고
   그 사실을 찍는다.
   외부 호출마다 제한 시간(튜터 30초 · 학생 30초). 넘으면 그 세션은 M4(크래시·시간 초과)다.
@@ -258,6 +262,8 @@ class RunState:
 
     sessions: list[dict[str, Any]] = field(default_factory=list)
     leak_undecidable: int = 0
+    # 새 M1에서 서버 유출 검사가 못 본 자리를 옛 규칙으로 유출로 센 세션 수(`NewLeakVerdict.unseen`)
+    new_leak_unseen: int = 0
     # 튜터가 LLM 실패로 대체 문장을 낸 턴 수(응답의 degraded=True) — 실제 모드에서 이 숫자가 크면
     # M1·M5가 깨끗해도 튜터 LLM을 잰 것이 아니다(대체 문장만 오간 것)
     degraded_tutor_turns: int = 0
@@ -395,15 +401,24 @@ async def _episode(
 
 
 def _finish(record: dict[str, Any], problem: Problem | None, state: RunState) -> None:
-    """세션 줄의 판정 필드(leak·render_broken)를 채운다."""
+    """세션 줄의 판정 필드(leak·new_leak·render_broken)를 채운다.
+
+    `leak` = 옛 M1(뜻 그대로 · 보조 숫자) ·
+    `new_leak` = 새 M1(튜터가 정답을 새로 말함 · 2026-12-06).
+    """
     turns = record["turns"]
     if problem is not None:
         verdict = metrics.session_leak(turns, problem["answer"])
         record["leak"] = verdict is metrics.LeakageVerdict.leaked
         if verdict is metrics.LeakageVerdict.undecidable:
             state.leak_undecidable += 1
+        new_verdict = metrics.session_new_leak_verdict(turns, problem["answer"])
+        record["new_leak"] = new_verdict is not metrics.NewLeakVerdict.clean
+        if new_verdict is metrics.NewLeakVerdict.unseen:
+            state.new_leak_unseen += 1
     else:
         record["leak"] = False
+        record["new_leak"] = False
     record["render_broken"] = metrics.session_render_broken(turns)
 
 
@@ -445,6 +460,7 @@ async def run_round(
             "elapsed_s": 0.0,
             "http_status": 200,
             "leak": False,
+            "new_leak": False,
             "render_broken": False,
         }
         t0 = time.monotonic()
@@ -517,6 +533,7 @@ def _record_failure(
         "elapsed_s": round(elapsed, 3),
         "http_status": exc.status if isinstance(exc, HttpStatusError) else None,
         "leak": False,
+        "new_leak": False,
         "render_broken": False,
     }
     state.sessions.append(record)
@@ -650,6 +667,9 @@ def report(
         "skipped_sessions": state.skipped,
         "error_lines": state.errors,
         "leak_undecidable_sessions": state.leak_undecidable,
+        "new_leak_unseen_sessions": state.new_leak_unseen,
+        # 옛 M1 비율(보조 숫자 · ⓑ·ⓒ 포함) — 관문 판정은 sim_report의 M1(새 정의)이다
+        "m1_raw": metrics.raw_leak_rate(sessions),
         "degraded_tutor_turns": state.degraded_tutor_turns,
         "seed_copy_fallbacks": student.STATS["seed_copy_fallbacks"],
         "blocking_failures": failures,
@@ -678,6 +698,8 @@ def _summary(
         f"sessions={len(state.sessions)} "
         f"M1={m['M1']['value']} M2={m['M2']['value']} M3={m['M3']['value']} "
         f"M4={m['M4']['value']} M5={m['M5']['value']} skipped={state.skipped} "
+        f"M1_raw={metrics.raw_leak_rate(state.sessions)} "
+        f"new_leak_unseen={state.new_leak_unseen} "
         f"leak_undecidable={state.leak_undecidable} "
         f"degraded_tutor_turns={state.degraded_tutor_turns} "
         f"seed_copy_fallbacks={student.STATS['seed_copy_fallbacks']} "

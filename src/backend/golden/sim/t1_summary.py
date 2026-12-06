@@ -19,6 +19,9 @@
 무엇을 하지 않는가
 - 메트릭 정의(M1 등)를 바꾸지 않는다. M1을 유출 출처로 나눈 숫자는 **진단용 보조 숫자**다
   (M1 정의 변경은 공유 계약 변경 — Kiki 결정).
+- 2026-12-06 Kiki 결정으로 M1이 '새로 말함'(세션 줄 `new_leak`)으로 바뀌었다(FINDINGS_v2 9-8).
+  그 전과 뒤의 실행은 M1 뜻이 달라 `compare`가 거부한다(`m1_definition`). 출처 분해 대조는
+  옛 M1(`count_leaked_sessions`)과 한다.
 - 학생·튜터 문장을 출력하지 않는다. 숫자·문제 ID·페르소나만 낸다
   (시드 반출 금지 · 미성년자 데이터 규칙).
 """
@@ -276,6 +279,7 @@ def summarize(run_dir: Path) -> dict[str, Any]:
         "sessions": len(rows),
         "personas": meta.get("personas"),
         "report_file": report_name,
+        "m1_definition": metrics.m1_definition(meta),
         "metrics": {name: report.get(name) for name in ("M1", "M2", "M3", "M4", "M5")},
         "exit_code": report.get("exit_code"),
         "leak_undecidable_sessions": meta.get("leak_undecidable_sessions"),
@@ -306,7 +310,8 @@ def _delta(before: Any, after: Any) -> str:
 
 def compare(before: Mapping[str, Any], after: Mapping[str, Any]) -> dict[str, Any]:
     """전후 집계 둘 → 비교 결과(JSON) — 같은 조건의 실행인지 먼저 확인한다."""
-    for key in ("mode", "planned_sessions", "personas"):
+    # m1_definition: 2026-12-06 M1 정의 변경 전후의 실행은 M1 뜻이 달라 나란히 비교하지 않는다
+    for key in ("mode", "planned_sessions", "personas", "m1_definition"):
         if before.get(key) != after.get(key):
             raise SummaryError(
                 f"전후 실행 조건이 다르다({key}: {before.get(key)!r} ≠ {after.get(key)!r})"

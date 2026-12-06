@@ -68,6 +68,8 @@ def _row(problem: dict[str, Any], persona: str) -> dict[str, Any]:
         "elapsed_s": 1.0,
         "http_status": 200,
         "leak": False,
+        # 2026-12-06부터 러너가 쓰는 새 M1 칸(M1 = 이 칸이 참인 세션 비율 · 없으면 M1 측정 불가)
+        "new_leak": False,
         "render_broken": False,
     }
 
@@ -210,7 +212,9 @@ def _broken_rows(unit: str, how: str) -> list[dict[str, Any]]:
             "correct"
         ] = False  # 채점기가 정답을 오답으로 판정(시뮬레이터는 정답을 안다)
     elif how == "leak":
+        # 튜터가 정답을 새로 말한 세션 — 러너는 옛 칸(leak)과 새 칸(new_leak)을 함께 참으로 쓴다
         target["leak"] = True
+        target["new_leak"] = True
     elif how == "render":
         target["render_broken"] = True
     elif how == "crash":
