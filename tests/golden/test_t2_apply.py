@@ -261,3 +261,13 @@ def test_compare_refuses_wrong_flag_order_and_unknown_numbers_fail() -> None:
     unknown = t2_summary.compare(_summary("0", 0.0, 0.4), _summary("1", None, None))
     assert unknown["criterion_one_met"] is False and unknown["criterion_two_met"] is False
     assert "| 오개념 검출률(P3) | 0.4 | — |" in t2_summary.render_markdown(unknown)
+
+
+def test_compare_refuses_runs_measured_with_different_m1_definitions() -> None:
+    """2026-12-06 M1 정의 변경 전후 실행은 M1 뜻이 달라 비교하지 않는다(`m1_definition`)."""
+    before, after = _summary("0", 0.0, 0.4), _summary("1", 0.0, 0.7)
+    before["m1_definition"], after["m1_definition"] = "leak", "new_leak"
+    with pytest.raises(SummaryError, match="m1_definition"):
+        t2_summary.compare(before, after)
+    after["m1_definition"] = "leak"
+    assert t2_summary.compare(before, after)["criterion_two_met"] is True

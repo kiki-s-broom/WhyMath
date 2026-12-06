@@ -474,6 +474,25 @@ def test_compare_refuses_different_run_conditions(tmp_path: Path) -> None:
         ts.compare(before, after)
 
 
+def test_compare_refuses_runs_measured_with_different_m1_definitions(tmp_path: Path) -> None:
+    """2026-12-06 M1 정의 변경 전(옛 leak)·후(new_leak) 실행은 M1 뜻이 달라 나란히 놓지 않는다."""
+    before = _write_run(tmp_path / "b", _golden_rows())
+    after = _write_run(tmp_path / "a", _golden_rows())
+    meta_path = after / ts.META_NAME
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["count_new_leaked_sessions"] = 0  # 새 러너가 쓰는 키
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    sb, sa = ts.summarize(before), ts.summarize(after)
+    assert (sb["m1_definition"], sa["m1_definition"]) == ("leak", "new_leak")
+    with pytest.raises(ts.SummaryError, match="m1_definition"):
+        ts.compare(sb, sa)
+    # 대조군: 둘 다 새 정의면 비교한다
+    meta_b = json.loads((before / ts.META_NAME).read_text(encoding="utf-8"))
+    meta_b["count_new_leaked_sessions"] = 0
+    (before / ts.META_NAME).write_text(json.dumps(meta_b), encoding="utf-8")
+    assert ts.compare(ts.summarize(before), sa)["criterion_one_kept"] is True
+
+
 def test_main_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     good = _write_run(tmp_path / "g", _golden_rows())
     out = tmp_path / "s.json"

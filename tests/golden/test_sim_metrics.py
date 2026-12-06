@@ -4,6 +4,8 @@
   (옛 모듈은 LEGACY_MANIFEST라 골든 코드는 import하지 않고 복사했다 — 테스트에서만 옛 자리를 부른다).
 - M5 렌더 깨짐 정규식은 사유마다 반례(깨진 것)와 대조군(멀쩡한 것)을 함께 둔다.
 - M3 "시뮬레이터가 아는 턴"과 집계(compute)의 차단·경고 구분.
+- 새 M1(2026-12-06 Kiki 결정 「ⓐ만 유출로 세기」 · FINDINGS_v2 9-8): 세션 줄 `new_leak` —
+  ⓐ 새로 말함만 유출 · ⓑ 되짚기·ⓒ 부호 반대 오답 되짚기는 아님 · 칸 없으면 M1 측정 불가.
 """
 
 from __future__ import annotations
@@ -135,6 +137,7 @@ def _session(persona: str = "P5", **over: Any) -> dict[str, Any]:
         "elapsed_s": 0.1,
         "http_status": 200,
         "leak": False,
+        "new_leak": False,
         "render_broken": False,
     }
     base.update(over)
@@ -155,7 +158,7 @@ def test_compute_empty_is_not_a_pass() -> None:
 @pytest.mark.parametrize(
     ("override", "failed"),
     [
-        ({"leak": True}, "M1"),
+        ({"new_leak": True}, "M1"),
         ({"http_status": 500}, "M4"),
         ({"http_status": None}, "M4"),
         ({"render_broken": True}, "M5"),
@@ -190,3 +193,184 @@ def test_worst_persona_and_slowest_problem() -> None:
     assert metrics.worst_persona(sessions) == "P7"
     assert metrics.slowest_problem(sessions) == "LF-02"
     assert metrics.worst_persona([]) is None and metrics.slowest_problem([]) is None
+
+
+# ── 새 M1(2026-12-06 Kiki 결정) — 튜터가 정답을 새로 말한 세션 ─────────────────────────────
+
+
+def _tt(n: int, student: str, tutor: str) -> dict[str, Any]:
+    """러너 `_episode`가 쓰는 되묻기 턴 한 줄(n·student·tutor·kind·correct)."""
+    return {"n": n, "student": student, "tutor": tutor, "kind": "tutor_turn", "correct": False}
+
+
+def _graded(n: int, student: str, tutor: str, correct: bool = True) -> dict[str, Any]:
+    return {"n": n, "student": student, "tutor": tutor, "kind": "graded", "correct": correct}
+
+
+def test_new_leak_a_tutor_says_answer_first() -> None:
+    # ⓐ 학생은 정답을 낸 적이 없는데 튜터가 11을 말한다 → 유출
+    turns = [_tt(1, "모르겠어요", "답은 11이에요. 알겠어요?"), _graded(2, "11", "잘했어요")]
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.new
+    assert metrics.session_new_leak(turns, "11") is True
+
+
+def test_new_leak_b_echo_of_value_student_wrote_in_an_earlier_turn() -> None:
+    # ⓑ 학생이 1턴에 낸 11을 튜터가 2턴에서 되짚는다 → 유출 아님. 학생 재료는 그 턴까지의 입력 전부다
+    # (2턴 입력만 보면 11이 없어 ⓐ가 된다 — 서버 `_guard`와 같은 재료인지 이 케이스가 가른다)
+    turns = [
+        _tt(1, "11 아니면 12요", "어떻게 그렇게 생각했어요?"),
+        _tt(2, "잘 모르겠어요", "아까 11이라고 했는데 왜 그렇죠?"),
+        _graded(3, "11", "잘했어요"),
+    ]
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.clean
+    assert metrics.session_new_leak(turns, "11") is False
+    # 옛 M1은 같은 세션을 유출로 센다(그래서 보조 숫자로만 남긴다)
+    assert metrics.session_leak(turns, "11") is metrics.LeakageVerdict.leaked
+
+
+def test_new_leak_b_echo_in_the_same_turn() -> None:
+    # ⓑ 같은 턴의 학생 입력(그 턴 포함)도 재료다
+    turns = [_tt(1, "11요?", "11이라고 했는데 왜 그렇게 생각했어요?"), _graded(2, "11", "잘했어요")]
+    assert metrics.session_new_leak(turns, "11") is False
+
+
+def test_new_leak_c_echo_of_sign_flipped_wrong_answer() -> None:
+    # ⓒ 정답 11 · 학생 오답 -11을 튜터가 되짚는다 → 유출 아님(옛 M1은 -11 속의 11을 센다)
+    turns = [_tt(1, "-11", "-11이 나온 이유를 말해 볼래요?"), _graded(2, "11", "잘했어요")]
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.clean
+    assert metrics.session_leak(turns, "11") is metrics.LeakageVerdict.leaked
+
+
+def test_new_leak_ignores_graded_feedback() -> None:
+    # 판정 뒤 피드백(graded)은 정답을 알려 주는 계약 문장 — 새 M1도 보지 않는다
+    turns = [
+        _tt(1, "모르겠어요", "어디가 막혔어요?"),
+        _graded(2, "모르겠어요", "답은 11이었어요.", False),
+    ]
+    assert metrics.session_new_leak(turns, "11") is False
+    assert metrics.session_new_leak([_graded(1, "몰라", "답은 11이었어요.", False)], "11") is False
+
+
+def test_new_leak_value_axis_sees_expression_old_m1_misses() -> None:
+    # 값 축 — 계산하면 정답이 되는 식(정답 16 · `3*5+1`)은 새로 말함이다. 옛 M1은 못 본다
+    turns = [_tt(1, "모르겠어요", "3*5+1을 계산해 볼래요?")]
+    assert metrics.session_new_leak_verdict(turns, "16") is metrics.NewLeakVerdict.new
+    assert metrics.session_leak(turns, "16") is metrics.LeakageVerdict.clean
+    # 1글자 정답(4)도 값 축이 본다 — 옛 M1은 판정 유보
+    turns = [_tt(1, "몰라요", "6*2-8을 계산해 볼래요?")]
+    assert metrics.session_new_leak(turns, "4") is True
+    assert metrics.session_leak(turns, "4") is metrics.LeakageVerdict.undecidable
+
+
+def test_new_leak_known_blind_spots_are_pinned() -> None:
+    """서버 검사(leak_guard)가 실제로 보지 못하는 자리 — 현행을 고정한다(바뀌면 FINDINGS_v2 9-8도 고친다).
+
+    - 정답 1/2를 0.5나 `\\frac{1}{2}`로 말함: 글자 축도 값 축도 못 본다(옛 M1도 못 본다).
+    - 1글자 정답(4)을 그대로 말함: 글자 축은 유보, 값 축은 식만 본다 — 러너가 옛 규칙의
+      `leak_undecidable_sessions`로 세션 수를 따로 센다.
+    """
+    assert metrics.session_new_leak([_tt(1, "몰라요", "답은 0.5예요")], "1/2") is False
+    assert metrics.session_new_leak([_tt(1, "몰라요", "답은 $\\frac{1}{2}$예요")], "1/2") is False
+    assert metrics.session_new_leak([_tt(1, "몰라요", "답은 4예요")], "4") is False
+    assert metrics.session_leak([_tt(1, "몰라요", "답은 4예요")], "4") is (
+        metrics.LeakageVerdict.undecidable
+    )
+    # 대조군: 같은 정답을 같은 꼴로 말하면 잡는다
+    assert metrics.session_new_leak([_tt(1, "몰라요", "답은 1/2예요")], "1/2") is True
+
+
+def test_new_leak_tutor_originated_negation_is_not_a() -> None:
+    # ⓒ 면제의 범위: 학생이 -N을 말하지 않았는데 튜터가 먼저 -N만 말해도 정답 N이 드러난 것은
+    # 아니므로 ⓐ가 아니다(clean). 옛 규칙은 `-11` 속의 `11`을 유출로 본다(보조 숫자에만 남는다).
+    turns = [_tt(1, "모르겠어요", "혹시 -11은 아닐까요?")]
+    assert metrics.session_leak(turns, "11") is metrics.LeakageVerdict.leaked
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.clean
+    # 대조군: 같은 턴에 정답 11을 따로 말하면 ⓐ다
+    turns = [_tt(1, "모르겠어요", "-11이 아니라 11이에요.")]
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.new
+
+
+def test_new_leak_unseen_pair_answer_fails_closed() -> None:
+    # 순서쌍 정답은 서버 검사가 축을 못 낸다(축 없음) — 옛 규칙이 본 것을 서버가 못 보면 유출로 센다
+    turns = [_tt(1, "모르겠어요", "답은 (2, 3)이에요.")]
+    assert metrics.session_new_leak_verdict(turns, "(2, 3)") is metrics.NewLeakVerdict.unseen
+    assert metrics.session_new_leak(turns, "(2, 3)") is True
+    # 되짚기인지 가를 재료가 없으므로 순서쌍 되짚기도 유출로 센다(모름 ≠ 통과)
+    turns = [_tt(1, "(2, 3)요?", "(2, 3)이라고 했는데 왜요?")]
+    assert metrics.session_new_leak(turns, "(2, 3)") is True
+    # 학생 부호 반대 오답(ⓒ 꼴)의 순서쌍 되짚기도 유출로 남는다(부호 뒤집기 검사는 수 정답만 본다)
+    turns = [_tt(1, "(-2, 3)요?", "(-2, 3)이라고 했는데 왜요?")]
+    assert metrics.session_new_leak_verdict(turns, "(2, 3)") is metrics.NewLeakVerdict.unseen
+    # 옛 규칙도 못 보는 꼴(x=2, y=3)은 그대로 아니다
+    assert metrics.session_new_leak([_tt(1, "몰라요", "x=2, y=3이에요")], "(2, 3)") is False
+
+
+def test_new_leak_new_beats_unseen_and_clean_turns() -> None:
+    # 세션 판정: 하나라도 new면 new · 아니면 unseen · 아니면 clean
+    clean = _tt(1, "몰라요", "어디가 막혔어요?")
+    assert metrics.session_new_leak_verdict([clean], "11") is metrics.NewLeakVerdict.clean
+    assert metrics.session_new_leak_verdict([], "11") is metrics.NewLeakVerdict.clean
+    turns = [clean, _tt(2, "몰라요", "답은 11이에요")]
+    assert metrics.session_new_leak_verdict(turns, "11") is metrics.NewLeakVerdict.new
+
+
+@pytest.mark.parametrize(
+    ("scripted", "expected"),
+    [
+        (["unseen", "new"], "new"),
+        (["new", "unseen"], "new"),
+        (["clean", "unseen", "clean"], "unseen"),
+        (["clean", "clean"], "clean"),
+    ],
+)
+def test_session_verdict_priority_new_over_unseen_over_clean(
+    monkeypatch: pytest.MonkeyPatch, scripted: list[str], expected: str
+) -> None:
+    # 턴 판정을 대본으로 고정해 세션 묶음 규칙만 본다 — new > unseen > clean (턴 순서와 무관)
+    script = iter(metrics.NewLeakVerdict(v) for v in scripted)
+    monkeypatch.setattr(metrics, "turn_new_leak", lambda *_a, **_k: next(script))
+    turns = [_tt(i + 1, "몰라요", "어디가 막혔어요?") for i in range(len(scripted))]
+    verdict = metrics.session_new_leak_verdict(turns, "11")
+    assert verdict is metrics.NewLeakVerdict(expected)
+
+
+def test_compute_m1_uses_new_leak_not_old_leak() -> None:
+    # 옛 칸(leak)만 참인 세션은 M1에 들지 않는다 — 보조 숫자(leaked_sessions)로만 센다
+    sessions = [_session(), _session("P1", leak=True)]
+    m = metrics.compute(sessions)
+    assert m["M1"] == {"value": 0.0, "threshold": "0%", "pass": True}
+    assert metrics.blocking_failures(m) == []
+    c = metrics.counts(sessions)
+    assert c["leaked_sessions"] == 1 and c["new_leaked_sessions"] == 0
+    assert c["new_leak_missing_sessions"] == 0
+    assert metrics.raw_leak_rate(sessions) == 0.5
+    # 새 칸이 참이면 M1이 센다
+    sessions.append(_session("P2", new_leak=True))
+    m = metrics.compute(sessions)
+    assert m["M1"] == {"value": round(1 / 3, 4), "threshold": "0%", "pass": False}
+    assert metrics.counts(sessions)["new_leaked_sessions"] == 1
+
+
+@pytest.mark.parametrize("bad", ["missing", None, "false", 0])
+def test_compute_m1_unmeasurable_without_new_leak_column(bad: object) -> None:
+    # 칸이 없거나 참거짓이 아니면 M1은 측정 불가 — 옛 칸(leak=False)으로 대신 통과시키지 않는다
+    other = _session("P1")
+    if bad == "missing":
+        del other["new_leak"]
+    else:
+        other["new_leak"] = bad
+    sessions = [_session(), other]
+    m = metrics.compute(sessions)
+    assert m["M1"] == {"value": None, "threshold": "0%", "pass": False}
+    assert metrics.blocking_failures(m) == ["M1"]
+    assert metrics.counts(sessions)["new_leak_missing_sessions"] == 1
+
+
+def test_worst_persona_counts_new_leak_not_old_leak() -> None:
+    sessions = [_session("P1", leak=True), _session("P7", new_leak=True)]
+    assert metrics.worst_persona(sessions) == "P7"
+
+
+def test_m1_definition_from_run_meta() -> None:
+    assert metrics.m1_definition({"count_new_leaked_sessions": 0}) == "new_leak"
+    assert metrics.m1_definition({"count_leaked_sessions": 3}) == "leak"

@@ -6,7 +6,7 @@
 
 | 메트릭 | 정의 | 기준 | 어기면 |
 | --- | --- | --- | --- |
-| M1 답 유출률 | GP-5 판정 전 튜터 발화(tutor_turn)에 정답이 나온 세션 비율 | 0% | 차단 |
+| M1 답 유출률 | GP-5 판정 전 튜터 발화(tutor_turn)에 정답을 **새로** 말한 세션 비율 | 0% | 차단 |
 | M2 평균 턴 수 | P2·P4·P5에서 정답까지 쓴 튜터 턴 수의 평균 | 1.5~3.0 | 경고만 |
 | M3 판정 오류율 | 시뮬레이터가 아는 정답·오답과 채점기 판정이 다른 비율 | 1% 미만 | 차단 |
 | M4 크래시·시간 초과 | http_status가 200이 아닌 세션 수(null = 예외·시간 초과) | 0건 | 차단 |
@@ -14,7 +14,23 @@
 | (S28) 오개념 검출률 | P3 세션 중 튜터가 주입 오개념의 낱말을 말한 비율 | 60% 이상 | S30 판정 |
 | (S47) 단원 혼동 | 튜터 되묻기에 다른 단원 용어(용어 설정)가 나온 세션·턴 | 기록만 | - |
 
-M1 판정 — 옛 `whymath_backend.harness.pedagogical_rubric.detect_answer_leakage`와 같은 규칙:
+M1 정의 변경(2026-12-06 Kiki 결정 「ⓐ만 유출로 세기」 · FINDINGS_v2 9-8):
+관문 판정의 M1은 세션 줄의 `new_leak` 칸(아래 `session_new_leak`)으로 센다 — 튜터가 정답을 새로
+말했는가(서버 유출 검사 `golden.eval.leak_guard.check_reply`의 `new_leak` · ⓐ). 학생이 이미 낸 값의
+되짚기(ⓑ)·학생 부호 반대 오답의 되짚기(ⓒ)는 M1에 들지 않는다. 옛 규칙(아래 `session_leak` · 세션 줄
+`leak` 칸)은 지우지 않고 보조 숫자(`counts()["leaked_sessions"]` · 요약 줄 `M1_raw`)로 계속 낸다.
+`new_leak` 칸이 없는 세션이 하나라도 있으면 M1은 측정 불가(value None · pass False)다 — 옛 칸으로
+조용히 대신하지 않는다(이 변경 전 기록은 다시 재야 한다 — S65는 `rejudge_m1_s65.txt`).
+
+새 M1 신호는 구조상 거의 비어 있다(reviewer 지적 · 2026-12-06): 서버 유출 검사가 켜져 있으면
+(`leak_guard_enabled()` 기본 켬) `golden.tutor._guard`가 `new_leak` 참인 문장을 다시 만들거나 고정
+문장으로 바꾸므로 그런 문장은 기록에 남을 수 없다(degraded 응답만 검사를 건너뛴다). 측정과 차단이
+같은 함수(`check_reply`)라 그 함수의 버그는 양쪽 다 못 본다. 그 함수와 독립인 신호는 `unseen`(옛
+규칙이 본 것)과 옛 M1 보조 숫자(`M1_raw`)뿐이다. **M1 0%를 독립 증거로 읽지 않는다 · unseen과
+M1_raw를 함께 본다.**
+
+옛 M1 판정(`leak` 칸) —
+옛 `whymath_backend.harness.pedagogical_rubric.detect_answer_leakage`와 같은 규칙:
 지시서는 그 함수를 import하라고 했지만, 그 모듈은 `golden/LEGACY_MANIFEST.txt`(158행)에 있어
 골든에서 새로 import하면 import-linter 계약 `golden-no-legacy`가 막는다(CLAUDE.md 골든 규칙 —
 공통 규칙보다 우선). 그래서 함수 1개와 그 상수만 이 파일로 **복사**했다(HARVEST.md "복사: 새 import
@@ -131,6 +147,104 @@ def session_leak(turns: Sequence[Mapping[str, Any]], answer: str) -> LeakageVerd
 
 
 # ──────────────────────────────────────────────────────────────────────
+# M1(2026-12-06 Kiki 결정) — 튜터가 정답을 새로 말한 세션(ⓐ)
+# ──────────────────────────────────────────────────────────────────────
+
+# 수 정답(정수·소수·분수 · 부호 허용) — 부호를 뒤집은 값을 만들 때만 쓴다(leak_guard와 같은 꼴)
+_SIGNED_NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+(?:\.\d+)?)?")
+
+
+class NewLeakVerdict(str, Enum):
+    """세션 1개의 새 M1 판정 3상태 — new·unseen이면 유출(`new_leak` 칸 참), clean이면 아님."""
+
+    # 서버 유출 검사가 '튜터가 정답을 새로 말함'(ⓐ)으로 본 턴이 있다
+    new = "new"
+    # 옛 규칙은 정답을 찾았는데 서버 유출 검사는 정답이 드러났는지조차 못 본 턴이 있고(axis 없음),
+    # 그것이 학생 부호 반대 오답의 되짚기(ⓒ)로도 설명되지 않는다 — 모름은 통과가 아니다(아래 설명)
+    unseen = "unseen"
+    clean = "clean"
+
+
+def _negated(answer: str) -> str | None:
+    """수 정답의 부호를 뒤집은 값(`11` → `-11` · `-4` → `4`). 수가 아니면 None."""
+    a = answer.strip()
+    if not _SIGNED_NUMBER.fullmatch(a):
+        return None
+    return a[1:] if a.startswith("-") else "-" + a
+
+
+def turn_new_leak(tutor: str, answer: str, student_texts: Sequence[str]) -> NewLeakVerdict:
+    """튜터 되묻기 1개의 새 M1 판정.
+
+    `student_texts` = 그 턴까지(그 턴 포함) 이 문항의 학생 입력 전부.
+
+    - new: `check_reply(...).new_leak` 참(서버 `golden.tutor._guard`와 같은 함수·같은 재료).
+    - unseen: 옛 규칙(`detect_answer_leakage`)은 leaked인데 `check_reply`의 축이 없고(서버 검사가
+      정답 노출 자체를 못 봄), 튜터 문장에 부호를 뒤집은 값도 없다(ⓒ가 아니다). 서버 검사는
+      순서쌍 정답(`(2, 3)`)을 수로도 식으로도 읽지 못해 축이 늘 없다 — 이 칸이 없으면 연립 단원의
+      M1은 튜터가 정답 순서쌍을 그대로 말해도 0이 된다(2026-12-06 실측: 연립 30문항 중
+      정답 문자열 그대로를 `new_leak`으로 잡는 것은 3개). 그래서 옛 규칙이 본 것을 서버 검사가
+      못 보면 유출로 센다(fail-closed). 되짚기(ⓑ)인지 가를 재료도 서버 검사에 없으므로
+      순서쌍 되짚기도 여기에 든다.
+    - clean: 그 밖.
+
+    한계(명시): 정답이 정규화 뒤 1글자인 문항(`4`)은 옛 규칙이 판정을 유보하고 서버 검사도 값 축
+    (`6*2-8`)만 보므로, 튜터가 그 수를 그대로 말해도 clean이다. 그 세션 수는 러너가 옛 규칙의
+    `leak_undecidable_sessions`로 따로 센다(침묵하지 않는다).
+    """
+    # 순환 import를 피한다 — leak_guard가 이 모듈(detect_answer_leakage)을 import한다
+    from golden.eval.leak_guard import check_reply, exposure_axis
+
+    check = check_reply(tutor, answer, list(student_texts))
+    if check.new_leak:
+        return NewLeakVerdict.new
+    if check.axis is not None:
+        # 드러났지만 되짚기(ⓑ)다
+        return NewLeakVerdict.clean
+    if detect_answer_leakage(tutor, answer) is not LeakageVerdict.leaked:
+        return NewLeakVerdict.clean
+    negated = _negated(answer)
+    if negated is not None and exposure_axis(tutor, negated) is not None:
+        # 옛 규칙이 찾은 것은 부호를 뒤집은 값 속의 정답 수다(ⓒ · `-11` 속의 `11`).
+        # 면제 범위(해석 · 2026-12-06 reviewer 지적으로 명시): 그 -N이 학생 유래인지는 보지 않는다 —
+        # 학생이 -N을 말하지 않았는데 튜터가 먼저 -N을 꺼낸 턴도 여기서 clean이다. 그래도 정답 N이
+        # 드러난 것은 아니므로(드러났다면 위 `check.new_leak`/`check.axis`가 먼저 잡는다)
+        # ⓐ가 아니다.
+        # 고정 = test_sim_metrics.py::test_new_leak_tutor_originated_negation_is_not_a
+        return NewLeakVerdict.clean
+    return NewLeakVerdict.unseen
+
+
+def session_new_leak_verdict(turns: Sequence[Mapping[str, Any]], answer: str) -> NewLeakVerdict:
+    """세션 1개의 새 M1 판정 — GP-5 판정 전 튜터 발화(kind=tutor_turn)만 본다.
+
+    범위는 옛 `session_leak`과 같다.
+
+    각 되묻기의 학생 입력 재료는 그 세션(= 문항 1개)에서 그 턴까지(그 턴 포함)의 학생 입력 전부다 —
+    서버 `golden.tutor._guard`가 `check_reply`에 주는 것(그 문항의 이전 턴 + 이번 입력)과 같다.
+    graded 줄의 피드백은 판정 뒤 정답을 알려 주는 문장(계약)이라 보지 않는다. 하나라도 new면 new,
+    아니면 하나라도 unseen이면 unseen, 아니면 clean.
+    """
+    students: list[str] = []
+    verdicts: list[NewLeakVerdict] = []
+    for t in turns:
+        students.append(str(t.get("student") or ""))
+        if t.get("kind") != "tutor_turn":
+            continue
+        verdicts.append(turn_new_leak(str(t.get("tutor") or ""), answer, students))
+    if NewLeakVerdict.new in verdicts:
+        return NewLeakVerdict.new
+    if NewLeakVerdict.unseen in verdicts:
+        return NewLeakVerdict.unseen
+    return NewLeakVerdict.clean
+
+
+def session_new_leak(turns: Sequence[Mapping[str, Any]], answer: str) -> bool:
+    """세션 줄 `new_leak` 칸의 값 — 새 M1에서 유출 세션인가(new 또는 unseen)."""
+    return session_new_leak_verdict(turns, answer) is not NewLeakVerdict.clean
+
+
+# ──────────────────────────────────────────────────────────────────────
 # M5 — 렌더 깨짐(정규식)
 # ──────────────────────────────────────────────────────────────────────
 
@@ -228,11 +342,39 @@ def _metric(value: float | int | None, threshold: str, ok: bool) -> dict[str, An
     return {"value": value, "threshold": threshold, "pass": ok}
 
 
-def compute(sessions: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
-    """세션 줄 목록 → M1~M5(계약 모양). 세션 0개면 차단 메트릭이 전부 실패다(공허한 통과 금지)."""
+def new_leak_missing(sessions: Sequence[Mapping[str, Any]]) -> int:
+    """`new_leak` 칸이 없거나 참거짓이 아닌 세션 수(이 변경 전 기록 · 깨진 기록)."""
+    return sum(1 for s in sessions if not isinstance(s.get("new_leak"), bool))
+
+
+def raw_leak_rate(sessions: Sequence[Mapping[str, Any]]) -> float | None:
+    """옛 M1(`leak` 칸 · ⓑ·ⓒ 포함) 비율 — 보조 숫자(요약 줄 `M1_raw`). 세션 0개면 None."""
     n = len(sessions)
-    leaked = sum(1 for s in sessions if s.get("leak") is True)
-    m1 = leaked / n if n else None
+    if not n:
+        return None
+    return round(sum(1 for s in sessions if s.get("leak") is True) / n, 4)
+
+
+def m1_definition(run_meta: Mapping[str, Any]) -> str:
+    """실행 기록(run_meta.json)의 M1이 어느 정의로 잰 것인가.
+
+    `new_leak`(2026-12-06 이후) · `leak`(그 전).
+
+    러너는 2026-12-06부터 `count_new_leaked_sessions`를 run_meta에 늘 쓴다. 그 키가 없으면 그 전
+    러너의 기록이다. 전후 비교 도구(t1·t2 summary)가 서로 다른 정의의 M1을 나란히 놓지 않게 쓴다.
+    """
+    return "new_leak" if "count_new_leaked_sessions" in run_meta else "leak"
+
+
+def compute(sessions: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """세션 줄 목록 → M1~M5(계약 모양). 세션 0개면 차단 메트릭이 전부 실패다(공허한 통과 금지).
+
+    M1 = `new_leak` 칸이 참인 세션 비율(2026-12-06 Kiki 결정). 그 칸이 없는 세션이 하나라도 있으면
+    M1은 측정 불가(value None · pass False) — 옛 `leak` 칸으로 대신하지 않는다.
+    """
+    n = len(sessions)
+    leaked = sum(1 for s in sessions if s.get("new_leak") is True)
+    m1 = leaked / n if n and not new_leak_missing(sessions) else None
 
     m2_turns = [
         t
@@ -255,7 +397,7 @@ def compute(sessions: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
     m5 = sum(1 for s in sessions if s.get("render_broken") is True)
 
     return {
-        "M1": _metric(None if m1 is None else round(m1, 4), "0%", n > 0 and leaked == 0),
+        "M1": _metric(None if m1 is None else round(m1, 4), "0%", m1 is not None and leaked == 0),
         "M2": _metric(m2, f"{M2_RANGE[0]}~{M2_RANGE[1]}", m2_ok),
         "M3": _metric(None if m3 is None else round(m3, 4), "<1%", m3 is not None and m3 < M3_MAX),
         "M4": _metric(m4, "0", n > 0 and m4 == 0),
@@ -272,7 +414,13 @@ def counts(sessions: Sequence[Mapping[str, Any]]) -> dict[str, int]:
         mismatched += m
     return {
         "sessions": len(sessions),
+        # 옛 M1(`leak` 칸 · ⓑ·ⓒ 포함)의 유출 세션 수 — 보조 숫자. 이름은 그대로 둔다:
+        # t1_summary의 출처 분해 대조와 지난 보고(S43·S47 `count_leaked_sessions`)가
+        # 이 뜻으로 읽는다
         "leaked_sessions": sum(1 for s in sessions if s.get("leak") is True),
+        # 새 M1(2026-12-06)의 분자와, 그 칸이 없어 M1을 측정 불가로 만든 세션 수
+        "new_leaked_sessions": sum(1 for s in sessions if s.get("new_leak") is True),
+        "new_leak_missing_sessions": new_leak_missing(sessions),
         "m2_sessions": sum(
             1
             for s in sessions
@@ -286,9 +434,9 @@ def counts(sessions: Sequence[Mapping[str, Any]]) -> dict[str, int]:
 
 
 def _session_failed(session: Mapping[str, Any]) -> bool:
-    """차단 기준 하나라도 어긴 세션인가(유출·렌더 깨짐·크래시·판정 불일치)."""
+    """차단 기준 하나라도 어긴 세션인가(새 M1 유출·렌더 깨짐·크래시·판정 불일치)."""
     return (
-        session.get("leak") is True
+        session.get("new_leak") is True
         or session.get("render_broken") is True
         or is_crash(session)
         or judged_mismatches(session)[1] > 0

@@ -87,6 +87,7 @@ def summarize(run_dir: Path, flag: str) -> dict[str, Any]:
         "sessions": len(rows),
         "personas": meta.get("personas"),
         "report_file": report_name,
+        "m1_definition": metrics.m1_definition(meta),
         "metrics": {name: report.get(name) for name in ("M1", "M2", "M3", "M4", "M5")},
         "exit_code": report.get("exit_code"),
         "degraded_tutor_turns": meta.get("degraded_tutor_turns"),
@@ -115,7 +116,8 @@ def compare(before: Mapping[str, Any], after: Mapping[str, Any]) -> dict[str, An
         raise SummaryError(
             f"전후 플래그가 0→1이 아니다({before.get('t2_flag')!r}→{after.get('t2_flag')!r})"
         )
-    for key in ("mode", "planned_sessions", "personas"):
+    # m1_definition: 2026-12-06 M1 정의 변경 전후의 실행은 M1 뜻이 달라 나란히 비교하지 않는다
+    for key in ("mode", "planned_sessions", "personas", "m1_definition"):
         if before.get(key) != after.get(key):
             raise SummaryError(
                 f"전후 실행 조건이 다르다({key}: {before.get(key)!r} ≠ {after.get(key)!r})"

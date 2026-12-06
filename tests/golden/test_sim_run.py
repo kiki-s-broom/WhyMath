@@ -27,6 +27,8 @@ _SESSION_KEYS = {
     "elapsed_s",
     "http_status",
     "leak",
+    # 2026-12-06 Kiki 결정 — 새 M1(튜터가 정답을 새로 말함) 칸. 옛 leak 칸은 뜻 그대로 남는다
+    "new_leak",
     "render_broken",
 }
 _TURN_KEYS = {"n", "student", "tutor", "kind", "correct"}
@@ -241,6 +243,53 @@ def test_degraded_tutor_turns_are_counted(tmp_path: Path, monkeypatch: pytest.Mo
     assert _main(tmp_path, "--personas", "P1,P5") == 0
     meta = json.loads((tmp_path / run.META_FILE).read_text(encoding="utf-8"))
     assert meta["degraded_tutor_turns"] == 6  # P1 × 2문항 × 되묻기 3턴 · P5는 튜터 0턴
+
+
+def test_m1_counts_tutor_saying_answer_new_not_old_leak(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """새 M1(2026-12-06) — 튜터가 정답을 새로 말한 세션을 세고, 옛 M1은 보조 숫자로 남는다.
+
+    서버 유출 검사(T3R)를 건너뛰는 가짜 튜터로 정답을 그대로 말하게 한다. P1 · LF-01(정답 `-12`)은
+    새로 말함(new_leak 참) · LF-02(정답 `1` · 1글자)는 글자 축이 유보라 아니다(옛 M1도 유보).
+    P5는 첫 입력이 정답이라 튜터 턴이 없다(M3를 잴 턴을 대고 M1만 떨어지게 한다).
+    """
+
+    async def leaking(problem: problems.Problem, *_: object, **__: object) -> api.tutor.TutorReply:
+        return api.tutor.TutorReply(message=f"답은 {problem['answer']} 이에요.", degraded=False)
+
+    monkeypatch.setattr(api.tutor, "ask", leaking)
+    assert _main(tmp_path, "--personas", "P1,P5") == 1
+    rows = _lines(tmp_path / run.SESSIONS_FILE)
+    assert [(r["persona"], r["problem_id"], r["leak"], r["new_leak"]) for r in rows] == [
+        ("P1", "LF-01", True, True),
+        ("P1", "LF-02", False, False),
+        ("P5", "LF-01", False, False),
+        ("P5", "LF-02", False, False),
+    ]
+    report = json.loads((tmp_path / run.REPORT_FAKE).read_text(encoding="utf-8"))
+    assert report["M1"] == {"value": 0.25, "threshold": "0%", "pass": False}
+    meta = json.loads((tmp_path / run.META_FILE).read_text(encoding="utf-8"))
+    assert meta["blocking_failures"] == ["M1"]
+    assert meta["count_new_leaked_sessions"] == 1 and meta["count_leaked_sessions"] == 1
+    assert meta["count_new_leak_missing_sessions"] == 0
+    assert meta["m1_raw"] == 0.25 and meta["new_leak_unseen_sessions"] == 0
+    assert meta["leak_undecidable_sessions"] == 1
+
+
+def test_unseen_verdict_counts_as_leak_and_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """fail-closed `unseen`(옛 규칙은 봤는데 서버 검사가 못 봄)은 M1에 들고, 요약에 따로 센다."""
+    monkeypatch.setattr(
+        run.metrics, "session_new_leak_verdict", lambda *_a, **_k: run.metrics.NewLeakVerdict.unseen
+    )
+    assert _main(tmp_path, "--personas", "P1,P5") == 1
+    rows = _lines(tmp_path / run.SESSIONS_FILE)
+    assert [r["new_leak"] for r in rows] == [True] * len(rows)
+    meta = json.loads((tmp_path / run.META_FILE).read_text(encoding="utf-8"))
+    assert meta["new_leak_unseen_sessions"] == len(rows) == meta["count_new_leaked_sessions"]
+    assert "M1" in meta["blocking_failures"]
 
 
 def test_crash_leaves_no_stale_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
