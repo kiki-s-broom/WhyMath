@@ -25,6 +25,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
+from golden.core import tutor as core_tutor
+from golden.core.contract import read_problems
+from golden.core.loader import load_all
 from golden.eval import misconception_description
 from golden.eval.misconception import FLAG_ENV, MISCONCEPTIONS_PATH, answer_table
 from golden.eval.rubric import FLAG_ENV as T1_FLAG_ENV
@@ -133,6 +136,14 @@ def test_api_never_sends_a_misconception_to_the_tutor(
     # 키워드 인자는 엔진의 프롬프트 함수뿐이다 — 오개념 칸은 어느 엔진에서도 넘어가지 않는다
     want_keys = {"prompt_builder"} if engine_name == "core" else set()
     assert [set(kwargs) for _, kwargs in seen] == [want_keys] * 3
+    if engine_name == "core":
+        # core는 프롬프트를 함수로 넘긴다 — 그 안에 오개념이 섞여 들어가지 않는지 내용까지 본다.
+        # 첫 되묻기(기록 없음)는 core 프롬프트 함수에 학생 원문만 넣은 결과와 한 글자도 같아야 한다
+        spec = load_all()["linear_fn"]
+        source = next(q for q in read_problems(spec.root) if q["id"] == "LF-01")
+        prompts = [kwargs["prompt_builder"]() for _, kwargs in seen]
+        assert prompts[0] == core_tutor.build_user_prompt(spec, source, [], "0")
+        assert all("M0037" not in prompt for prompt in prompts)
 
 
 # ── 4. 설명·낱말 데이터 ──────────────────────────────────────────────────────────

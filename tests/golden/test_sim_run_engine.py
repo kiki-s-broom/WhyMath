@@ -1,7 +1,7 @@
 """S65 러너 `--engine legacy|core`(`golden.sim.run`) — core면 서버·문항 은행·주입기가 전부 core를 탄다.
 
 무엇을 고정하는가
-1. 기본은 legacy다(옛 주입기만 · run_meta `engine=legacy`).
+1. 기본은 core다(S66 전환 · core 주입기만 · run_meta `engine=core`).
 2. `--engine core`(ASGI 모드)는 ①서버가 core 엔진으로 돌고(core 채점기 호출 수 > 0 · 옛 채점기 0)
    ②틀린 답 주입이 `golden.core.sim.errors`를 탄다(옛 주입기 0회) ③run_meta·요약 줄에 엔진이 남는다
    ④실행이 끝나면 이 프로세스의 `GOLDEN_ENGINE`이 원래 값으로 돌아온다.
@@ -150,7 +150,8 @@ def test_report_records_unverified_server_engine(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("unit", _UNITS)
 def test_core_bank_matches_legacy_bank(unit: str) -> None:
-    old = run.session_bank(unit)
+    # S66 뒤 기본값이 core라 옛 쪽은 legacy를 명시한다(생략하면 core == core로 공허해진다)
+    old = run.session_bank(unit, "legacy")
     new = run.session_bank(unit, "core")
     assert list(old) == list(new) and len(old) == 30
     for pid, problem in old.items():
@@ -160,11 +161,11 @@ def test_core_bank_matches_legacy_bank(unit: str) -> None:
 
 @pytest.mark.parametrize("unit", _UNITS)
 def test_core_injection_matches_legacy(unit: str) -> None:
-    bank = run.session_bank(unit)
+    bank = run.session_bank(unit, "legacy")
     for problem in bank.values():
         for persona in ("P2", "P3"):
             for round_no in (1, 2, 3):
-                old = run.pick_injection(problem, persona, round_no)
+                old = run.pick_injection(problem, persona, round_no, "legacy")
                 new = run.pick_injection(problem, persona, round_no, "core")
                 assert (old is None) == (new is None), (problem["id"], persona, round_no)
                 if old is not None and new is not None:
