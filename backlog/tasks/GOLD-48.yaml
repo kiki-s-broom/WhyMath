@@ -38,12 +38,14 @@ artifacts:
   - "https://github.com/kiki-s-broom/WhyMath/pull/2082 (S66 런북·추출기 · 1회차)"
   - "https://github.com/kiki-s-broom/WhyMath/pull/2084 (S66 관문 ② go · 기본 엔진 core)"
   - "https://github.com/kiki-s-broom/WhyMath/pull/2085 (S67 클라우드 몫 — 추출기·시험·Kiki 머신 런북 · Kiki 머신 대기)"
+  - "S67 런북 채팅 전달 완료(2026-12-07 · main 551e420d · PR #2085) — Kiki 머신 블록 A·S·R·X 실행과 블록 X 붙여넣기 대기"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
   - "tests/golden/**"
   - "src/mobile/lib/golden/**"
   - ".github/workflows/golden-sim-nightly.yml"
+  - "src/mobile/test/golden/**"
 session: claude/dazzling-ramanujan-ypbouv
 notes: |-
   Kiki 결정 2026-12-03 ①: 3단계 시작 조건(질문 1·2 모두 예)은 질문 2 아니오로 미충족 — S56은 진행하고 문항 파이프라인 부분 재설계는 S57 전에 한다.
@@ -95,4 +97,8 @@ notes: |-
   [정정 2026-12-07] S66 전환 PR 증적
 
   [정정 2026-12-07] S67 진행 메모: 클라우드 몫 완료, 15세션 실행은 Kiki 머신 대기
+
+  [정정 2026-12-07] 진행 메모: S67 클라우드 부분 머지 뒤 런북·브리핑을 Kiki에게 전달, 판정은 붙여넣기 수신 후
+
+  [정정 2026-12-07] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**']: S69: 지시문 할 일 5 flutter test 초록 — GoldenApi에 listUnits·createSession(unit)이 생겨 골든 위젯 테스트의 가짜 API(implements)를 맞춰야 하고 단원 목록 위젯 테스트를 더한다. 골든 화면 전용 테스트 폴더만
 updated: 2026-12-07

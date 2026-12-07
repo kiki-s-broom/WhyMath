@@ -40,7 +40,13 @@ class ResultScreen extends ConsumerWidget {
     final double previous = s.previousMastery ?? s.mastery;
     final String problemId = s.problem?.id ?? '';
     // (S46) 이 문항의 단원 — 서버가 준 값을 그대로 보인다(앱은 단원을 해석하지 않는다).
-    final String unit = s.problem?.unit ?? '';
+    // (S69) 단원 목록(`GET /golden/units`)에 같은 ID가 있으면 그 이름을, 없으면 ID를 보인다.
+    final String unitId = s.problem?.unit ?? '';
+    final List<GoldenUnit> units = ref.watch(goldenUnitsProvider).value ?? const <GoldenUnit>[];
+    String unit = unitId;
+    for (final GoldenUnit u in units) {
+      if (u.unitId == unitId) unit = u.nameKo;
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('결과')),

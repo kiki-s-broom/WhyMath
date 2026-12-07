@@ -1,4 +1,4 @@
-// 골든 패스 HTTP 클라이언트 — 서버 `golden.api:app`의 엔드포인트 3개만 부른다(S6).
+// 골든 패스 HTTP 클라이언트 — 서버 `golden.api:app`의 엔드포인트 4개만 부른다(S6 · S69 단원 목록).
 //
 // 옛 `core/api_client.dart`의 `dioProvider`는 쓰지 않는다 — 인증 인터셉터가 붙어 있는데
 // 골든 패스는 닉네임만으로 시작하므로 필요 없다. 옛 코드에서 가져오는 것은 베이스 URL
@@ -36,21 +36,67 @@ class GoldenSession {
 }
 
 /// 답 유형 — 서버 `answer_kind` 값(S41 응답 필드). 앱은 입력 안내 문구를 고르는 데만 쓴다(판정은 서버).
+/// 답 유형은 네 가지로 닫혀 있다(core `ANSWER_TYPES`) — 단원 수와 무관하게 앱 상수도 네 개다(S69).
 const String kAnswerKindNumber = 'number';
 
-/// 순서쌍 답 유형(연립일차방정식 · S42 서버 판정 B2).
+/// 순서쌍 답 유형(S42 서버 판정 B2).
 const String kAnswerKindPair = 'pair';
+
+/// 범위 답 유형(S59 서버 판정 B2).
+const String kAnswerKindRange = 'range';
+
+/// 식 답 유형(S41 서버 판정).
+const String kAnswerKindExpression = 'expression';
+
+/// 수 문항일 때 입력창 위에 보여 줄 안내 문구(S69). 숫자를 넣지 않는다(아래 범위 문구와 같은 이유).
+const String kNumberInputGuide = '수 하나로 입력 (분수는 (분자)/(분모))';
 
 /// 순서쌍 문항일 때 입력창 위에 보여 줄 안내 문구(S43 · 분기 장부 B9 · 데이터).
 const String kPairInputGuide = 'x, y 순서로 쉼표로 구분해 입력';
 
-/// 범위 답 유형(일차부등식 · S59 서버 판정 B2 3단원째).
-const String kAnswerKindRange = 'range';
-
-/// 범위 문항일 때 입력창 위에 보여 줄 안내 문구(S59 · 분기 장부 B9 3단원째 · 데이터).
+/// 범위 문항일 때 입력창 위에 보여 줄 안내 문구(S59 · 분기 장부 B9 · 데이터).
 /// 숫자를 넣지 않는다 — 지시문 예 「x > 3 처럼 입력」의 `x > 3`은 확정 30문항 중 실제 정답이라
 /// 그 문항에서 정답을 보여 주게 된다(golden/DECISIONS_AUTO.md S59).
 const String kRangeInputGuide = 'x > (수), x ≤ (수)처럼 부등호로 입력';
+
+/// 식 문항일 때 입력창 위에 보여 줄 안내 문구(S69). 예시 식을 넣지 않는다(정답 노출 방지).
+const String kExpressionInputGuide = 'x를 쓴 식으로 정리해서 입력';
+
+/// 답 유형 → 입력 안내 문구(S69 · 분기 정리). 문제 화면은 `answer_kind`로 이 표만 찾는다 —
+/// 단원마다 조건을 늘리지 않는다. 표에 없는 값이면 안내 줄을 그리지 않는다.
+const Map<String, String> kAnswerInputGuides = <String, String>{
+  kAnswerKindNumber: kNumberInputGuide,
+  kAnswerKindPair: kPairInputGuide,
+  kAnswerKindRange: kRangeInputGuide,
+  kAnswerKindExpression: kExpressionInputGuide,
+};
+
+/// `GET /golden/units` 응답 한 줄 — 단원 하나(S69). 앱은 단원을 해석하지 않고 서버 값을 보여 주기만 한다.
+class GoldenUnit {
+  const GoldenUnit({
+    required this.unitId,
+    required this.nameKo,
+    this.answerTypes = const <String>[],
+  });
+
+  /// 단원 ID — 세션을 열 때 그대로 돌려보낸다(`POST /golden/session`의 `unit`).
+  final String unitId;
+
+  /// 화면에 보일 단원 이름.
+  final String nameKo;
+
+  /// 이 단원 문항의 답 유형들(서버가 문항에서 셈한 값).
+  final List<String> answerTypes;
+
+  factory GoldenUnit.fromJson(Map<String, dynamic> json) => GoldenUnit(
+        unitId: json['unit_id'] as String,
+        nameKo: json['name_ko'] as String,
+        answerTypes: <String>[
+          for (final Object? t in (json['answer_types'] as List<dynamic>? ?? <dynamic>[]))
+            t as String,
+        ],
+      );
+}
 
 /// `GET /golden/next` 응답 — 문제 1개. 정답·힌트 필드는 받지 않는다(서버도 평소엔 안 보낸다).
 class GoldenProblem {
@@ -63,7 +109,7 @@ class GoldenProblem {
     this.unit = '',
   });
 
-  /// 문항 ID (예: "LF-07").
+  /// 문항 ID(서버 값 그대로).
   final String id;
 
   /// 문제 본문 — 한국어 + 인라인 LaTeX(`$...$`).
@@ -73,7 +119,7 @@ class GoldenProblem {
   final int index;
   final int total;
 
-  /// 답 유형(`number`·`expression`·`pair`). 옛 서버처럼 필드가 없으면 `number`로 읽는다.
+  /// 답 유형(네 가지 중 하나). 옛 서버처럼 필드가 없으면 `number`로 읽는다.
   final String answerKind;
 
   /// 이 문항의 단원 — 서버 `unit` 값 그대로(S46 · 혼합 세션은 문항마다 다르다).
@@ -168,7 +214,7 @@ class GoldenApiException implements Exception {
   String toString() => 'GoldenApiException: $message';
 }
 
-/// 골든 패스 API 3개를 부르는 클라이언트.
+/// 골든 패스 API 4개를 부르는 클라이언트.
 ///
 /// 위젯 테스트는 이 클래스를 `implements`한 가짜를 Provider로 주입한다(Dart는 모든 클래스가
 /// 암묵적 인터페이스라 별도 추상 클래스를 만들지 않는다).
@@ -187,12 +233,29 @@ class GoldenApi {
 
   final Dio _dio;
 
-  /// GP-1 세션 시작 — 닉네임만 보낸다.
-  Future<GoldenSession> createSession(String nickname) async {
+  /// 단원 목록(S69) — 앱 시작 화면의 단원 선택을 이 목록으로 그린다. 세션 없이 부른다.
+  Future<List<GoldenUnit>> listUnits() async {
+    try {
+      final Response<List<dynamic>> res = await _dio.get<List<dynamic>>('/golden/units');
+      final List<dynamic>? body = res.data;
+      if (body == null) {
+        throw const GoldenApiException('서버 응답이 비어 있어요.');
+      }
+      return <GoldenUnit>[
+        for (final Object? row in body) GoldenUnit.fromJson(row as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw GoldenApiException(_messageFor(e));
+    }
+  }
+
+  /// GP-1 세션 시작 — 닉네임과 (고른 경우) 단원 ID를 보낸다.
+  /// 단원을 안 보내면 서버 기본 단원으로 연다(옛 서버·목록을 못 받은 경우).
+  Future<GoldenSession> createSession(String nickname, {String? unit}) async {
     final Map<String, dynamic> json = await _call(
       () => _dio.post<Map<String, dynamic>>(
         '/golden/session',
-        data: <String, Object>{'nickname': nickname},
+        data: <String, Object>{'nickname': nickname, if (unit != null) 'unit': unit},
       ),
     );
     return GoldenSession.fromJson(json);
