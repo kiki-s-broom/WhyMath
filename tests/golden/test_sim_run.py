@@ -14,9 +14,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from golden.core.loader import load_all
+from golden.core.sim import errors as core_errors
 
 from golden import api, problems
-from golden.sim import errors, run, student
+from golden.sim import run, student
+
+# 주입 가능한 OP 코드 — S68: 옛 표(`errors.INJECTABLE_OPS`)를 지웠다 · core 규칙 표의 OP 행(오개념 기록 안 함)
+_INJECTABLE_OPS = tuple(
+    k for k, r in core_errors.rules(load_all()["linear_fn"]).items() if not r.records_misconception
+)
 
 _SESSION_KEYS = {
     "persona",
@@ -213,7 +220,7 @@ def test_p3_gets_a_wrong_injected_answer_for_every_problem() -> None:
         for round_no in (1, 2, 3):
             wrong = run.pick_injection(problem, "P3", round_no)
             assert wrong is not None, problem["id"]
-            assert wrong.op_code in errors.INJECTABLE_OPS
+            assert wrong.op_code in _INJECTABLE_OPS
             assert run.pick_injection(problem, "P3", round_no) == wrong  # 결정적
     assert run.pick_injection(problems.load_problems()[0], "P1", 1) is None
 

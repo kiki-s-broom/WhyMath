@@ -1,8 +1,13 @@
 """S64 — core 주입기(`golden.core.sim.errors`)가 옛 주입기(`golden.sim.errors`)와 전건 같다.
 
-완료 기준 ①: 세 단원(`load_all()`이 찾은 폴더 전부) × 문항 전부 × 입력 전부(모든 단원 표의 ID + OP_00 +
-오타 하나)에서 결과(틀린 답·OP 코드·오개념 ID · None · ValueError)가 같다. 매칭용 표 세 벌(커밋본)도
-core가 같은 행을 만든다. 표가 데이터인지(모르는 연산·변형·중복·스키마)는 망가진 사본으로 RED를 본다.
+완료 기준 ①: 세 단원 × 문항 전부 × 입력 전부(모든 단원 표의 ID + OP_00 + 오타 하나)에서
+결과(틀린 답·OP 코드·오개념 ID · None · ValueError)가 같다. 매칭용 표 세 벌(커밋본)도 core가 같은
+행을 만든다. 표가 데이터인지(모르는 연산·변형·중복·스키마)는 망가진 사본으로 RED를 본다.
+
+S68: 옛 주입기를 지웠다. 옛 출력은 지우기 직전에 스냅숏
+`characterization/injector_legacy.json`(만든 곳 = 그 파일 `made_by`)으로 떠 두었고, 여기서는 core를 그
+스냅숏과 견준다. 옛 함수를 부르던 합성 문항 두 개(정답 칸이 식과 어긋난 부등식·순서쌍 문항, 주제 칸이 없는
+연립 문항)의 옛 출력은 S67까지 이 파일이 단언하던 값을 그대로 주석에 남겼다.
 """
 
 from __future__ import annotations
@@ -17,20 +22,23 @@ from golden.core import loader
 from golden.core.contract import UnitSpec, read_problems
 from golden.core.sim import errors as core
 from golden.eval.misconception import answers_path
-from golden.problems import UNIT_PROBLEM_FILES
-
-from golden.sim import errors as old
 
 _REPO = Path(__file__).resolve().parents[2]
 _ALL_UNITS = loader.load_all()
-# 옛 길과 비교하는 테스트는 옛 길이 아는 단원만 본다 — 4번째 단원 폴더가 생겨도(S73 · .py 수정 0)
-# 옛 함수가 모르는 이름으로 불려 깨지지 않게 한다. 옛 비교 자체는 S68에 스냅숏으로 바뀐다.
-_UNITS = {name: spec for name, spec in _ALL_UNITS.items() if name in UNIT_PROBLEM_FILES}
+# 옛 주입기 출력 스냅숏(S68 · 삭제 직전) — 단원 → {inputs_for · topic · inject}
+_SNAPSHOT = json.loads(
+    (Path(__file__).parent / "characterization" / "injector_legacy.json").read_text(
+        encoding="utf-8"
+    )
+)
+# 옛 길과 비교하는 테스트는 스냅숏에 있는 단원만 본다 — 4번째 단원 폴더가 생겨도(S73 · .py 수정 0)
+# 스냅숏이 모르는 단원으로 깨지지 않게 한다.
+_UNITS = {name: spec for name, spec in _ALL_UNITS.items() if name in _SNAPSHOT["units"]}
 assert len(_UNITS) >= 3  # 공허한 통과 방지 — 교집합이 비면 수집에서 멈춘다
 
 
 def _answer_file(name: str) -> Path:
-    """단원 → 매칭용 표 커밋본(옛 길의 파일 이름 규칙 그대로 · S68까지 옛 경로에 있다)."""
+    """단원 → 매칭용 표 커밋본(옛 길의 파일 이름 규칙 그대로 · T2 매칭표는 `golden/data`에 남는다)."""
     return answers_path(name)
 
 
@@ -39,21 +47,21 @@ _NOT_INPUTS = ("M9999", "OP_00", "op01")
 
 
 def _outcome(call: object) -> object:
-    """주입 결과를 비교할 수 있는 값으로 — (글·OP·오개념) · None · 예외 타입 이름."""
+    """주입 결과를 스냅숏 칸 모양으로 — [글·OP·오개념] · None · "ValueError"."""
     try:
         result = call()  # type: ignore[operator]
-    except ValueError as exc:
-        return ("ValueError", type(exc).__name__)
+    except ValueError:
+        return "ValueError"
     if result is None:
         return None
-    return (result.text, result.op_code, result.misconception_id)
+    return [result.text, result.op_code, result.misconception_id]
 
 
 def _all_inputs() -> list[str]:
-    ids: set[str] = set()
-    for spec in _ALL_UNITS.values():
-        ids.update(core.inputs_for(spec))
-    return sorted(ids) + list(_NOT_INPUTS)
+    """스냅숏이 돌린 입력 목록(세 단원 표의 ID 정렬 + 표에 없는 입력 셋)."""
+    inputs: list[str] = _SNAPSHOT["inputs"]
+    assert inputs[-len(_NOT_INPUTS) :] == list(_NOT_INPUTS)
+    return inputs
 
 
 def test_three_units_found() -> None:
@@ -63,10 +71,14 @@ def test_three_units_found() -> None:
 @pytest.mark.parametrize("unit", sorted(_UNITS))
 def test_inputs_match_old_order(unit: str) -> None:
     spec = _UNITS[unit]
-    problems = read_problems(spec.root)
-    assert problems
-    for problem in problems:
-        assert core.inputs_for(spec) == old.inputs_for(problem)
+    assert read_problems(spec.root)
+    assert list(core.inputs_for(spec)) == _SNAPSHOT["units"][unit]["inputs_for"]
+
+
+def test_snapshot_inputs_cover_every_table_id() -> None:
+    # 스냅숏 입력 = 세 단원 표 ID 전부 + 표에 없는 입력 셋(표가 늘면 스냅숏 비교가 새 ID를 못 본다)
+    ids = sorted({i for spec in _UNITS.values() for i in core.inputs_for(spec)})
+    assert ids + list(_NOT_INPUTS) == _all_inputs()
 
 
 @pytest.mark.parametrize("unit", sorted(_UNITS))
@@ -74,14 +86,16 @@ def test_every_problem_every_input_matches_old(unit: str) -> None:
     spec = _UNITS[unit]
     inputs = _all_inputs()
     compared = made = 0
+    frozen = _SNAPSHOT["units"][unit]["inject"]
     for problem in read_problems(spec.root):
         for mis_id in inputs:
-            want = _outcome(lambda: old.inject(problem, mis_id))  # noqa: B023 — 바로 부른다
-            got = _outcome(lambda: core.inject(spec, problem, mis_id))  # noqa: B023
+            want = frozen[problem["id"]][mis_id]
+            got = _outcome(lambda: core.inject(spec, problem, mis_id))  # noqa: B023 — 바로 부른다
             assert got == want, (problem["id"], mis_id)
             compared += 1
-            made += isinstance(got, tuple) and got[0] != "ValueError"
+            made += isinstance(got, list)
     assert compared == len(read_problems(spec.root)) * len(inputs)
+    assert set(frozen) == {p["id"] for p in read_problems(spec.root)}  # 스냅숏 문항 = 지금 문항
     assert made > 0  # 틀린 답을 실제로 만들었다(전부 None이면 비교가 공허하다)
 
 
@@ -89,8 +103,9 @@ def test_every_problem_every_input_matches_old(unit: str) -> None:
 def test_topic_misconception_matches_old(unit: str) -> None:
     spec = _UNITS[unit]
     picked = 0
+    frozen = _SNAPSHOT["units"][unit]["topic"]
     for problem in read_problems(spec.root):
-        want = old.topic_misconception(problem)
+        want = frozen[problem["id"]]
         assert core.topic_misconception(spec, problem) == want, problem["id"]
         picked += want is not None
     assert picked > 0
@@ -124,8 +139,10 @@ def test_rule_equal_to_formula_answer_is_none_even_if_answer_field_differs() -> 
     ineq = _UNITS["linear_ineq"]
     real = next(p for p in read_problems(ineq.root) if p["id"] == "LI-04")
     skewed = {**real, "answer": "x > 999"}  # 식은 그대로, 정답 칸만 다르게
-    assert old.inject(real, "M0565") is None  # 규칙 답 = 식의 정답이라 None(실데이터)
-    assert old.inject(skewed, "M0565") is None
+    # 옛 출력(스냅숏): 규칙 답 = 식의 정답이라 None(실데이터)
+    assert _SNAPSHOT["units"]["linear_ineq"]["inject"]["LI-04"]["M0565"] is None
+    assert core.inject(ineq, real, "M0565") is None
+    # 옛 `inject(skewed, "M0565")`도 None이었다(S67까지 이 테스트가 단언)
     assert core.inject(ineq, skewed, "M0565") is None
 
     pair_spec = _UNITS["sys_eq"]
@@ -135,7 +152,7 @@ def test_rule_equal_to_formula_answer_is_none_even_if_answer_field_differs() -> 
         "answer_kind": "pair",
         "equations": ["x + y - 2", "x - y - 2"],
     }
-    assert old.inject(pair_problem, "M0029") is None
+    # 옛 `inject(pair_problem, "M0029")`도 None이었다(S67까지 이 테스트가 단언)
     assert core.inject(pair_spec, pair_problem, "M0029") is None
 
 
@@ -143,13 +160,12 @@ def test_topic_is_none_when_problem_has_no_topic_field() -> None:
     # 주제 칸이 없는 문항은 주제 오개념이 없다 — 칸이 있으면 표에 있는 첫 ID.
     # 옛 길은 단원마다 달랐다: 본문 유형으로 고르던 단원은 칸 없이 None, 연계 칸으로 고르던 단원은
     # 칸이 없으면 ValueError. core는 규칙이 하나라 칸 없는 문항을 None으로 둔다(실데이터 90문항은
-    # 양쪽 결과가 같다 — test_topic_misconception_matches_old). 차이는 이 합성 문항에서만 난다.
+    # 양쪽 결과가 같다 — test_topic_misconception_matches_old). 차이는 이 합성 문항에서만 난다
+    # (옛 `topic_misconception`은 이 문항에서 ValueError였다 — S67까지 이 테스트가 단언).
     spec = _UNITS["sys_eq"]
     problem = dict(read_problems(spec.root)[0])
     problem.pop("misconception_ids", None)
     assert core.topic_misconception(spec, problem) is None
-    with pytest.raises(ValueError):
-        old.topic_misconception(problem)
     first = core.inputs_for(spec)[0]
     assert (
         core.topic_misconception(spec, {**problem, "misconception_ids": ["M9999", first]}) == first

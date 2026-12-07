@@ -9,6 +9,11 @@
 4. 튜터 용어·BKT 설정에 세 번째 단원 값이 있다(코드 수정 없음).
 5. M1·누출 막기 정규화 — 부등식 정답을 `≤`·`$x \\le …$`로 적어도 유출로 잡는다. 수 정답의 판정은
    그대로이고 `\\left` 같은 다른 LaTeX 명령은 부등호로 바뀌지 않는다.
+
+S68: 옛 `grade.py`·단원별 용어 표(`unit_glossary`)·단원별 BKT 설정(`bkt.bkt_params`)을 지웠다. 1번은
+core 비교기(`golden.core.grade.is_correct` — 문항의 단원 또는 답 유형을 받는 단원의 `UnitSpec`)로,
+4번은 단원 폴더(`golden.core.tutor.glossary`)와 core BKT 상수로 본다. 용어 표 파일
+`golden/tutor_glossary.yaml`은 단원 혼동 지표가 읽어 남아 있다(LATER).
 """
 
 from __future__ import annotations
@@ -18,18 +23,37 @@ from pathlib import Path
 
 import pytest
 import yaml
+from golden.core import grade as core_grade
+from golden.core import mastery as core_mastery
+from golden.core import tutor as core_tutor
+from golden.core.loader import load_all
 from golden.eval.leak_guard import exposure_axis
 from golden.eval.misconception import answer_table, answers_path, match_misconception
-from golden.mastery import bkt
 from golden.sim.metrics import LeakageVerdict, detect_answer_leakage
-from golden.tutor import unit_glossary
 
-from golden import grade, problems
+from golden import problems
 from golden.sim import errors
 
 _REPO = Path(__file__).resolve().parents[2]
 _UNIT = "linear_ineq"
 LI = {p["id"]: p for p in problems.load_problems(_UNIT)}
+
+
+class _Grade:
+    """옛 `grade.is_correct(problem, text)` 모양 — 문항 `unit` 칸이 있으면 그 단원, 없으면 그 답 유형을
+    받는 단원의 `UnitSpec`으로 core 비교기를 부른다(합성 문항은 단원 칸이 없다)."""
+
+    @staticmethod
+    def is_correct(problem: dict[str, str], text: str) -> bool:
+        specs = load_all()
+        if "unit" in problem:
+            spec = specs[problem["unit"]]
+        else:
+            spec = next(s for s in specs.values() if problem["answer_kind"] in s.answer_types)
+        return core_grade.is_correct(spec, problem, text)
+
+
+grade = _Grade()
 
 
 def _range(answer: str) -> dict[str, str]:
@@ -123,7 +147,7 @@ def test_unit_is_known_to_the_server() -> None:
 
 
 def test_answer_file_matches_injector_now() -> None:
-    expected = errors.misconception_answers_document(problems.load_problems(_UNIT), _UNIT)
+    expected = errors.misconception_answers_document(_UNIT)
     assert answers_path(_UNIT).read_text(encoding="utf-8") == expected
     head = json.loads(expected)
     assert head["schema"] == "golden.misconception_answers_linear_ineq.v1"
@@ -150,11 +174,12 @@ def test_every_wrong_answer_is_wrong_and_matches_its_first_id() -> None:
 
 
 def test_glossary_and_bkt_have_the_third_unit() -> None:
+    # 단원 혼동 지표가 읽는 용어 표(남은 파일)는 단원 폴더와 같은 단원 집합이다
     raw = yaml.safe_load((_REPO / "golden" / "tutor_glossary.yaml").read_text(encoding="utf-8"))
-    assert set(raw["units"]) == set(problems.UNIT_PROBLEM_FILES)
-    line = unit_glossary(_UNIT)
+    assert set(raw["units"]) == set(load_all())
+    line = core_tutor.glossary(load_all()[_UNIT])
     assert "일차부등식" in line and not any(ch.isdigit() for ch in line)
-    params = bkt.bkt_params(_UNIT)
+    params = core_mastery.BKT  # S68: 세 단원 같은 core 상수
     assert 0 < params.p_slip + params.p_guess < 1
 
 

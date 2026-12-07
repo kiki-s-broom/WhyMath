@@ -28,7 +28,9 @@ import sys
 from pathlib import Path
 
 import golden
-from golden import grade, mastery
+from golden import mastery
+from golden import problems as grade  # S68: 옛 채점기 golden.grade를 지웠다 — 서버와 같은 채점 한 줄(problems.is_correct → core 채점기)
+from golden.core import mastery as core_mastery  # S68: 단원별 bkt_initial·update(unit)를 지웠다 — 세 단원 값이 같아 core 상수
 from golden import problems as problem_bank
 from golden.eval.misconception import T2_MATCHER_VERSION, match_misconception
 from golden.sim import metrics
@@ -54,7 +56,8 @@ run_dir, pre_path, shadow_path, out_path = (Path(a) for a in sys.argv[1:5])
 # 재생성 기록(시험만 다른 파일을 읽힐 수 있다 — 런북 블록은 이 환경변수를 쓰지 않는다)
 PROVENANCE = Path(
     os.environ.get("GOLDEN_S52_PROVENANCE")
-    or problem_bank.DATA_DIR / "problems_sys_eq_provenance.json"
+    # S68: 옛 경로 표(problems.DATA_DIR)를 지웠다 — 단원 폴더의 같은 사이드카(바이트 같음 · test_core_contract)
+    or problem_bank.unit_spec("sys_eq").root / "problems_provenance.json"
 )
 provenance = json.loads(PROVENANCE.read_text(encoding="utf-8"))
 replaced: dict[str, tuple[str, str]] = {
@@ -109,7 +112,7 @@ for rec in csv.reader(pre_path.read_text(encoding="utf-8-sig").splitlines()):
         bkt_text = rec[2] if len(rec) > 2 else ""
         start[rec[0]] = (
             float(rec[1] or 0),
-            float(bkt_text) if bkt_text else mastery.bkt_initial(UNIT),
+            float(bkt_text) if bkt_text else core_mastery.initial(),
             bool(bkt_text),
         )
 
@@ -215,7 +218,7 @@ for p in PERSONAS:
         ok_pid = srow[4] == row["problem_id"] == brow[4]
         correct = bool(graded_correct(row))
         s_exp = round(min(1.0, max(0.0, s_prev + (GAIN if correct else -LOSS))), 2)
-        b_exp = mastery.update(b_prev, correct, UNIT)
+        b_exp = core_mastery.update(b_prev, correct)
         if not ok_pid or abs(srow[2] - s_exp) > 1e-6 or abs(brow[2] - b_exp) > TOL:
             mismatch += 1
             chain_note.append(f"{nick}/{row['problem_id']}")
@@ -305,7 +308,7 @@ for p in PERSONAS:
 # 숫자 줄 — 궤적 CSV(세션이 보고 표로 옮긴다 · 문장 없음)
 csv_lines = ["TRAJ_CSV persona,problem_id,correct,simple,bkt"]
 for p in PERSONAS:
-    s0, b0, had_bkt = start.get(f"sim-{p}-1", (0.0, mastery.bkt_initial(UNIT), False))
+    s0, b0, had_bkt = start.get(f"sim-{p}-1", (0.0, core_mastery.initial(), False))
     note = "" if had_bkt else " (bkt 기록 없음 → 단원 P(L0))"
     csv_lines.append(f"TRAJ_START {p},start,,{s0:.2f},{b0!r}{note}")
 for p, q, c, s, b in traj:

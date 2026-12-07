@@ -32,7 +32,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from golden import problems
+from golden.core.contract import read_problems
+from golden.core.loader import load_all
 
 # 엔진은 골든 복사본을 쓴다(S20A 전이 의존 절단 · HARVEST.md) — 연결 주소는 WHYMATH_DATABASE_URL
 from golden.db import get_engine
@@ -185,8 +186,9 @@ async def migrate_mastery_to_units(conn: AsyncConnection) -> None:
        옮긴 뒤 단원 표에서 바뀐 값을 옛 값으로 덮지 않는다.
     2. `golden.mastery_shadow`에 `unit` 열을 더한다(옛 행은 기본값 `linear_fn`).
     3. 섀도 행의 단원을 문항 ID로 다시 적는다 — 섀도는 문항 ID를 가지고 있어 정확히 알 수 있다
-       (S40·S44처럼 S46 전에 연립 문항을 푼 행이 있다). 단원 → 문항 ID는 문항 파일에서 읽는다
-       (단원 이름으로 갈라지지 않고 문항 표를 그대로 쓴다). 이미 맞는 행은 고치지 않는다.
+       (S40·S44처럼 S46 전에 연립 문항을 푼 행이 있다). 단원 → 문항 ID는 단원 폴더(`units/` · S68
+       옛 경로 표 삭제)의 문항 파일에서 읽는다(단원 이름으로 갈라지지 않고 폴더를 그대로 쓴다).
+       이미 맞는 행은 고치지 않는다.
     students 표에는 문항 ID가 없어 단원을 나눌 수 없다 — 지시문대로 전부 `linear_fn`이다.
     """
     await conn.execute(
@@ -203,8 +205,8 @@ async def migrate_mastery_to_units(conn: AsyncConnection) -> None:
             "ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'"
         )
     )
-    for unit in problems.UNIT_PROBLEM_FILES:
-        ids = [problem["id"] for problem in problems.load_problems(unit)]
+    for unit, spec in load_all().items():
+        ids = [str(problem["id"]) for problem in read_problems(spec.root)]
         await conn.execute(
             update(mastery_shadow)
             .where(mastery_shadow.c.problem_id.in_(ids), mastery_shadow.c.unit != unit)

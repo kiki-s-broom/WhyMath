@@ -1,4 +1,7 @@
-"""S42 판정 분기 B2 — `grade.is_correct`의 답 유형 순서쌍(`answer_kind == "pair"`) (인용 F-Q1).
+"""S42 판정 분기 B2 — 채점의 답 유형 순서쌍(`answer_kind == "pair"`) (인용 F-Q1).
+
+S68: 옛 `golden/grade.py`를 지웠다 — 같은 입력·같은 기대값을 core 비교기
+(`golden.core.grade.is_correct` + 연립 `UnitSpec`)에 건다. 로그 이름은 `golden.core.grade`다.
 
 지시문 S42 할 일 3이 정한 것을 고정한다.
 - 정답 표기 8종: 괄호 · 괄호 없음 · `x=…, y=…` · `x=… y=…` · 전각 쉼표 · `−` · 꼬리 · 분수
@@ -10,10 +13,26 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 
 import pytest
+from golden.core import grade as core_grade
+from golden.core.loader import load_all
 
-from golden import grade, problems
+from golden import problems
+
+_LOGGER = core_grade.__name__  # "golden.core.grade"
+
+
+class _Grade:
+    """옛 `grade.is_correct(problem, text)` 호출 모양 그대로 core 비교기를 부른다(연립 단원)."""
+
+    @staticmethod
+    def is_correct(problem: Mapping[str, str], text: str) -> bool:
+        return core_grade.is_correct(load_all()["sys_eq"], problem, text)
+
+
+grade = _Grade()
 
 _PROBLEM = {"id": "SE-T", "answer": "(3, 1)", "answer_kind": "pair"}
 _NEGATIVE = {"id": "SE-N", "answer": "(-2, 5)", "answer_kind": "pair"}
@@ -52,14 +71,14 @@ def test_prefix_is_stripped_for_pairs_too() -> None:
 
 
 def test_wrong_component_count_logs_value_error(caplog: pytest.LogCaptureFixture) -> None:
-    """순서쌍 고유 경로 — 성분이 셋이면 `_parse_pair`가 None → ValueError로 오답 · 타입명 로그."""
-    with caplog.at_level(logging.INFO, logger="golden.grade"):
+    """순서쌍 고유 경로 — 성분이 셋이면 ValueError로 오답 · 타입명 로그."""
+    with caplog.at_level(logging.INFO, logger=_LOGGER):
         assert grade.is_correct(_PROBLEM, "(3, 1, 2)") is False
     assert any("ValueError" in record.getMessage() for record in caplog.records)
 
 
 def test_unparseable_pair_logs_exception_type(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.INFO, logger="golden.grade"):
+    with caplog.at_level(logging.INFO, logger=_LOGGER):
         assert grade.is_correct(_PROBLEM, "모르겠어요") is False
     assert any("ValueError" in record.getMessage() for record in caplog.records)
 
@@ -68,3 +87,4 @@ def test_every_sys_eq_answer_grades_itself_correct() -> None:
     """확정 30문항의 정답 문자열이 스스로 정답이다(넓은 except가 pair도 덮으므로 — 허용 목록 근거)."""
     for problem in problems.load_problems("sys_eq"):
         assert grade.is_correct(problem, problem["answer"]), problem["id"]
+        assert problems.is_correct(problem, problem["answer"]), problem["id"]  # 서버 경로

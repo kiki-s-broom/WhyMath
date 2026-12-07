@@ -22,6 +22,7 @@ from typing import Any
 
 import pytest
 import yaml
+from golden.core.loader import load_all
 
 from golden import problems
 from golden.sim import metrics, run
@@ -61,7 +62,8 @@ def test_glossary_comes_from_the_yaml_file() -> None:
     assert metrics.GLOSSARY_PATH == _REPO / "golden" / "tutor_glossary.yaml"
     assert metrics.load_glossary() == expected
     # 단원 집합은 문항 로더의 단원 표와 같다(세 번째 단원을 로더에만 더하면 여기서 막힌다)
-    assert set(expected) == set(problems.UNIT_PROBLEM_FILES)
+    # S68: 옛 경로 표(`UNIT_PROBLEM_FILES`)를 지웠다 — 단원 집합은 단원 폴더(`load_all`)
+    assert set(expected) == set(load_all())
 
 
 def test_changing_the_yaml_changes_the_counted_words(
@@ -171,7 +173,7 @@ def test_unit_confusion_on_empty_input_is_zero_with_zero_denominator() -> None:
 def test_unit_map_follows_problems_unit_of() -> None:
     mapping = run.unit_by_problem()
     assert mapping["LF-01"] == "linear_fn" and mapping["SE-01"] == "sys_eq"
-    assert len(mapping) == sum(len(problems.load_problems(u)) for u in problems.UNIT_PROBLEM_FILES)
+    assert len(mapping) == sum(len(problems.load_problems(u)) for u in load_all())
 
 
 def test_confusion_does_not_change_blocking_metrics() -> None:
@@ -189,7 +191,8 @@ def test_confusion_does_not_change_blocking_metrics() -> None:
 
 def test_runner_unit_choices_and_mixed_bank() -> None:
     # S59: 세 번째 단원 · 혼합 은행 = 세 단원 30문항씩
-    assert run.unit_choices() == ("linear_fn", "sys_eq", "linear_ineq", "mixed")
+    # S68: 단원은 폴더 이름 순(`load_all`) — 옛 표 순(linear_fn·sys_eq·linear_ineq)에서 순서만 바뀌었다
+    assert run.unit_choices() == ("linear_fn", "linear_ineq", "sys_eq", "mixed")
     assert len(run.session_bank("mixed")) == 90
     assert set(run.session_bank("sys_eq")) == {p["id"] for p in problems.load_problems("sys_eq")}
 

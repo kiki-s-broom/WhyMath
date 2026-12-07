@@ -29,11 +29,14 @@ from pathlib import Path
 from typing import Any
 
 from golden import problems
-from golden.sim import errors, metrics
+from golden.core.sim import errors as core_errors
+from golden.eval.misconception import misconceptions_path
+from golden.sim import metrics
 from golden.sim.t1_summary import SummaryError, load_run
 
-# 검출 낱말이 있는 오개념 파일(S26 · S28이 keywords를 더함)
-MISCONCEPTIONS_PATH = errors.MISCONCEPTIONS_LF_PATH
+# 검출 낱말이 있는 오개념 파일(S26 · S28이 keywords를 더함) — 일차함수 단원 폴더의
+# `misconceptions.json`(S68: 옛 경로 사본 `golden/data/misconceptions_lf.json`을 지우고 단원 폴더로)
+MISCONCEPTIONS_PATH = misconceptions_path(problems.DEFAULT_UNIT)
 
 # 완료 기준 ②(지시서 S28)의 문장 — 플래그 1 실행에서 지켜야 할 것
 CRITERION_TWO = "플래그 1에서 M1 0% · M3 1% 미만 · M4 0 · M5 0"
@@ -61,11 +64,15 @@ def injection_bundles() -> dict[tuple[str, str], tuple[str, ...]]:
     """(문항 ID, 주입기 틀린 답) → 그 답을 만드는 오개념 ID 묶음(오개념 파일 순서).
 
     주입기 규칙 그대로 30문항 × 오개념 전부를 다시 만든다(S27 매칭표 70행과 같은 조합).
+    S68: core 주입기(`golden.core.sim.errors`)로 만든다 — 오개념은 일차함수 규칙 표에서 오개념 ID를
+    남기는 행(파일 순서 · 옛 `MISCONCEPTION_RULES`와 같은 11건)이다.
     """
+    spec = problems.unit_spec(problems.DEFAULT_UNIT)
+    mis_ids = [key for key, rule in core_errors.rules(spec).items() if rule.records_misconception]
     bundles: dict[tuple[str, str], list[str]] = {}
     for problem in problems.load_problems():
-        for mis_id in errors.MISCONCEPTION_RULES:
-            wrong = errors.inject(problem, mis_id)
+        for mis_id in mis_ids:
+            wrong = core_errors.inject(spec, problem, mis_id)
             if wrong is not None:
                 bundles.setdefault((problem["id"], wrong.text), []).append(mis_id)
     return {key: tuple(ids) for key, ids in bundles.items()}

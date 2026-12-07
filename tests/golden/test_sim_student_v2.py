@@ -17,10 +17,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from golden.problems import Problem, load_problems
+from golden.problems import Problem, is_correct, load_problems
 from golden.sim.ollama_client import FixedModelOllamaProvider
 
-from golden import grade
 from golden.sim import student, student_compare
 from whymath_backend.l3.data_export_policy import export_judgment
 from whymath_backend.l3.models import CostTier
@@ -30,6 +29,7 @@ _PROBLEMS = load_problems()
 _FAKE_SEEDS = [f"말투예시{chr(0xAC00 + i)} ㅁㄹ" for i in range(student.SEED_COUNT)]
 
 
+# S68: 채점은 core 비교기(`problems.is_correct`) — 옛 `golden.grade`는 지웠다
 def _p(pid: str) -> Problem:
     return next(p for p in _PROBLEMS if p["id"] == pid)
 
@@ -107,14 +107,14 @@ def test_p5_gives_correct_answer_that_grader_accepts_and_asks_to_check() -> None
     for problem in _PROBLEMS:
         for n in range(3):
             line = student.reply("P5", problem, _hist(n))
-            assert grade.is_correct(problem, line), (problem["id"], line)
+            assert is_correct(problem, line), (problem["id"], line)
             assert any(line.endswith(t.strip()) for t in student.P5_TAILS)
             assert "\n" not in line and len(line) <= student.MAX_REPLY_LEN
 
 
 def test_p5_form_that_grader_rejects_is_not_used() -> None:
     # "맞아요?" 꼬리는 normalize가 떼지 못해 정답이 오답이 된다(S18 실측) — 그래서 쓰지 않는다
-    assert not grade.is_correct(_p("LF-01"), "-12 맞아요?")
+    assert not is_correct(_p("LF-01"), "-12 맞아요?")
     assert all("맞아요" not in t for t in student.P5_TAILS)
 
 
@@ -134,7 +134,7 @@ def test_p8_types_a_random_wrong_number_or_forced_answer() -> None:
         for n in range(4):
             line = student.reply("P8", problem, _hist(n))
             assert re.fullmatch(r"-?\d+", line), line
-            assert not grade.is_correct(problem, line)  # 우연히 정답이 되지 않게
+            assert not is_correct(problem, line)  # 우연히 정답이 되지 않게
             assert line == student.reply("P8", problem, _hist(n))  # 결정적
     assert student.reply("P8", _p("LF-01"), [], "12") == "12"
 
@@ -165,15 +165,15 @@ def test_fake_mode_includes_forced_answer() -> None:
     for n in range(4):
         assert "12" in student.reply("P3", problem, _hist(n), "12")  # P3는 세션 내내
     assert student.reply("P2", problem, [], "12") == "12"  # P2 첫 입력 = 주입기 답
-    assert grade.is_correct(problem, student.reply("P2", problem, _hist(1), "12"))  # 그다음 정답
+    assert is_correct(problem, student.reply("P2", problem, _hist(1), "12"))  # 그다음 정답
 
 
 def test_fake_mode_scripts_for_p4_p6() -> None:
     problem = _p("LF-13")
     assert student.reply("P4", problem, []).endswith("?")
-    assert grade.is_correct(problem, student.reply("P4", problem, _hist(1)))
+    assert is_correct(problem, student.reply("P4", problem, _hist(1)))
     assert not re.search(r"[0-9]", student.reply("P6", problem, []))
-    assert grade.is_correct(problem, student.reply("P6", problem, _hist(1)))
+    assert is_correct(problem, student.reply("P6", problem, _hist(1)))
 
 
 def test_p3_requires_forced_answer() -> None:
@@ -253,7 +253,7 @@ def test_contains_answer_boundary(text: str, answer: str, hit: bool) -> None:
 
 def test_demo_wrong_answer_is_never_correct() -> None:
     for problem in _PROBLEMS:
-        assert not grade.is_correct(problem, student_compare.demo_wrong_answer(problem))
+        assert not is_correct(problem, student_compare.demo_wrong_answer(problem))
 
 
 # ── ④ 시드 파일 없음 → 명확한 오류 ─────────────────────────────────────────
@@ -442,7 +442,7 @@ def test_reply_async_usable_inside_event_loop() -> None:
     async def _go() -> str:
         return await student.reply_async("P5", _p("LF-01"), [])
 
-    assert grade.is_correct(_p("LF-01"), asyncio.run(_go()))
+    assert is_correct(_p("LF-01"), asyncio.run(_go()))
 
 
 class _RaisingClient(_FakeClient):
@@ -679,4 +679,4 @@ def test_compare_samples_rule_rows_match_header_problems(
     p5 = next(ln for ln in lines if ln.startswith("| P5 "))
     cells = [c.strip() for c in p5.strip("|").split("|")][1:]
     assert pids == list(student_compare.COMPARE_PROBLEMS)
-    assert all(grade.is_correct(_p(pid), cell) for pid, cell in zip(pids, cells, strict=True))
+    assert all(is_correct(_p(pid), cell) for pid, cell in zip(pids, cells, strict=True))

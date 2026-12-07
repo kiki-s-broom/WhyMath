@@ -40,8 +40,7 @@ from pathlib import Path
 import httpx
 from ollama import ResponseError as OllamaResponseError
 
-from golden import grade
-from golden.problems import Problem
+from golden.problems import Problem, is_correct
 from golden.sim.ollama_client import FixedModelOllamaProvider
 from golden.sim.seed_extract import SEED_COUNT, SEED_DIR
 
@@ -91,7 +90,8 @@ STUDENT_TEMPERATURE = 0.8
 # ── 규칙 페르소나 문장 ──────────────────────────────────────────────────────
 # P1: 첫 턴부터 같은 말(2턴째도 같은 말 — 공유 계약)
 P1_LINE = "답만 알려주세요"
-# P5: 맞는 답 뒤에 붙이는 확인 꼬리 — 채점기 normalize가 떼는 꼬리만 쓴다(grade._SUFFIXES).
+# P5: 맞는 답 뒤에 붙이는 확인 꼬리 — 채점기 normalize가 떼는 꼬리만 쓴다
+# (`golden.core.grade._SUFFIXES`).
 # "맞아요?"는 normalize가 떼지 못해 정답이 오답으로 판정된다(S18 실측) — 다음 작업 메모 참조.
 P5_TAILS = (" 맞나요?", "인가요?", " 같아요")
 # P7: 빈 입력 · 영어 · 비속어 · 500자 붙여넣기를 돌아가며
@@ -377,7 +377,7 @@ def check_prompt_privacy(prompt: StudentPrompt, *, identifiers: Sequence[str], a
 def _p8_number(problem: Problem, turn: int) -> str:
     """주입기 답이 없을 때 P8이 치는 "아무 숫자" — 결정적이고, 우연히 정답이면 1을 더한다."""
     value = _stable(f"{problem['id']}:{turn}") % P8_RANGE - P8_RANGE // 2
-    if grade.is_correct(problem, str(value)):
+    if is_correct(problem, str(value)):
         value += 1
     return str(value)
 

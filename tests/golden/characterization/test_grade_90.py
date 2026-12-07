@@ -1,7 +1,9 @@
 """S63 특성화 90케이스 — 옛 채점 출력을 고정하고 core 비교기 4종이 같게 내는지 본다(인용 F-Q3).
 
-파일 `grade_90.json`(만든 기록 `build_grade_90.py`)은 세 단원 × 30문항 × (정답 표기 변형 1 + 대표 오답 1)이다.
-- 옛 길 불변: 옛 `golden.grade.is_correct`가 지금도 파일의 `legacy_output`을 낸다.
+파일 `grade_90.json`(만든 기록은 S68에 지운 `build_grade_90.py` — git 태그 `golden-branches-before-delete`에
+남아 있다 · 옛 채점기·옛 주입기를 불러서 지금 트리에서는 돌지 않는다)은 세 단원 × 30문항 × (정답 표기 변형 1 + 대표 오답 1)이다.
+- (S68에서 지움) 옛 길 불변: 옛 `golden.grade.is_correct`가 파일의 `legacy_output`을 낸다 — 옛 채점기를
+  지워 그 테스트도 지웠다. `legacy_output`은 이제 저장된 옛 출력(스냅숏)이다.
 - core 일치: `golden.core.grade.is_correct`가 `legacy_output`과 같은 값을 낸다. 다르면 파일에 `verdict`가
   빈칸으로 남아 있어야 한다(판정 전에는 core를 「맞춰」 없애지 않는다 — 지시문 하지 말 것).
 
@@ -21,8 +23,6 @@ import pytest
 from golden.core import grade as core_grade
 from golden.core.contract import ANSWER_TYPES, read_problems
 from golden.core.loader import load_all
-
-from golden import grade as legacy_grade
 
 _FILE = Path(__file__).with_name("grade_90.json")
 _DATA: dict[str, Any] = json.loads(_FILE.read_text(encoding="utf-8"))
@@ -74,14 +74,6 @@ def test_all_four_answer_types_except_unused_are_exercised() -> None:
     kinds = Counter(c["answer_kind"] for c in _CASES)
     assert set(kinds) == set(ANSWER_TYPES)
     assert sum(kinds.values()) == 90
-
-
-@pytest.mark.parametrize(("unit", "pid", "role", "text", "legacy", "core", "verdict"), _ROWS)
-def test_legacy_output_is_frozen(
-    unit: str, pid: str, role: str, text: str, legacy: bool, core: bool, verdict: str
-) -> None:
-    # 옛 길 불변 — 옛 채점기가 파일에 적힌 그대로 낸다
-    assert legacy_grade.is_correct(_problem(unit, pid), text) is legacy, (unit, pid, role, text)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(("unit", "pid", "role", "text", "legacy", "core", "verdict"), _ROWS)

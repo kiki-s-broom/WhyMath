@@ -28,10 +28,13 @@ from pathlib import Path
 
 import yaml
 
-from golden import grade
+from golden import problems as grade  # S68: 옛 채점기 golden.grade를 지웠다 — 서버와 같은 채점 한 줄(problems.is_correct → core 채점기)
 from golden import problems as problem_bank
 from golden.content import range_answer
-from golden.sim import errors, metrics
+from golden.core.contract import read_problems
+from golden.core.loader import load_all
+from golden.core.sim import errors as core_errors  # S68: 옛 주입기 표(LINEAR_INEQ_INPUTS)를 지웠다 — core 주입기
+from golden.sim import metrics
 
 EXPECTED_SESSIONS = 720
 UNIT = "linear_ineq"
@@ -143,9 +146,11 @@ def main(argv: list[str]) -> int:
 
     # 주입 답 → 오개념(같은 (문항, 오개념)은 늘 같은 답 · 거꾸로 찾는다)
     reverse: dict[tuple[str, str], list[str]] = defaultdict(list)
+    spec = load_all()[UNIT]
+    sources = {s["id"]: s for s in read_problems(spec.root)}
     for p in problems:
-        for mis_id in errors.LINEAR_INEQ_INPUTS:
-            wrong = errors.inject(p, mis_id)
+        for mis_id in core_errors.inputs_for(spec):
+            wrong = core_errors.inject(spec, sources[p["id"]], mis_id)
             if wrong is not None:
                 reverse[(p["id"], wrong.text)].append(mis_id)
     injectable = {pid for pid, _ in reverse}
@@ -202,7 +207,10 @@ def main(argv: list[str]) -> int:
     m3_known = sum(s["m3_known"] for s in per_problem.values())
     m3_mismatched = sum(s["m3_mismatch"] for s in per_problem.values())
     m3_rescored = round(m3_mismatched / m3_known, 4) if m3_known else None
-    has_range = hasattr(grade, "_parse_range")
+    # S68: 옛 채점기의 _parse_range를 지웠다 — 범위 비교는 core 채점기의 range 비교기가 맡는다
+    from golden.core import grade as core_grade
+
+    has_range = hasattr(core_grade, "compare_range")
 
     # 답 재검산(V2와 같은 계산 · 확정 뒤 바뀌지 않았는지) — 어긋난 문항 ID만(사유는 개수로)
     domain = _boundary_domain(repo)

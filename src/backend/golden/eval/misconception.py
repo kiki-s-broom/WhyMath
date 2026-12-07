@@ -7,8 +7,9 @@
   `golden/data/misconception_answers_lf.json`(70행)에 커밋해 두었다
   (`python -m golden.sim.errors --answers-json …`).
   커밋본과 지금 주입기가 같은지는 테스트가 대조한다.
-- 학생 답을 그 문항의 틀린 답들과 **채점기 규칙 그대로**(`grade.is_correct` — SymPy 값·식 동치,
-  말꼬리·마지막 `=` 뒤 처리 포함) 비교해, 파일 순서로 처음 같은 것의 오개념 ID를 돌려준다.
+- 학생 답을 그 문항의 틀린 답들과 **채점기 규칙 그대로**(`problems.is_correct` → core 비교기 —
+  SymPy 값·식 동치, 말꼬리·마지막 `=` 뒤 처리 포함) 비교해, 파일 순서로 처음 같은 것의 오개념 ID를
+  돌려준다.
 
 이 모듈은 시뮬레이터 패키지(`golden.sim`)를 import하지 않는다 — 학생 응답 경로(api)가 시드를 읽는
 코드와 한 프로세스 import 그래프로 묶이지 않게, 표는 파일로만 받는다(공통 규칙 7의 취지).
@@ -22,10 +23,15 @@ S28은 매칭이 있으면 그 오개념의 한 줄 설명(`misconception_descri
 그 주입은 되돌렸다 — 지금 튜터는 설명을 받지 않는다. 설명 데이터와 이 함수는 기록·측정용으로
 남겼고, 설명에 숫자가 없다는 데이터 계약은 테스트가 지킨다.
 
-S43(분기 장부 B4 · 데이터): 단원마다 **파일만** 다르다. `UNIT_MISCONCEPTION_FILES` 표가 단원 →
-(오개념 파일, 매칭용 표 파일)을 정하고, `misconceptions_path(unit)`·`answers_path(unit)`가 그 표를
-읽는다. 매칭 규칙(`grade.is_correct`로 틀린 답과 비교)은 두 단원이 같은 코드다 — 순서쌍 비교는
-채점기가 `answer_kind`로 이미 한다(B2).
+S43(분기 장부 B4 · 데이터): 단원마다 **파일만** 다르다. `UNIT_ANSWER_FILES` 표가 단원 → 매칭용 표
+파일을 정하고 `answers_path(unit)`가 그 표를 읽는다. 매칭 규칙(`is_correct`로 틀린 답과 비교)은 세
+단원이 같은 코드다 — 순서쌍·범위 비교는 채점기가 `answer_kind`로 이미 한다(B2).
+
+S68(옛 분기 삭제): 오개념 파일은 단원 폴더의 `misconceptions.json`(`units/`가 정본)에서 읽는다 —
+옛 경로 사본(`golden/data/misconceptions_lf.json`)과 표의 오개념 파일 칸을 지웠다. 매칭용 표
+(`golden/data/misconception_answers_*.json`)는 core에 같은 역할이 없어(core는 행을 만드는
+`golden.core.sim.errors.answer_rows`만 있고 api는 시뮬레이터 패키지를 import하지 않는다)
+옛 표 그대로 남겼다(`golden/LATER.md` S68 줄).
 연립 매칭용 표는 `golden/data/misconception_answers_sys_eq.json`
 (`python -m golden.sim.errors --answers-json … --unit sys_eq`)이다. 오개념 DB 전체
 (`data/corpus/misconceptions_v1/`)는 읽지 않는다 — 단원 파일 두 개만 읽는다.
@@ -38,8 +44,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from golden import grade
-from golden.problems import DATA_DIR, DEFAULT_UNIT, Problem, unit_of
+from golden.problems import DEFAULT_UNIT, Problem, is_correct, unit_of, unit_spec
 
 # 플래그 이름(공유 계약 · 기본 0)
 FLAG_ENV = "GOLDEN_T2_MISCONCEPTION"
@@ -47,36 +52,42 @@ FLAG_ENV = "GOLDEN_T2_MISCONCEPTION"
 # eval_log에 함께 남기는 매칭기 판 — 표나 규칙이 바뀌면 올린다(기록끼리 섞어 세지 않게)
 T2_MATCHER_VERSION = "t2-match-v1"
 
-# 단원 → (오개념 파일, 매칭용 표 파일) — 데이터(분기 장부 B4 · S43). 파일은 `golden/data/` 아래다.
-# 세 번째 단원은 이 표에 한 줄을 더한다(코드 수정 없음).
-UNIT_MISCONCEPTION_FILES: dict[str, tuple[str, str]] = {
-    "linear_fn": ("misconceptions_lf.json", "misconception_answers_lf.json"),
-    "sys_eq": ("misconceptions_sys_eq.json", "misconception_answers_sys_eq.json"),
-    # S59(B4 3단원째): 오개념 파일은 S56, 매칭용 표는 S58 주입기 규칙으로 만든다
-    "linear_ineq": ("misconceptions_linear_ineq.json", "misconception_answers_linear_ineq.json"),
+# 매칭용 표 폴더 — 저장소 루트의 golden/data(parents[4] = eval → golden → backend → src → 루트)
+DATA_DIR = Path(__file__).resolve().parents[4] / "golden" / "data"
+
+# 단원 폴더의 오개념 파일 이름(Subject Contract 필수 파일 · `core/contract.py` REQUIRED_FILES)
+MISCONCEPTIONS_FILE = "misconceptions.json"
+
+# 단원 → 매칭용 표 파일 — 데이터(분기 장부 B4 · S43). 파일은 `golden/data/` 아래다.
+# core에 같은 역할이 없어 S68에서 지우지 않았다(`golden/LATER.md` S68 줄).
+UNIT_ANSWER_FILES: dict[str, str] = {
+    "linear_fn": "misconception_answers_lf.json",
+    "sys_eq": "misconception_answers_sys_eq.json",
+    # S59(B4 3단원째): 매칭용 표는 S58 주입기 규칙으로 만든다
+    "linear_ineq": "misconception_answers_linear_ineq.json",
 }
 
 
-def _unit_files(unit: str) -> tuple[str, str]:
-    """단원의 (오개념 파일, 매칭용 표 파일) 이름. 모르는 단원이면 ValueError(빈 표 금지)."""
-    if unit not in UNIT_MISCONCEPTION_FILES:
-        raise ValueError(f"오개념 파일이 없는 단원: {unit}")
-    return UNIT_MISCONCEPTION_FILES[unit]
-
-
 def misconceptions_path(unit: str = DEFAULT_UNIT) -> Path:
-    """단원의 오개념 파일(S26 · S28이 prompt_description·keywords를 더함 · 연립은 S36)."""
-    return DATA_DIR / _unit_files(unit)[0]
+    """단원의 오개념 파일 — 단원 폴더의 `misconceptions.json`(S68 · `units/`가 정본).
+
+    폴더가 없는 단원이면 ValueError(`problems.unit_spec`).
+    """
+    return unit_spec(unit).root / MISCONCEPTIONS_FILE
 
 
 def answers_path(unit: str = DEFAULT_UNIT) -> Path:
-    """단원의 매칭용 표(주입기가 만든 문항별 오개념 틀린 답 · 일차함수 S27 · 연립 S43)."""
-    return DATA_DIR / _unit_files(unit)[1]
+    """단원의 매칭용 표(주입기가 만든 문항별 오개념 틀린 답 · 일차함수 S27 · 연립 S43).
+
+    모르는 단원이면 ValueError(빈 표 금지).
+    """
+    if unit not in UNIT_ANSWER_FILES:
+        raise ValueError(f"매칭용 표가 없는 단원: {unit}")
+    return DATA_DIR / UNIT_ANSWER_FILES[unit]
 
 
-# 일차함수 경로(1단계부터의 이름 — 옛 호출부·테스트가 쓴다)
+# 일차함수 매칭용 표 경로(1단계부터의 이름 — 옛 호출부·테스트가 쓴다)
 ANSWERS_PATH = answers_path(DEFAULT_UNIT)
-MISCONCEPTIONS_PATH = misconceptions_path(DEFAULT_UNIT)
 
 
 def misconception_enabled() -> bool:
@@ -110,7 +121,7 @@ def match_misconception(problem: Problem, student_text: str, unit: str | None = 
     """학생 답이 이 문항의 어떤 오개념 틀린 답과 같으면 그 오개념 ID, 아니면 None.
 
     비교는 채점기와 같은 규칙이다.
-    틀린 답을 "정답" 자리에 넣은 문항으로 `grade.is_correct`를 부른다.
+    틀린 답을 "정답" 자리에 넣은 문항으로 `is_correct`(core 비교기)를 부른다.
     그래서 `12요`·`f(5)=12`·`-3×5+3=12`처럼 채점기가 받아들이는 모양은 여기서도 같은 답으로 본다.
     연립 문항(`answer_kind="pair"`)은 채점기의 순서쌍 비교(B2)를 그대로 탄다.
     여기서 갈라지지 않는다.
@@ -120,7 +131,7 @@ def match_misconception(problem: Problem, student_text: str, unit: str | None = 
     """
     table = answer_table(unit_of(problem) if unit is None else unit)
     for mis_id, wrong_answer in table.get(problem["id"], ()):
-        if grade.is_correct({**problem, "answer": wrong_answer}, student_text):
+        if is_correct({**problem, "answer": wrong_answer}, student_text):
             return mis_id
     return None
 

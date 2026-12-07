@@ -27,14 +27,16 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
+from golden.core.loader import load_all
+from golden.core.sim import errors as core_errors
 from golden.eval import T2_MATCHER_VERSION, match_misconception, misconception_enabled
 from golden.eval.misconception import ANSWERS_PATH, FLAG_ENV, answer_table
 from golden.eval.rubric import FLAG_ENV as T1_FLAG_ENV
-from golden.problems import Problem, load_problems
+from golden.problems import Problem, is_correct, load_problems
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
-from golden import api, grade, store
+from golden import api, store
 from golden.sim import errors
 
 client = TestClient(app)
@@ -59,7 +61,7 @@ def test_flag_is_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_answer_file_matches_injector_now() -> None:
     """커밋된 매칭용 표가 지금 주입기로 다시 만든 글과 같다(주입기·오개념 표가 바뀌면 여기서 걸린다)."""
-    expected = errors.misconception_answers_document(load_problems())
+    expected = errors.misconception_answers_document()  # S68: 단원 인자만(기본 일차함수) · core 위
     assert ANSWERS_PATH.read_text(encoding="utf-8") == expected
 
 
@@ -68,7 +70,11 @@ def test_answer_table_has_70_rows_over_11_ids() -> None:
     table = answer_table()
     pairs = [pair for rows in table.values() for pair in rows]
     assert len(pairs) == 70
-    assert {mis_id for mis_id, _ in pairs} == set(errors.ALL_MISCONCEPTIONS) - {"M0409", "M0567"}
+    # S68: 오개념 11종은 단원 폴더 규칙 표에서 읽는다(옛 `errors.ALL_MISCONCEPTIONS`는 지웠다)
+    rules = core_errors.rules(load_all()["linear_fn"])
+    all_misconceptions = {k for k, r in rules.items() if r.records_misconception}
+    assert len(all_misconceptions) == 11
+    assert {mis_id for mis_id, _ in pairs} == all_misconceptions - {"M0409", "M0567"}
 
 
 # ── 2. 주입기 표 전수 검증 ───────────────────────────────────────────────────────
@@ -87,7 +93,7 @@ def _same_answer_ids(rows: list[dict[str, str]], row: dict[str, str]) -> set[str
         other["오개념ID"]
         for other in rows
         if other["문항"] == row["문항"]
-        and grade.is_correct({**problem, "answer": other["틀린답"]}, row["틀린답"])
+        and is_correct({**problem, "answer": other["틀린답"]}, row["틀린답"])
     }
 
 

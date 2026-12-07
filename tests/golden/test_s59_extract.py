@@ -22,8 +22,11 @@ from typing import Any
 
 import pytest
 
+# S68: 옛 주입기 표(LINEAR_INEQ_INPUTS)를 지웠다 — core 주입기로 같은 답을 만든다(스냅숏 대조 · test_core_errors)
+from golden.core.sim import errors as core_errors
+from golden.sim.run import core_source
+
 from golden import problems as problem_bank
-from golden.sim import errors
 
 _REPO = Path(__file__).resolve().parents[2]
 _SCRIPT = _REPO / "golden" / "reports_phase3" / "S59" / "extract_s59.txt"
@@ -138,7 +141,10 @@ def _line(text: str, head: str) -> str:
 
 def test_live_run_passes_and_copies_no_sentence(tmp_path: Path) -> None:
     first = _LI[0]
-    wrong = next(w for m in errors.LINEAR_INEQ_INPUTS if (w := errors.inject(first, m)) is not None)
+    spec, source = core_source(first["id"])
+    wrong = next(
+        w for m in core_errors.inputs_for(spec) if (w := core_errors.inject(spec, source, m))
+    )
     rows = [_row(p) for p in _LI[1:]]
     rows.append(_row(first, persona="P3", forced_answer=wrong.text))
     errs = [
