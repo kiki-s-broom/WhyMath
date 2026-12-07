@@ -300,7 +300,9 @@ def test_app_reads_unit_from_server_and_result_screen_shows_it() -> None:
     api = (_LIB / "golden_api.dart").read_text(encoding="utf-8")
     screen = (_LIB / "result_screen.dart").read_text(encoding="utf-8")
     assert "unit: json['unit'] as String? ?? ''," in api
-    assert "final String unit = s.problem?.unit ?? '';" in screen
+    # S69: 목록(`GET /golden/units`)에 같은 ID가 있으면 이름을, 없으면 서버 값(ID) 그대로를 보인다
+    assert "final String unitId = s.problem?.unit ?? '';" in screen
+    assert "String unit = unitId;" in screen and "unit = u.nameKo;" in screen
     assert "'단원 $unit'" in screen and "Key('golden_result_unit')" in screen
     # 앱은 단원 값을 해석하지 않는다 — 단원 이름으로 갈라지는 조건이 없다
     for path in _LIB.glob("*.dart"):

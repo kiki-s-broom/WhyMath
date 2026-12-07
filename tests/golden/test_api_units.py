@@ -14,9 +14,10 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from golden import engine
 from golden.api import app
 from golden.core import loader
+
+from golden import engine
 
 _REPO = Path(__file__).resolve().parents[2]
 _UNITS = _REPO / "src" / "backend" / "golden" / "units"
