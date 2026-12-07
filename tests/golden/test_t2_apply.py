@@ -109,9 +109,10 @@ def _capture_ask(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, A
     return seen
 
 
+@pytest.mark.parametrize("engine_name", ["core", "legacy"])
 @pytest.mark.parametrize("flag", ["1", "0"], ids=["flag-on", "flag-off"])
 def test_api_never_sends_a_misconception_to_the_tutor(
-    monkeypatch: pytest.MonkeyPatch, flag: str
+    monkeypatch: pytest.MonkeyPatch, flag: str, engine_name: str
 ) -> None:
     """LF-01(정답 −12) 되묻기 3턴: `0`(M0037)·`999999`(매칭 없음)·`0이요?`(M0037).
 
@@ -119,6 +120,7 @@ def test_api_never_sends_a_misconception_to_the_tutor(
     """
     monkeypatch.setenv(FLAG_ENV, flag)
     monkeypatch.delenv(T1_FLAG_ENV, raising=False)
+    monkeypatch.setenv("GOLDEN_ENGINE", engine_name)  # S66: 기본 core · 옛 길도 같은 성질
     seen = _capture_ask(monkeypatch)
     r = client.post("/golden/session", json={"nickname": f"t2a-{flag}-{uuid.uuid4().hex[:6]}"})
     session_id = r.json()["session_id"]
@@ -127,7 +129,10 @@ def test_api_never_sends_a_misconception_to_the_tutor(
             "/golden/answer", json={"session_id": session_id, "problem_id": "LF-01", "text": text}
         )
         assert r.status_code == 200 and r.json()["kind"] == "tutor_turn"
-    assert seen == [("0", {}), ("999999", {}), ("0이요?", {})]
+    assert [text for text, _ in seen] == ["0", "999999", "0이요?"]
+    # 키워드 인자는 엔진의 프롬프트 함수뿐이다 — 오개념 칸은 어느 엔진에서도 넘어가지 않는다
+    want_keys = {"prompt_builder"} if engine_name == "core" else set()
+    assert [set(kwargs) for _, kwargs in seen] == [want_keys] * 3
 
 
 # ── 4. 설명·낱말 데이터 ──────────────────────────────────────────────────────────

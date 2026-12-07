@@ -95,7 +95,7 @@ def test_no_wrong_answer_equals_the_answer_or_solves_both() -> None:
 
 def test_every_problem_gets_an_injection_for_p3() -> None:
     for problem in _sys_problems():
-        wrong = run.pick_injection(problem, "P3", 1)
+        wrong = run.pick_injection(problem, "P3", 1, engine="legacy")
         assert wrong is not None, problem["id"]
         assert wrong.misconception_id in e.SYS_EQ_RULES
 
@@ -104,7 +104,7 @@ def test_p2_round_robin_reads_the_sys_eq_table() -> None:
     """P2는 연계 오개념을 먼저 보지 않고 crc 시작점부터 단원 입력 표를 돈다 — 그 표가 연립 표여야 한다."""
     for problem in _sys_problems():
         for round_no in (1, 2, 3):
-            wrong = run.pick_injection(problem, "P2", round_no)
+            wrong = run.pick_injection(problem, "P2", round_no, engine="legacy")
             assert wrong is not None, (problem["id"], round_no)
             assert wrong.misconception_id in e.SYS_EQ_RULES
 
@@ -117,7 +117,7 @@ def test_p3_prefers_the_problems_linked_misconception() -> None:
         linked = e.inject(problem, topic) if topic else None
         if linked is not None:
             hits += 1
-            assert run.pick_injection(problem, "P3", 2) == linked
+            assert run.pick_injection(problem, "P3", 2, engine="legacy") == linked
     assert hits > 0
 
 

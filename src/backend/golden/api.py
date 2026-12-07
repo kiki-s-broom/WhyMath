@@ -3,7 +3,7 @@
 서버: `uvicorn golden.api:app`. 옛 `create_app`에는 등록하지 않는다(파사드 분리 — 옛 앱은 그대로).
 
 S65: 문항 고르기·채점·튜터 프롬프트·bkt 섀도 계산은 엔진(`golden.engine`)이 한다. 요청마다
-`GOLDEN_ENGINE=core|legacy`(기본 legacy)를 읽어 엔진을 고르고, 모르는 값이면 그 요청이 실패한다.
+`GOLDEN_ENGINE=core|legacy`(기본 core · S66)를 읽어 엔진을 고르고, 모르는 값이면 그 요청이 실패한다.
 LLM 호출·유출 검사·T1 루브릭·T2 오개념 매칭·simple 숙련도·저장은 두 엔진 공통(옛 것 그대로)이다.
 """
 

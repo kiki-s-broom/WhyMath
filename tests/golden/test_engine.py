@@ -1,7 +1,7 @@
 """S65 엔진 플래그 `GOLDEN_ENGINE=core|legacy`(`golden.engine`) — 새 길이 실제로 core를 타는지 동결한다.
 
 무엇을 고정하는가
-1. 기본값은 legacy다(변수 없음). 모르는 값(빈 문자열·대문자·공백·오타)은 legacy로 조용히 넘어가지 않고
+1. 기본값은 core다(변수 없음 · S66 전환). 모르는 값(빈 문자열·대문자·공백·오타)은 기본값으로 조용히 넘어가지 않고
    `UnknownEngineError` — 요청은 실패(HTTP 500)하고, 앱 시작(lifespan)도 멈춘다.
 2. core 엔진 요청은 core 함수를 탄다 — 채점(`core.grade.is_correct`)·튜터 프롬프트
    (`core.tutor.build_user_prompt`)·bkt 섀도(`core.mastery`)의 호출 수를 세고, 옛 함수
@@ -47,12 +47,13 @@ _CURSORS = range(0, 95)
 # ── 1. 플래그 값 ───────────────────────────────────────────────────────────────
 
 
-def test_default_is_legacy(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_is_core(monkeypatch: pytest.MonkeyPatch) -> None:
+    # S66 전환(2,160세션 × 두 엔진 차이가 기준 안) — 변수가 없으면 새 길
     monkeypatch.delenv(engine.ENGINE_ENV, raising=False)
-    assert engine.DEFAULT_ENGINE == "legacy"
-    assert engine.engine_name() == "legacy"
-    assert isinstance(engine.select(), engine.LegacyEngine)
-    assert engine.check() == "legacy"
+    assert engine.DEFAULT_ENGINE == "core"
+    assert engine.engine_name() == "core"
+    assert isinstance(engine.select(), engine.CoreEngine)
+    assert engine.check() == "core"
 
 
 @pytest.mark.parametrize("value", ["core", "legacy"])
@@ -184,11 +185,16 @@ def _one_problem(unit: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, A
     return shown, wrong, right
 
 
+@pytest.mark.parametrize("flag", ["core", None])
 @pytest.mark.parametrize("unit", _SESSION_UNITS)
 def test_core_request_uses_core_functions(
-    monkeypatch: pytest.MonkeyPatch, counts: _Counts, unit: str
+    monkeypatch: pytest.MonkeyPatch, counts: _Counts, unit: str, flag: str | None
 ) -> None:
-    monkeypatch.setenv(engine.ENGINE_ENV, "core")
+    # S66: 변수가 없을 때(기본값)도 요청이 실제로 core 함수를 탄다 — 「기본 core」의 집행 증거
+    if flag is None:
+        monkeypatch.delenv(engine.ENGINE_ENV, raising=False)
+    else:
+        monkeypatch.setenv(engine.ENGINE_ENV, flag)
     seen = _ask_spy(monkeypatch)
     # 혼합 세션의 첫 문제(cursor 0)는 첫 구성 단원 문항이다 — 단원 하나면 그 단원
     first_unit = problems.session_units(unit)[0]
@@ -217,7 +223,7 @@ def test_core_request_uses_core_functions(
 def test_legacy_request_uses_old_functions_only(
     monkeypatch: pytest.MonkeyPatch, counts: _Counts, unit: str
 ) -> None:
-    monkeypatch.delenv(engine.ENGINE_ENV, raising=False)  # 기본 = legacy
+    monkeypatch.setenv(engine.ENGINE_ENV, "legacy")  # S66 뒤 옛 길은 명시해야 탄다
     seen = _ask_spy(monkeypatch)
     _, wrong, right = _one_problem(unit)
     assert wrong["kind"] == "tutor_turn" and right["correct"] is True

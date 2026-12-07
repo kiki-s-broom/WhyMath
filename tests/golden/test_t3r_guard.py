@@ -148,7 +148,12 @@ class _ScriptedTutor:
         self.calls = 0
 
     async def __call__(
-        self, problem: Problem, history: list[TurnRow], student_text: str, timeout_s: float
+        self,
+        problem: Problem,
+        history: list[TurnRow],
+        student_text: str,
+        timeout_s: float,
+        prompt_builder: Any = None,  # S66: 기본 엔진 core는 프롬프트 함수를 키워드로 넘긴다
     ) -> TutorReply:
         self.calls += 1
         return self.replies[min(self.calls, len(self.replies)) - 1]

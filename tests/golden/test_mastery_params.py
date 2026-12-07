@@ -180,6 +180,8 @@ def test_setting_change_reaches_the_unit_shadow_without_code_change(
     lf_entry = dict(zip(("p_init", "p_transit", "p_slip", "p_guess"), _LF_BEFORE, strict=True))
     path = _write_setting(tmp_path, {"linear_fn": lf_entry, "sys_eq": _SYS_EQ_CHANGED})
     monkeypatch.setattr(bkt, "PARAMS_PATH", path)
+    # S66: 옛 설정 파일(bkt.PARAMS_PATH)은 옛 길만 읽는다
+    monkeypatch.setenv("GOLDEN_ENGINE", "legacy")
     monkeypatch.setenv(FLAG_ENV, "bkt")
 
     nickname = _nickname("chg")
@@ -215,6 +217,8 @@ def test_shadow_accumulates_in_both_units_with_per_unit_prior(
     units_setting = {"linear_fn": lf_entry, "sys_eq": _SYS_EQ_CHANGED, "linear_ineq": li_changed}
     path = _write_setting(tmp_path, units_setting)
     monkeypatch.setattr(bkt, "PARAMS_PATH", path)
+    # S66: 옛 설정 파일(bkt.PARAMS_PATH)은 옛 길만 읽는다
+    monkeypatch.setenv("GOLDEN_ENGINE", "legacy")
     monkeypatch.delenv(FLAG_ENV, raising=False)
 
     nickname = _nickname("both")

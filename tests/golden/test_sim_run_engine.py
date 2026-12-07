@@ -97,16 +97,17 @@ def test_core_engine_uses_core_server_and_core_injector(
     assert engine.ENGINE_ENV not in os.environ
 
 
-def test_default_engine_is_legacy(
+def test_default_engine_is_core(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, calls: dict[str, dict[str, int]]
 ) -> None:
-    monkeypatch.setenv(engine.ENGINE_ENV, "core")  # 러너 플래그가 정한다 — 실행 동안만 legacy로
+    # S66 전환: --engine을 주지 않으면 core. 러너 플래그가 정한다 — 실행 동안만 core로
+    monkeypatch.setenv(engine.ENGINE_ENV, "legacy")
     assert _main(tmp_path) == 0
-    assert calls["old.inject"]["n"] > 0 and calls["core.inject"]["n"] == 0
-    assert calls["old.grade"]["n"] > 0 and calls["core.grade"]["n"] == 0
+    assert calls["core.inject"]["n"] > 0 and calls["old.inject"]["n"] == 0
+    assert calls["core.grade"]["n"] > 0 and calls["old.grade"]["n"] == 0
     meta = _meta(tmp_path)
-    assert meta["engine"] == "legacy" and meta["server_engine"] == "legacy"
-    assert os.environ[engine.ENGINE_ENV] == "core"  # 되돌렸다
+    assert meta["engine"] == "core" and meta["server_engine"] == "core"
+    assert os.environ[engine.ENGINE_ENV] == "legacy"  # 되돌렸다
 
 
 def test_cli_rejects_unknown_engine(tmp_path: Path) -> None:

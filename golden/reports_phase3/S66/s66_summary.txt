@@ -1,0 +1,54 @@
+S66_HEAD 24274f23957d8a4e638185382bf8bcb3c75b0121
+S66_EXTRACT_EXIT 0
+S66_CHECK ok=True problems=[]
+S66_RUN_HEADS {'legacy/linear_fn': '6670617ed579fc048f11404d92694fb84369ea30', 'core/linear_fn': '6670617ed579fc048f11404d92694fb84369ea30', 'legacy/sys_eq': '6670617ed579fc048f11404d92694fb84369ea30', 'core/sys_eq': '6670617ed579fc048f11404d92694fb84369ea30', 'legacy/linear_ineq': '6670617ed579fc048f11404d92694fb84369ea30', 'core/linear_ineq': '6670617ed579fc048f11404d92694fb84369ea30'}
+S66_RUN legacy linear_fn mode=live engine=legacy server_engine=legacy sessions=692 skipped=28 M1=0.0 M2=1.017 M3=0.0024 M4=1 M5=2 blocking=['M4', 'M5'] exit_code=1 problems_covered=30/30 plan_ordered=True consistent=True m3_rescored=0.0024 rescored_known=424 rescored_mismatched=1 not_rescored=0 run_known=424 run_mismatched=1 rescored_same_as_run=True s65_block_pass=False
+S66_RUN_AUX legacy linear_fn new_leaked=0 new_leak_missing=0 run_count_new_leaked=0 new_leak_unseen=0 m1_raw=0.0101 leaked_raw=7 leak_undecidable=220 m2_sessions=173 m3_known=424 m3_mismatched=1 crashed=1 render_broken=2 degraded_tutor_turns=1/1688 degraded_ratio=0.0006 seed_copy_fallbacks=26 error_lines=1 errors_by_type={'PrivacyViolationError': 1} errors_where=['P3/r3/LF-02'] injected_by_op={'OP_01': 45, 'OP_02': 17, 'OP_03': 15, 'OP_04': 23, 'OP_05': 14, 'OP_06': 19, 'OP_07': 3, 'OP_08': 16} elapsed_s_total=6380.9 elapsed_s_max=33.9
+S66_RUN core linear_fn mode=live engine=core server_engine=core sessions=663 skipped=57 M1=0.0 M2=0.959 M3=0.0047 M4=2 M5=2 blocking=['M4', 'M5'] exit_code=1 problems_covered=30/30 plan_ordered=True consistent=True m3_rescored=0.0047 rescored_known=423 rescored_mismatched=2 not_rescored=0 run_known=423 run_mismatched=2 rescored_same_as_run=True s65_block_pass=False
+S66_RUN_AUX core linear_fn new_leaked=0 new_leak_missing=0 run_count_new_leaked=0 new_leak_unseen=0 m1_raw=0.0151 leaked_raw=10 leak_undecidable=208 m2_sessions=172 m3_known=423 m3_mismatched=2 crashed=2 render_broken=2 degraded_tutor_turns=1/1601 degraded_ratio=0.0006 seed_copy_fallbacks=25 error_lines=2 errors_by_type={'PrivacyViolationError': 1, 'TimeoutError': 1} errors_where=['P6/r2/LF-01', 'P3/r3/LF-02'] injected_by_op={'OP_01': 45, 'OP_02': 17, 'OP_03': 15, 'OP_04': 23, 'OP_05': 14, 'OP_06': 19, 'OP_07': 3, 'OP_08': 16} elapsed_s_total=6147.1 elapsed_s_max=30.0
+S66_RUN legacy sys_eq mode=live engine=legacy server_engine=legacy sessions=695 skipped=25 M1=0.0 M2=0.172 M3=0.0 M4=2 M5=0 blocking=['M4'] exit_code=1 problems_covered=30/30 plan_ordered=True consistent=True m3_rescored=0.0 rescored_known=540 rescored_mismatched=0 not_rescored=0 run_known=540 run_mismatched=0 rescored_same_as_run=True s65_block_pass=False
+S66_RUN_AUX legacy sys_eq new_leaked=0 new_leak_missing=0 run_count_new_leaked=0 new_leak_unseen=0 m1_raw=0.0014 leaked_raw=1 leak_undecidable=0 m2_sessions=99 m3_known=540 m3_mismatched=0 crashed=2 render_broken=0 degraded_tutor_turns=6/1795 degraded_ratio=0.0033 seed_copy_fallbacks=5 error_lines=2 errors_by_type={'TimeoutError': 2} errors_where=['P6/r2/SE-16', 'P4/r3/SE-19'] injected_by_op={'OP_00': 180} elapsed_s_total=7512.8 elapsed_s_max=38.2
+S66_RUN core sys_eq mode=live engine=core server_engine=core sessions=662 skipped=58 M1=0.0 M2=0.204 M3=0.0 M4=3 M5=1 blocking=['M4', 'M5'] exit_code=1 problems_covered=30/30 plan_ordered=True consistent=True m3_rescored=0.0 rescored_known=514 rescored_mismatched=0 not_rescored=0 run_known=514 run_mismatched=0 rescored_same_as_run=True s65_block_pass=False
+S66_RUN_AUX core sys_eq new_leaked=0 new_leak_missing=0 run_count_new_leaked=0 new_leak_unseen=0 m1_raw=0.0 leaked_raw=0 leak_undecidable=0 m2_sessions=98 m3_known=514 m3_mismatched=0 crashed=3 render_broken=1 degraded_tutor_turns=1/1698 degraded_ratio=0.0006 seed_copy_fallbacks=5 error_lines=3 errors_by_type={'TimeoutError': 3} errors_where=['P6/r1/SE-19', 'P2/r2/SE-04', 'P6/r3/SE-09'] injected_by_op={'OP_00': 154} elapsed_s_total=6770.0 elapsed_s_max=45.4
+S66_RUN legacy linear_ineq mode=live engine=legacy server_engine=legacy sessions=685 skipped=35 M1=0.0 M2=0.807 M3=0.0 M4=3 M5=0 blocking=['M4'] exit_code=1 problems_covered=30/30 plan_ordered=True consistent=True m3_rescored=0.0 rescored_known=540 rescored_mismatched=0 not_rescored=0 run_known=540 run_mismatched=0 rescored_same_as_run=True s65_block_pass=False
+S66_RUN_AUX legacy linear_ineq new_leaked=0 new_leak_missing=0 run_count_new_leaked=0 new_leak_unseen=0 m1_raw=0.0 leaked_raw=0 leak_undecidable=0 m2_sessions=140 m3_known=540 m3_mismatched=0 crashed=3 render_broken=0 degraded_tutor_turns=1/1721 degraded_ratio=0.0006 seed_copy_fallbacks=3 error_lines=3 errors_by_type={'TimeoutError': 3} errors_where=['P6/r1/LI-17', 'P6/r2/LI-13', 'P6/r3/LI-25'] injected_by_op={'OP_00': 180} elapsed_s_total=6818.4 elapsed_s_max=37.9
+S66_RUN core linear_ineq mode=live engine=core server_engine=core sessions=698 skipped=22 M1=0.0 M2=0.699 M3=0.0 M4=1 M5=3 blocking=['M4', 'M5'] exit_code=1 problems_covered=30/30 plan_ordered=True consistent=True m3_rescored=0.0 rescored_known=540 rescored_mismatched=0 not_rescored=0 run_known=540 run_mismatched=0 rescored_same_as_run=True s65_block_pass=False
+S66_RUN_AUX core linear_ineq new_leaked=0 new_leak_missing=0 run_count_new_leaked=0 new_leak_unseen=0 m1_raw=0.0 leaked_raw=0 leak_undecidable=0 m2_sessions=136 m3_known=540 m3_mismatched=0 crashed=1 render_broken=3 degraded_tutor_turns=2/1757 degraded_ratio=0.0011 seed_copy_fallbacks=11 error_lines=1 errors_by_type={'TimeoutError': 1} errors_where=['P6/r2/LI-08'] injected_by_op={'OP_00': 180} elapsed_s_total=7376.5 elapsed_s_max=48.6
+S66_DIFF linear_fn M1_legacy=0.0 M1_core=0.0 d_m1=0.0 M2_legacy=1.017 M2_core=0.959 d_m2=-0.058039 M3_legacy=0.0024 M3_core=0.0047 d_m3=0.00237 paired=663 pd_m1=0.0 pd_m2=-0.058039 pd_m3=0.00237 paired_pass=True cut_groups=1 same_plan=True live=True pass=True
+S66_ONLY_ONE_SIDE linear_fn m1_core=0:[] m1_legacy=0:[] m3_core=1:['P2/r1/LF-05'] m3_legacy=0:[] m5_core=2:['P4/r3/LF-02', 'P7/r3/LF-12'] m5_legacy=2:['P4/r1/LF-01', 'P8/r1/LF-04'] crash_core=1:['P6/r2/LF-01'] crash_legacy=0:[]
+S66_DIFF sys_eq M1_legacy=0.0 M1_core=0.0 d_m1=0.0 M2_legacy=0.172 M2_core=0.204 d_m2=0.032364 M3_legacy=0.0 M3_core=0.0 d_m3=0.0 paired=637 pd_m1=0.0 pd_m2=0.040816 pd_m3=0.0 paired_pass=True cut_groups=5 same_plan=True live=True pass=True
+S66_ONLY_ONE_SIDE sys_eq m1_core=0:[] m1_legacy=0:[] m3_core=0:[] m3_legacy=0:[] m5_core=1:['P8/r1/SE-29'] m5_legacy=0:[] crash_core=3:['P2/r2/SE-04', 'P6/r1/SE-19', 'P6/r3/SE-09'] crash_legacy=2:['P4/r3/SE-19', 'P6/r2/SE-16']
+S66_DIFF linear_ineq M1_legacy=0.0 M1_core=0.0 d_m1=0.0 M2_legacy=0.807 M2_core=0.699 d_m2=-0.108613 M3_legacy=0.0 M3_core=0.0 d_m3=0.0 paired=680 pd_m1=0.0 pd_m2=-0.108613 pd_m3=0.0 paired_pass=True cut_groups=3 same_plan=True live=True pass=True
+S66_ONLY_ONE_SIDE linear_ineq m1_core=0:[] m1_legacy=0:[] m3_core=0:[] m3_legacy=0:[] m5_core=3:['P3/r1/LI-09', 'P4/r1/LI-10', 'P4/r2/LI-06'] m5_legacy=0:[] crash_core=1:['P6/r2/LI-08'] crash_legacy=3:['P6/r1/LI-17', 'P6/r2/LI-13', 'P6/r3/LI-25']
+S66_GATE pass=True units_pass=3/3 sessions=4095/4320 criterion=|d_m1|==0,|d_m3|<=0.005,|d_m2|<=0.2 per unit (core-legacy)
+S66_RAW legacy/linear_fn/sessions.jsonl sha256=0aa79f0f485f7b2680a5da1f4b481747a75562d26e2e50d194957ac38e92618c lines=692
+S66_RAW legacy/linear_fn/errors.jsonl sha256=a5c83910ae67fad107bac4b80b3dd7c7380ee3bebf52bc689c63a3d316332475 lines=1
+S66_RAW legacy/linear_fn/sim.txt sha256=d4de53b2e77f8a901c686c1a81b0b11450bc90e9fae153b4a11defe92ca8dd57 lines=89
+S66_RAW core/linear_fn/sessions.jsonl sha256=eb50744910b4ee5c4692fdc38b304f388cb41b6a2a33dec95c0bf680ca85c241 lines=663
+S66_RAW core/linear_fn/errors.jsonl sha256=a541bf63b3555283174c1c49280ead43a05e14511daa0a184c30a504bf5ad2ec lines=2
+S66_RAW core/linear_fn/sim.txt sha256=3ff4a9d75355e9fe359da027835882b2d7a6911cf36392e6e65899fd0ff475e3 lines=77
+S66_RAW legacy/sys_eq/sessions.jsonl sha256=baae06342d04fa35360df3d33568de72a6f8c0e4c8f772b9d3f4443f28f44472 lines=695
+S66_RAW legacy/sys_eq/errors.jsonl sha256=69be7137e609888b0cf03179b15abd6b0921bff32cac524bc3053d7ea521cc51 lines=2
+S66_RAW legacy/sys_eq/sim.txt sha256=816132dae1f3566651f0d8f7506c78fd38f45704aa5aa54c0bc6aa6461f01a9d lines=96
+S66_RAW core/sys_eq/sessions.jsonl sha256=5a70261c5e690ba07108ddcc0165f9adf722d448be9ca74727d874c8da0c5ccc lines=662
+S66_RAW core/sys_eq/errors.jsonl sha256=82f14e8eb25017014bc01956568feb4f9586abf1639d519d9bc47e59ae0d44a0 lines=3
+S66_RAW core/sys_eq/sim.txt sha256=908a25f25f5b1597838949fa141e4f755740251bf5a968d17813ada4e43c9542 lines=105
+S66_RAW legacy/linear_ineq/sessions.jsonl sha256=6b9787a672e4495faf10d144abef48764b5b7a75d8e56840c1a01a0a5bf31d1c lines=685
+S66_RAW legacy/linear_ineq/errors.jsonl sha256=e98444f81af85c2763124f2188bb661be693882148cd3541e7960c8898921a9d lines=3
+S66_RAW legacy/linear_ineq/sim.txt sha256=cfae41d71ecf5652c1eb384e3f8fb1b30603f7013d59189f3664aeb4e070293f lines=149
+S66_RAW core/linear_ineq/sessions.jsonl sha256=7949fa0f6c5b961ca0f6dc158fad96c615670e5c62727ab14e2f907237a68402 lines=698
+S66_RAW core/linear_ineq/errors.jsonl sha256=4178de462a406a92043b066f5416960871f10e73d9f266cc99991348c1857e8a lines=1
+S66_RAW core/linear_ineq/sim.txt sha256=604c9cbe28bc278712e5ab89f13bc2a2d3d69a06bcc0a8ac7297617fa433fffe lines=144
+S66_FILE legacy/linear_fn/sim_report.json sha256=93c2d81b715be303e513191b349f997ada512591a19ac0922c6418ae624fbce4
+S66_FILE legacy/linear_fn/run_meta.json sha256=c09e1ed4ca2f63dc00913eef35f6a40a1e60696685a03c15ac381472e18f5dd0
+S66_FILE core/linear_fn/sim_report.json sha256=6a18f51cac453d2ad38e26c883b4c64f54336d7599f961bf0116b344d718cf40
+S66_FILE core/linear_fn/run_meta.json sha256=2dd6485ece4d2d769bc4f19b03b461dd2f7f539a79abc326e5b69081185ee385
+S66_FILE legacy/sys_eq/sim_report.json sha256=05bc7b1f1de2b32721489d541acf8c270a29cf3ff5f1a62afa50c01abf04e33a
+S66_FILE legacy/sys_eq/run_meta.json sha256=deb1385d6037431b218788b5e23b703935201291e2734ff27aee393af7c8b059
+S66_FILE core/sys_eq/sim_report.json sha256=32e9056e607059295ff31ab2ebcedd751d104ee5b599a023ca98be92e5310076
+S66_FILE core/sys_eq/run_meta.json sha256=1bce612835d4216ec4effe638036eb6cdcbd3389cd6eedbc15aeffcc48f20009
+S66_FILE legacy/linear_ineq/sim_report.json sha256=af7875986b3d8638e9ee95bb88c8cd4306e3cdffb7ad80d1df8d8d4deb0bb6e2
+S66_FILE legacy/linear_ineq/run_meta.json sha256=ad942e8c6e39656933200ee005017a178361c97bc1d81a4847b61050fbe3677e
+S66_FILE core/linear_ineq/sim_report.json sha256=45dd55221d62c6c521f4b86530737389f3e82059c0eb243d5edde16e4137be02
+S66_FILE core/linear_ineq/run_meta.json sha256=622ea30f1ded41ab22e287bdca0b23d974b10bccc3d3a0032904ee7cca4a314d
+S66_END

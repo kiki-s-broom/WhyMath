@@ -98,7 +98,7 @@ def test_all_three_steps_run_the_core_engine(workflow: dict[str, Any]) -> None:
     args = [_args(s) for s in _runner_steps(workflow)]
     assert len(args) == 3
     assert [a.get("--engine") for a in args] == ["core", "core", "core"]
-    assert "core" in run.ENGINE_CHOICES and run.DEFAULT_ENGINE == "legacy"  # 플래그가 실제로 있다
+    assert "core" in run.ENGINE_CHOICES and "legacy" in run.ENGINE_CHOICES  # 플래그가 실제로 있다
 
 
 def test_job_name_and_header_match_the_steps(workflow: dict[str, Any]) -> None:

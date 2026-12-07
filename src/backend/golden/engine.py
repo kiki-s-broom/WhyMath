@@ -1,7 +1,12 @@
-"""골든 엔진 선택(S65) — `GOLDEN_ENGINE=core|legacy`(기본 legacy)로 api가 부를 엔진 하나를 고른다.
+"""골든 엔진 선택(S65) — `GOLDEN_ENGINE=core|legacy`(기본 core)로 api가 부를 엔진 하나를 고른다.
+
+S66(2026-12-07): 2,160세션 × 두 엔진 비교가 세 단원 모두 기준 안이라(M1 차이 0 · M3 0.5%p 이내 ·
+M2 0.2턴 이내 — `golden/reports_phase3/S66/보고.md`) 기본값을 core로 바꿨다. 옛 길로 돌리려면
+`GOLDEN_ENGINE=legacy`로 띄운다(옛 분기 삭제는 S68).
 
 - legacy(옛 길): `golden.problems`·`golden.grade`·`golden.tutor.build_user_prompt`·`golden.mastery`.
-  데이터는 `golden/data/problems_*.json`. api의 S64까지 동작과 응답·기록이 한 글자도 같다.
+  데이터는 `golden/data/problems_*.json`. `GOLDEN_ENGINE=legacy`면 api의 S64까지 동작과 응답·기록이
+  한 글자도 같다.
 - core(새 길): `golden.core.loader.load_all()` → `read_problems(spec.root)`
   (단원 폴더 `units/<이름>/`)·`golden.core.grade.is_correct`·`golden.core.tutor.build_user_prompt`·
   `golden.core.mastery`.
@@ -11,7 +16,7 @@
   (`golden.tutor.ask`)·T1 루브릭·T2 오개념 매칭·simple 숙련도(store)·응답 엔진 플래그
   `GOLDEN_MASTERY_ENGINE`.
 
-플래그는 요청마다(호출 시점에) 읽는다 — 테스트·러너가 프로세스 안에서 바꾼다. 모르는 값은 legacy로
+플래그는 요청마다(호출 시점에) 읽는다 — 테스트·러너가 프로세스 안에서 바꾼다. 모르는 값은 기본값으로
 조용히 넘어가지 않고 `UnknownEngineError`(ValueError)로 그 요청을 실패시킨다(앱 시작 시 `check()`도
 같은 검사를 한 번 한다). 빈 문자열도 모르는 값이다 — 설정을 잘못 비운 것을 기본값으로 덮지 않는다.
 
@@ -40,8 +45,8 @@ ENGINE_LEGACY: EngineName = "legacy"
 ENGINE_CORE: EngineName = "core"
 ENGINE_NAMES: tuple[EngineName, ...] = (ENGINE_LEGACY, ENGINE_CORE)
 
-# 기본 엔진 — 옛 길(core를 기본으로 바꾸는 것은 S66)
-DEFAULT_ENGINE: EngineName = ENGINE_LEGACY
+# 기본 엔진 — 새 길(S66 전환 · 2,160세션 × 두 엔진 차이가 기준 안). 옛 길은 GOLDEN_ENGINE=legacy
+DEFAULT_ENGINE: EngineName = ENGINE_CORE
 
 # 튜터 사용자 프롬프트를 만드는 함수(인자 없음) — `golden.tutor.ask(prompt_builder=…)`로 넘긴다
 PromptBuilder = Callable[[], str]
@@ -52,7 +57,7 @@ class UnknownEngineError(ValueError):
 
 
 def engine_name(environ: Mapping[str, str] | None = None) -> EngineName:
-    """지금 쓸 엔진 이름. 변수가 없으면 기본(legacy), 정확히 `core`·`legacy`가 아니면 오류.
+    """지금 쓸 엔진 이름. 변수가 없으면 기본(core · S66), 정확히 `core`·`legacy`가 아니면 오류.
 
     `environ`을 주지 않으면 호출 시점의 `os.environ`을 읽는다.
     대소문자·앞뒤 공백도 고쳐 읽지 않는다.
