@@ -35,7 +35,7 @@
 - 단원 혼동(S47 · 기록만): `run_meta.json`의 `unit_confusion`과 요약 줄 `confusion_*`.
   단원은 문항으로 정한다(`problems.unit_of`). 차단 기준(M1·M3·M4·M5)과
   `sim_report.json` 모양은 바꾸지 않는다.
-- 엔진(S65): `--engine legacy|core`(기본 legacy). core면 ①ASGI 모드에서 서버(`golden.api:app`)가
+- 엔진(S65): `--engine legacy|core`(기본 core · S66). core면 ①ASGI 모드에서 서버(`golden.api:app`)가
   core 엔진으로 돈다 — 실행 동안 이 프로세스의 `GOLDEN_ENGINE`을 그 값으로 두고 끝나면 되돌린다
   ②문항 은행은 단원 폴더(`golden.core` · `units/<이름>/problems.json`)에서 읽고 ③틀린 답 주입은
   `golden.core.sim.errors`(그 문항 단원의 `UnitSpec`)로 한다.
@@ -104,7 +104,7 @@ REPORT_FAKE = "sim_report_fake.json"
 # 주입기 답을 쓰는 페르소나(P3 = 세션 내내 · P2 = 첫 입력만 — S18 student.reply_async)
 INJECTED_PERSONAS = frozenset({"P2", "P3"})
 
-# 엔진(S65 · `golden.engine`과 같은 이름) — 기본 legacy. `--base-url` 모드의 서버 엔진은 확인 불가
+# 엔진(S65 · `golden.engine`과 같은 이름) — 기본 core. `--base-url` 모드의 서버 엔진은 확인 불가
 ENGINE_CORE: str = golden_engine.ENGINE_CORE
 ENGINE_CHOICES: tuple[str, ...] = golden_engine.ENGINE_NAMES
 DEFAULT_ENGINE: str = golden_engine.DEFAULT_ENGINE
@@ -749,7 +749,7 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] | None = None
         default=DEFAULT_ENGINE,
         choices=ENGINE_CHOICES,
         help=(
-            "골든 엔진(S65 · 기본 legacy). core면 문항 은행을 단원 폴더에서 읽고 틀린 답 주입을 "
+            "골든 엔진(S65 · 기본 core). core면 문항 은행을 단원 폴더에서 읽고 틀린 답 주입을 "
             "golden.core.sim.errors로 하며, ASGI 모드에서는 서버도 core로 돈다"
             "(실행 동안 이 프로세스의 GOLDEN_ENGINE을 바꿨다가 되돌린다). "
             "--base-url 모드는 서버 환경을 바꾸지 못한다 — 서버를 같은 GOLDEN_ENGINE 값으로 "

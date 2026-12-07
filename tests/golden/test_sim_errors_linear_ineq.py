@@ -197,9 +197,9 @@ def test_runner_reads_the_linear_ineq_table() -> None:
     problem = _row("-2*x + 4 > 10", "x < -3", ["M0028", "M0021"])
     assert e.inputs_for(problem) == e.LINEAR_INEQ_INPUTS
     assert e.topic_misconception(problem) == "M0028"
-    assert run.pick_injection(problem, "P3", 1) == e.inject(problem, "M0028")
+    assert run.pick_injection(problem, "P3", 1, engine="legacy") == e.inject(problem, "M0028")
     for round_no in (1, 2, 3):
-        wrong = run.pick_injection(problem, "P2", round_no)
+        wrong = run.pick_injection(problem, "P2", round_no, engine="legacy")
         assert wrong is not None and wrong.misconception_id in e.LINEAR_INEQ_RULES
 
 
@@ -249,7 +249,7 @@ def test_every_confirmed_problem_gets_an_injection_for_p3() -> None:
     problems = [{str(k): str(v) for k, v in item.items()} for item in raw]
     assert len(problems) == 30
     for problem in problems:
-        wrong = run.pick_injection(problem, "P3", 1)
+        wrong = run.pick_injection(problem, "P3", 1, engine="legacy")
         assert wrong is not None, problem["id"]
         assert wrong.misconception_id in e.LINEAR_INEQ_RULES
         assert not _same_set(problem["inequality"], wrong.text), problem["id"]
