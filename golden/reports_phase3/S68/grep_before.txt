@@ -1,0 +1,25 @@
+src/backend/golden/rescue/ledger.py:146:    if unit is None:
+src/backend/golden/rescue/ledger.py:148:    return "섬" if unit else "잔해"
+src/backend/golden/rescue/ledger.py:170:    unit_ran = executed_modules(unit, files, src_root) if unit else None
+src/backend/golden/rescue/ledger.py:176:        row.unit = None if unit_ran is None else mod in unit_ran
+src/backend/golden/tutor.py:113:    if unit not in table:
+src/backend/golden/content/generate.py:894:    root = REGEN_DIR if unit == _PHASE2_UNIT else REPO_ROOT / "golden" / "content" / unit / "regen"
+src/backend/golden/content/generate.py:900:    if unit == _PHASE2_UNIT:
+src/backend/golden/sim/errors.py:621:    if unit_of(problem) == SYS_EQ_UNIT:
+src/backend/golden/sim/errors.py:624:    if unit_of(problem) == LINEAR_INEQ_UNIT:
+src/backend/golden/sim/errors.py:650:# `inject`·`inputs_for`·`topic_misconception` 세 함수의 `if unit_of(...)`가 정한다(분기 B5).
+src/backend/golden/sim/errors.py:1000:# (`inject`·`inputs_for`·`topic_misconception`)의 `if unit_of(problem) == LINEAR_INEQ_UNIT:`가
+src/backend/golden/sim/errors.py:1218:    if unit_of(problem) == SYS_EQ_UNIT:
+src/backend/golden/sim/errors.py:1220:    if unit_of(problem) == LINEAR_INEQ_UNIT:
+src/backend/golden/sim/errors.py:1244:    if unit_of(problem) == SYS_EQ_UNIT:
+src/backend/golden/sim/errors.py:1247:    if unit_of(problem) == LINEAR_INEQ_UNIT:
+src/backend/golden/sim/metrics.py:607:    if unit not in glossary:
+src/backend/golden/sim/metrics.py:667:        if unit is None:
+src/backend/golden/sim/metrics.py:670:        if unit not in by_unit:
+src/backend/golden/problems.py:95:    if unit not in UNIT_PROBLEM_FILES:
+src/backend/golden/api.py:163:        if unit_id in accepted
+src/backend/golden/eval/misconception.py:62:    if unit not in UNIT_MISCONCEPTION_FILES:
+src/backend/golden/eval/misconception.py:121:    table = answer_table(unit_of(problem) if unit is None else unit)
+src/backend/golden/store.py:249:                student_units.c.nickname == nickname, student_units.c.unit == unit
+src/backend/golden/store.py:409:                    mastery_shadow.c.unit == unit,
+src/backend/golden/mastery/bkt.py:116:    if unit not in table:
