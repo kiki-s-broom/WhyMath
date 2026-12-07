@@ -6,6 +6,9 @@
 2. 전환 기준(M1 차이 0 · |M3 차이| ≤ 0.005 · |M2 차이| ≤ 0.2 · None은 통과 아님)을 넘으면
    기록이 온전해도(exit 0) pass=False — 경계는 정확한 분수로 잰다.
 3. 계획 다름 · engine 칸 틀림 · 커밋 다름 · 720 아님 · new_leak 칸 없음은 `ok=False`(exit 1).
+   「같은 계획」은 (회차, 페르소나) 묶음마다 같거나 크래시로 잘린 앞부분이면 참이다(2026-12-07
+   Kiki 결정 — 1회차 추출이 시간 초과 크래시 자리 차이만으로 거부됐다). 판정은 실행 전체와
+   두 엔진이 모두 돌린 세션의 짝 둘 다 기준 안이어야 통과다.
    `--allow-fake`면 가짜 실행도 읽지만 pass는 언제나 False. 인자가 틀리면 exit 2.
 4. 학생·튜터 문장 · 오류 detail은 한 글자도 평문으로 옮기지 않는다.
 """
@@ -344,17 +347,35 @@ def test_diff_pass_boundaries(core: dict[str, Fraction | None], passed: bool) ->
 
 
 @pytest.mark.parametrize(
-    ("found", "live", "same_plan", "passed"),
+    ("found", "live", "same_plan", "paired_core", "passed"),
     [
-        ([], True, True, True),
-        (["문제 하나"], True, True, False),  # 기록이 온전하지 않으면 통과가 아니다
-        ([], False, True, False),  # 가짜 실행은 전환 근거가 아니다
+        ([], True, True, dict(_OK), True),
+        (["문제 하나"], True, True, dict(_OK), False),  # 기록이 온전하지 않으면 통과가 아니다
+        ([], False, True, dict(_OK), False),  # 가짜 실행은 전환 근거가 아니다
         # 문제 목록이 비어 있어도 다른 시드 순서면 통과가 아니다(이 절만 밟는 입력)
-        ([], True, False, False),
+        ([], True, False, dict(_OK), False),
+        # 실행 전체는 기준 안이어도 짝이 기준 밖이면 통과가 아니다(이 절만 밟는 입력)
+        ([], True, True, dict(_OK, m2=Fraction(1) + Fraction("0.2001")), False),
+        ([], True, True, dict(_OK, m1=None), False),  # 짝 모름(빈 짝)도 통과가 아니다
     ],
 )
-def test_unit_verdict_clauses(found: list[str], live: bool, same_plan: bool, passed: bool) -> None:
-    assert _module().unit_verdict(found, live, same_plan, dict(_OK), dict(_OK)) is passed
+def test_unit_verdict_clauses(
+    found: list[str],
+    live: bool,
+    same_plan: bool,
+    paired_core: dict[str, Fraction | None],
+    passed: bool,
+) -> None:
+    verdict = _module().unit_verdict(
+        found, live, same_plan, dict(_OK), dict(_OK), dict(_OK), paired_core
+    )
+    assert verdict is passed
+
+
+def test_unit_verdict_whole_run_still_counts() -> None:
+    # 짝이 기준 안이어도 실행 전체가 기준 밖이면 통과가 아니다(짝이 전체를 대신하지 않는다)
+    bad = dict(_OK, m3=Fraction(1, 100) + Fraction("0.0051"))
+    assert _module().unit_verdict([], True, True, dict(_OK), bad, dict(_OK), dict(_OK)) is False
 
 
 def test_diff_pass_none_on_legacy_side_is_not_a_pass() -> None:
@@ -379,6 +400,39 @@ def _swapped(unit: str) -> list[dict[str, Any]]:
     rows = _rows(unit)
     rows[0], rows[1] = rows[1], rows[0]
     return rows
+
+
+def _crash(row: dict[str, Any], *, no_id: bool = False) -> dict[str, Any]:
+    """러너의 크래시 줄(HTTP 200이 아님 · 턴 없음 · 문항을 받기 전이면 문항 ID 없음)."""
+    return dict(
+        row,
+        turns=[],
+        http_status=None,
+        forced_answer=None,
+        injected_op=None,
+        problem_id=None if no_id else row["problem_id"],
+    )
+
+
+def _cut(
+    unit: str,
+    block: int,
+    keep: int,
+    *,
+    crash: bool = True,
+    no_id: bool = False,
+    rows: list[dict[str, Any]] | None = None,
+) -> tuple[list[dict[str, Any]], int]:
+    """묶음 `block`(= (회차-1) × 8 + 페르소나 순번)을 앞 `keep`줄만 남긴 기록과 미실행 수.
+
+    `crash`면 남긴 마지막 줄을 크래시로 바꾼다(러너가 크래시 뒤 그 회차를 멈춘 꼴).
+    """
+    rows = list(_rows(unit) if rows is None else rows)
+    start = block * 30
+    group = [dict(r) for r in rows[start : start + 30]][:keep]
+    if crash:
+        group[-1] = _crash(group[-1], no_id=no_id)
+    return rows[:start] + group + rows[start + 30 :], 30 - keep
 
 
 def _no_new_leak(unit: str) -> list[dict[str, Any]]:
@@ -450,6 +504,116 @@ def test_different_plan_marks_same_plan_false(tmp_path: Path) -> None:
     # 숫자는 같아도(차이 0) 같은 시드 순서가 아니면 통과가 아니다
     assert "d_m1=0.0 " in diff and diff.endswith("same_plan=False live=True pass=False"), diff
     assert _line(text, "S66_DIFF linear_fn").endswith("same_plan=True live=True pass=True")
+
+
+# 묶음 13 = 2회차 P6(2026-12-07 1회차 추출에서 core가 크래시 난 자리와 같은 꼴)
+_P6_R2 = 8 + 5
+
+
+def test_crash_truncated_group_is_same_plan(tmp_path: Path) -> None:
+    # core만 2회차 P6 첫 문항에서 크래시 → 남은 29문항 미실행. 계획은 같다
+    rows, skipped = _cut("linear_fn", _P6_R2, 1)
+    root = _root(tmp_path, core__linear_fn={"rows": rows, "skipped": skipped})
+    code, text = _extract(tmp_path, root)
+    assert code == 0, text.splitlines()[0]
+    diff = _line(text, "S66_DIFF linear_fn")
+    # 짝 = core의 줄 691개 전부(크래시 줄도 문항 ID가 있어 legacy와 짝이 된다)
+    assert " paired=691 " in diff and " cut_groups=1 " in diff, diff
+    assert diff.endswith("paired_pass=True cut_groups=1 same_plan=True live=True pass=True"), diff
+    assert _line(text, "S66_GATE").startswith("S66_GATE pass=True")
+
+
+def test_crash_before_problem_is_same_plan_and_not_paired(tmp_path: Path) -> None:
+    # 문항을 받기 전에 멈춘 크래시(문항 ID 없음) — 같은 계획이고 그 줄은 짝에 넣지 않는다
+    rows, skipped = _cut("sys_eq", _P6_R2, 1, no_id=True)
+    root = _root(tmp_path, legacy__sys_eq={"rows": rows, "skipped": skipped})
+    code, text = _extract(tmp_path, root)
+    assert code == 0, text.splitlines()[0]
+    diff = _line(text, "S66_DIFF sys_eq")
+    assert " paired=690 " in diff and diff.endswith("same_plan=True live=True pass=True"), diff
+
+
+def test_crashes_on_both_sides_of_one_group(tmp_path: Path) -> None:
+    # 같은 묶음에서 legacy는 10번째, core는 3번째 문항에서 크래시 — 짧은 쪽이 앞부분이다
+    l_rows, l_skip = _cut("linear_ineq", 2, 10)
+    c_rows, c_skip = _cut("linear_ineq", 2, 3)
+    root = _root(
+        tmp_path,
+        legacy__linear_ineq={"rows": l_rows, "skipped": l_skip},
+        core__linear_ineq={"rows": c_rows, "skipped": c_skip},
+    )
+    code, text = _extract(tmp_path, root)
+    assert code == 0, text.splitlines()[0]
+    diff = _line(text, "S66_DIFF linear_ineq")
+    assert " paired=693 " in diff and diff.endswith("same_plan=True live=True pass=True"), diff
+
+
+def test_truncation_without_crash_is_not_same_plan(tmp_path: Path) -> None:
+    # 잘렸는데 마지막 줄이 크래시가 아니다 — 크래시로 설명되지 않는 차이다(이 절만 밟는 입력)
+    rows, skipped = _cut("linear_fn", _P6_R2, 5, crash=False)
+    root = _root(tmp_path, core__linear_fn={"rows": rows, "skipped": skipped})
+    code, text = _extract(tmp_path, root)
+    assert code == 1
+    first = text.splitlines()[0]
+    assert "linear_fn: 두 엔진의 세션 순서가 다르다" in first and "묶음 P6/r2" in first, first
+    assert _line(text, "S66_DIFF linear_fn").endswith("same_plan=False live=True pass=False")
+
+
+def test_swap_before_crash_is_not_same_plan(tmp_path: Path) -> None:
+    # 크래시로 잘렸어도 그 앞의 문항 순서가 다르면 다른 계획이다
+    rows = _rows("linear_fn")
+    start = _P6_R2 * 30
+    rows[start], rows[start + 1] = rows[start + 1], rows[start]
+    cut, skipped = _cut("linear_fn", _P6_R2, 5, rows=rows)
+    root = _root(tmp_path, core__linear_fn={"rows": cut, "skipped": skipped})
+    code, text = _extract(tmp_path, root)
+    assert code == 1
+    assert "묶음 P6/r2" in text.splitlines()[0]
+
+
+def test_wrong_id_at_crash_with_id_is_not_same_plan(tmp_path: Path) -> None:
+    # 문항 ID가 있는 크래시 줄은 그 자리의 문항이 같아야 한다(ID 없는 크래시만 예외)
+    rows, skipped = _cut("sys_eq", 0, 3)
+    rows[2] = dict(rows[2], problem_id=_BANK["sys_eq"][9]["id"])
+    root = _root(tmp_path, core__sys_eq={"rows": rows, "skipped": skipped})
+    code, text = _extract(tmp_path, root)
+    assert code == 1
+    assert "묶음 P1/r1" in text.splitlines()[0]
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "ok"),
+    [
+        ([("A", False), ("B", False)], [("A", False), ("B", False)], True),
+        ([("A", False), ("B", True)], [("A", False), ("B", False), ("C", False)], True),
+        ([("A", False), (None, True)], [("A", False), ("B", False), ("C", False)], True),
+        # 같은 길이 — 마지막 자리 ID 없는 크래시만 다를 수 있다
+        ([("A", False), (None, True)], [("A", False), ("B", False)], True),
+        ([("A", False), ("X", True)], [("A", False), ("B", False)], False),
+        ([("A", False), ("B", False)], [("A", False), ("B", False), ("C", False)], False),
+        ([(None, True), ("B", True)], [("A", False), ("B", False), ("C", False)], False),
+        ([], [("A", False)], False),
+    ],
+)
+def test_group_compatible(
+    a: list[tuple[str | None, bool]], b: list[tuple[str | None, bool]], ok: bool
+) -> None:
+    module = _module()
+    assert module.group_compatible(a, b) is ok
+    assert module.group_compatible(b, a) is ok  # 대칭
+
+
+def test_paired_rows_only_shared_keys_and_duplicates_are_unknown() -> None:
+    module = _module()
+    keys_l = [("P1", 1, "LF-01"), ("P1", 1, "LF-02"), ("P1", 1, "LF-03")]
+    keys_c = [("P1", 1, "LF-01"), ("P1", 1, None)]
+    rows_l = [{"i": "l1"}, {"i": "l2"}, {"i": "l3"}]
+    rows_c = [{"i": "c1"}, {"i": "c2"}]
+    left, right = module.paired_rows(keys_l, rows_l, keys_c, rows_c)
+    assert left == [{"i": "l1"}] and right == [{"i": "c1"}]
+    dup = [("P1", 1, "LF-01"), ("P1", 1, "LF-01")]
+    assert module.paired_rows(dup, rows_l[:2], keys_c, rows_c) == ([], [])
+    assert module.exact_values([]) == {"m1": None, "m2": None, "m3": None}
 
 
 def test_new_leak_missing_makes_unit_fail(tmp_path: Path) -> None:

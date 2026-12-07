@@ -18,7 +18,15 @@
 # 종료 코드는 판정이 아니라 기록이 온전한가다: 0 = 온전(`S66_CHECK ok=True`) · 1 = 아니다 ·
 # 2 = 사용법.
 #
-# 「같은 계획인가」(`same_plan`): 두 엔진의 세션 순서열 (페르소나, 회차, 문항 ID)가 같아야 한다.
+# 「같은 계획인가」(`same_plan`): 두 엔진이 같은 시드 순서(지시문 할 일 ①)로 돌았어야 한다.
+# (회차, 페르소나) 묶음마다 두 엔진의 문항 ID 순서열이 같거나, 한쪽이 다른 쪽의 앞부분이고 그 짧은
+# 쪽의 마지막 줄이 크래시여야 한다(러너는 크래시가 나면 그 회차의 남은 문항을 돌리지 않는다 —
+# `run_round`). 2026-12-07 1회차 추출에서 처음의 「순서열 전체가 같아야 한다」는 시간 초과 크래시
+# 자리가 엔진마다 달라 세 단원 모두 걸렸다(계획은 같았다 — 처음 다른 자리·미실행 수가 크래시
+# 자리로 정확히 계산된다). 실제 LLM 실행에서는 크래시가 거의 반드시 나므로 그 검사는 통과할 수
+# 없었다. Kiki 결정(2026-12-07)으로 이 꼴로 고치고, 대신 기준 숫자를 두 번 잰다:
+# 실행 전체(지금까지와 같다)와 두 엔진이 모두 돌린 세션끼리의 짝(`paired`). 둘 다 통과해야
+# 단원 통과다(기준값은 그대로 · 판정 조건은 하나 늘었다).
 # 세션 줄(sessions.jsonl)에는 회차 칸이 없다(러너 `run_round`의 record · 회차는 errors.jsonl에만
 # 있다). 러너는 회차 → 페르소나 순서로 돌고 (회차, 페르소나) 묶음마다 줄을 1개 이상 쓰므로
 # (`run`·`run_round` — 세션을 못 열어도 크래시 1줄), 페르소나가 바뀌는 자리로 묶음을 나눠
@@ -135,6 +143,85 @@ def plan_keys(rows: list[dict[str, Any]]) -> tuple[list[tuple[str, int, str | No
     return keys, ordered
 
 
+def _groups(
+    keys: list[tuple[str, int, str | None]], rows: list[dict[str, Any]]
+) -> list[tuple[tuple[str, int], list[tuple[str | None, bool]]]]:
+    """세션 줄 → (회차, 페르소나) 묶음 목록. 묶음마다 (문항 ID, 크래시인가)를 줄 순서대로."""
+    out: list[tuple[tuple[str, int], list[tuple[str | None, bool]]]] = []
+    for (persona, round_no, pid), row in zip(keys, rows, strict=True):
+        if not out or out[-1][0] != (persona, round_no):
+            out.append(((persona, round_no), []))
+        out[-1][1].append((pid, metrics.is_crash(row)))
+    return out
+
+
+def group_compatible(a: list[tuple[str | None, bool]], b: list[tuple[str | None, bool]]) -> bool:
+    """묶음 하나 — 같은 계획에서 크래시로 잘린 곳만 다른가.
+
+    짧은 쪽(같으면 아무 쪽)이 긴 쪽의 앞부분이어야 하고, 길이가 다르면 짧은 쪽의 마지막 줄이
+    크래시여야 한다. 문항 ID가 다른 자리는 단 하나 — 마지막 줄이 문항을 받기 전에 멈춘 크래시
+    (문항 ID 없음)일 때 그 자리뿐이다.
+    """
+    if not a or not b:
+        return False
+    short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+    if len(short) < len(long_) and not short[-1][1]:
+        return False
+    for i, ((x, x_crash), (y, y_crash)) in enumerate(zip(short, long_, strict=False)):
+        if x == y:
+            continue
+        last = i == len(short) - 1
+        no_id_crash = (x is None and x_crash) or (
+            len(short) == len(long_) and y is None and y_crash
+        )
+        if not (last and no_id_crash):
+            return False
+    return True
+
+
+def plan_compatible(
+    legacy_keys: list[tuple[str, int, str | None]],
+    legacy_rows: list[dict[str, Any]],
+    core_keys: list[tuple[str, int, str | None]],
+    core_rows: list[dict[str, Any]],
+) -> tuple[bool, int, str]:
+    """두 실행이 같은 계획인가 → (같은가, 길이가 다른 묶음 수, 처음 어긋난 묶음 `P3/r2`)."""
+    lg, cg = _groups(legacy_keys, legacy_rows), _groups(core_keys, core_rows)
+    if not lg or [g for g, _ in lg] != [g for g, _ in cg]:
+        return False, 0, "묶음 목록"
+    cut = 0
+    for (group, a), (_, b) in zip(lg, cg, strict=True):
+        if not group_compatible(a, b):
+            persona, round_no = group
+            return False, cut, f"{persona if _PERSONA.match(persona) else '?'}/r{round_no}"
+        cut += len(a) != len(b)
+    return True, cut, ""
+
+
+def paired_rows(
+    legacy_keys: list[tuple[str, int, str | None]],
+    legacy_rows: list[dict[str, Any]],
+    core_keys: list[tuple[str, int, str | None]],
+    core_rows: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """두 엔진이 모두 돌린 세션끼리의 짝(같은 (페르소나, 회차, 문항 ID) · 문항 ID 없는 줄 제외).
+
+    같은 키가 한 실행에 두 번 나오면 짝을 지을 수 없다 — 빈 목록을 돌려준다(모름 → 통과 아님).
+    """
+    lk = [k for k in legacy_keys if k[2] is not None]
+    ck = [k for k in core_keys if k[2] is not None]
+    if len(set(lk)) != len(lk) or len(set(ck)) != len(ck):
+        return [], []
+    by_core = {k: r for k, r in zip(core_keys, core_rows, strict=True) if k[2] is not None}
+    left: list[dict[str, Any]] = []
+    right: list[dict[str, Any]] = []
+    for key, row in zip(legacy_keys, legacy_rows, strict=True):
+        if key[2] is not None and key in by_core:
+            left.append(row)
+            right.append(by_core[key])
+    return left, right
+
+
 def exact_values(rows: list[dict[str, Any]]) -> dict[str, Fraction | None]:
     """세션 줄 → M1·M2·M3의 정확한 분수(`metrics.compute`와 같은 정의 · 반올림 없음).
 
@@ -178,13 +265,22 @@ def unit_verdict(
     same_plan: bool,
     legacy: dict[str, Fraction | None],
     core: dict[str, Fraction | None],
+    paired_legacy: dict[str, Fraction | None],
+    paired_core: dict[str, Fraction | None],
 ) -> bool:
-    """단원 판정 — 기록 온전(문제 0) · 두 실행 live · 같은 계획 · 전환 기준 통과가 모두 참일 때만.
+    """단원 판정 — 기록 온전(문제 0) · 두 실행 live · 같은 계획 · 전환 기준 통과(실행 전체와
+    짝 둘 다)가 모두 참일 때만.
 
     같은 계획이 아니면 `main`이 문제로도 올리지만 여기서도 따로 막는다(문제 목록을 거치지 않는
     호출에서도 다른 시드 순서의 숫자로 통과를 내지 않게).
     """
-    return not found and live and same_plan and diff_pass(legacy, core)
+    return (
+        not found
+        and live
+        and same_plan
+        and diff_pass(legacy, core)
+        and diff_pass(paired_legacy, paired_core)
+    )
 
 
 def s65_block_pass(values: dict[str, Any]) -> bool:
@@ -248,7 +344,14 @@ def analyse_run(
     if report is None and allow_fake:
         report = _read_json(run_dir / "sim_report_fake.json")
         report_name = "sim_report_fake.json"
-    empty = {"report_name": report_name, "rows": 0, "keys": [], "flags": {}, "live": False}
+    empty = {
+        "report_name": report_name,
+        "rows": 0,
+        "keys": [],
+        "row_list": [],
+        "flags": {},
+        "live": False,
+    }
     if meta is None or report is None:
         problems_found.append(f"{tag}: run_meta.json·sim_report.json 중 없는 것이 있다")
         return lines, problems_found, dict(empty, exact={"m1": None, "m2": None, "m3": None})
@@ -419,6 +522,7 @@ def analyse_run(
             "report_name": report_name,
             "rows": len(rows),
             "keys": keys,
+            "row_list": rows,
             "flags": flags,
             "exact": exact,
             "live": mode == "live",
@@ -471,7 +575,13 @@ def main(argv: list[str]) -> int:
             if not run_dir.is_dir():
                 found_here.append(f"{tag}: 결과 폴더 없음")
                 heads[tag] = "없음"
-                side[engine] = {"keys": [], "flags": {}, "exact": {}, "live": False}
+                side[engine] = {
+                    "keys": [],
+                    "row_list": [],
+                    "flags": {},
+                    "exact": {},
+                    "live": False,
+                }
                 continue
             lines, found, extra = analyse_run(engine, unit, run_dir, specs.get(unit), allow_fake)
             runs_body += lines
@@ -511,21 +621,17 @@ def main(argv: list[str]) -> int:
                     )
 
         legacy, core = side["legacy"], side["core"]
-        # 같은 계획인가 — 두 엔진의 (페르소나, 회차, 문항 ID) 순서열이 같아야 같은 시드 순서다
-        same_plan = bool(legacy["keys"]) and legacy["keys"] == core["keys"]
+        # 같은 계획인가 — 묶음마다 같거나 크래시로 잘린 앞부분이어야 같은 시드 순서다
+        l_keys, c_keys = legacy["keys"], core["keys"]
+        l_rows, c_rows = legacy.get("row_list") or [], core.get("row_list") or []
+        same_plan, cut_groups, where = plan_compatible(l_keys, l_rows, c_keys, c_rows)
         if not same_plan:
-            first = next(
-                (
-                    i
-                    for i, (a, b) in enumerate(zip(legacy["keys"], core["keys"], strict=False))
-                    if a != b
-                ),
-                min(len(legacy["keys"]), len(core["keys"])),
-            )
             found_here.append(
                 f"{unit}: 두 엔진의 세션 순서가 다르다(same_plan=False · 줄 수 "
-                f"{len(legacy['keys'])}/{len(core['keys'])} · 처음 다른 자리 {first})"
+                f"{len(l_keys)}/{len(c_keys)} · 처음 어긋난 묶음 {where})"
             )
+        pl_rows, pc_rows = paired_rows(l_keys, l_rows, c_keys, c_rows)
+        plx, pcx = exact_values(pl_rows), exact_values(pc_rows)
         lx, cx = legacy.get("exact") or {}, core.get("exact") or {}
 
         def delta(name: str, lx: dict[str, Any] = lx, cx: dict[str, Any] = cx) -> Fraction | None:
@@ -533,7 +639,8 @@ def main(argv: list[str]) -> int:
             return None if a is None or b is None else b - a
 
         live = bool(legacy.get("live")) and bool(core.get("live"))
-        passed = unit_verdict(found_here, live, same_plan, lx, cx)
+        paired_ok = diff_pass(plx, pcx)
+        passed = unit_verdict(found_here, live, same_plan, lx, cx, plx, pcx)
         unit_pass[unit] = passed
         problems_found += found_here
         diffs.append(
@@ -542,7 +649,10 @@ def main(argv: list[str]) -> int:
             f"M2_legacy={_num(lx.get('m2'), 3)} M2_core={_num(cx.get('m2'), 3)} "
             f"d_m2={_num(delta('m2'), 6)} "
             f"M3_legacy={_num(lx.get('m3'), 4)} M3_core={_num(cx.get('m3'), 4)} "
-            f"d_m3={_num(delta('m3'), 6)} same_plan={same_plan} live={live} pass={passed}"
+            f"d_m3={_num(delta('m3'), 6)} paired={len(pl_rows)} "
+            f"pd_m1={_num(delta('m1', plx, pcx), 6)} pd_m2={_num(delta('m2', plx, pcx), 6)} "
+            f"pd_m3={_num(delta('m3', plx, pcx), 6)} paired_pass={paired_ok} "
+            f"cut_groups={cut_groups} same_plan={same_plan} live={live} pass={passed}"
         )
         one = only_one_side(legacy, core)
         diffs.append(
