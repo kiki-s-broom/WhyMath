@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import SQLAlchemyError
 
 from golden import engine, mastery, problems, store, tutor
+from golden.core.loader import load_all
 from golden.eval import (
     T2_MATCHER_VERSION,
     evaluate_tutor_reply,
@@ -139,6 +140,28 @@ async def next_problem(session_id: str) -> dict[str, object]:
     view["unit"] = item.unit
     view["answer_kind"] = item.problem["answer_kind"]
     return view
+
+
+@router.get("/units")
+async def list_units() -> list[dict[str, object]]:
+    """단원 목록(S69 · 네 번째 엔드포인트) — 앱이 이 목록으로 단원 선택을 그린다.
+
+    `load_all()`이 찾은 단원 폴더 그대로다. `units/`에 폴더를 더하면 코드 변경 없이 목록이 는다.
+    세션을 열 때 받지 않는 단원(`GOLDEN_UNITS`로 뺀 단원)은 목록에도 넣지 않는다 —
+    앱이 고를 수 있는 단원과 `POST /golden/session`이 받는 단원이 늘 같게.
+    DB를 읽지 않는다(세션 없이 부른다).
+    """
+    accepted = set(engine.select().known_session_units())
+    return [
+        {
+            "unit_id": unit_id,
+            "name_ko": spec.name_ko,
+            # UnitSpec 그대로 — 답 유형은 문항에서 셈한 목록이다(core/DESIGN.md 2절)
+            "answer_types": list(spec.answer_types),
+        }
+        for unit_id, spec in load_all().items()
+        if unit_id in accepted
+    ]
 
 
 @router.post("/answer")

@@ -38,6 +38,8 @@ class _ProblemScreenState extends ConsumerState<ProblemScreen> {
   Widget build(BuildContext context) {
     final GoldenState s = ref.watch(goldenProvider);
     final GoldenProblem? problem = s.problem;
+    // 이 문항의 입력 안내 문구(답 유형 표에 없으면 null — 안내 줄 없음)
+    final String? guide = problem == null ? null : kAnswerInputGuides[problem.answerKind];
     final bool canSend = !s.loading && !s.problemFinished;
 
     return Scaffold(
@@ -85,29 +87,16 @@ class _ProblemScreenState extends ConsumerState<ProblemScreen> {
             ),
           ),
           if (s.loading) const LinearProgressIndicator(),
-          // S43(B9): 순서쌍 문항이면 입력 모양 안내 한 줄 — 서버 `answer_kind` 값만 읽는다(판정 없음)
-          if (problem != null && problem.answerKind == kAnswerKindPair)
+          // 입력 모양 안내 한 줄(S43·S59 → S69 분기 정리) — 서버 `answer_kind` 값으로 안내 표만 찾는다.
+          // 답 유형은 네 가지로 닫혀 있어 단원이 늘어도 여기 조건은 늘지 않는다(판정 없음).
+          if (guide != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  kPairInputGuide,
-                  key: const Key('golden_pair_input_guide'),
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-            ),
-          // S59(B9 3단원째): 범위 문항이면 부등호 입력 안내 한 줄 — 옛 방식 그대로 조건을 하나 더 둔다
-          // (분기 정리는 S69 · 서버 `answer_kind` 값만 읽는다 · 판정 없음)
-          if (problem != null && problem.answerKind == kAnswerKindRange)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  kRangeInputGuide,
-                  key: const Key('golden_range_input_guide'),
+                  guide,
+                  key: const Key('golden_input_guide'),
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
               ),

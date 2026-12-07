@@ -159,7 +159,7 @@ tests/golden/characterization/grade_90.json · test_core_no_unit_strings.py · t
 
 | 항목 | 값 |
 | --- | --- |
-| `GET /golden/units` | S69 신설(네 번째 엔드포인트 — 계획서가 요구). `[{"unit_id","name_ko","answer_type"}]` — `load_all()` 그대로. 앱이 이 목록으로 단원 선택 화면을 그린다 |
+| `GET /golden/units` | S69 신설(네 번째 엔드포인트 — 계획서가 요구). `[{"unit_id","name_ko","answer_types"}]` — `load_all()` 그대로(S61 `UnitSpec`이 답 유형을 문항에서 셈한 목록 `answer_types`로 두어 칸 이름도 그대로 · S69 · `golden/DECISIONS_AUTO.md`). 앱이 이 목록으로 단원 선택 화면을 그린다 |
 | `GOLDEN_ENGINE` | `core` / `legacy`(S65~S68) |
 | `GOLDEN_UNITS_DIR` | `units/` 경로 덮어쓰기(테스트용 · 기본 `src/backend/golden/units`) |
 
