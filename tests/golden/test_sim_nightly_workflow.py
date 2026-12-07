@@ -8,7 +8,8 @@
 5. 러너 스텝은 러너 명령 자신이다(파이프·echo·`|| true`가 종료 코드를 가리지 않게) · 잡의 마지막
    스텝도 러너다.
 6. 빨강이면 열린 PR에 `sim-red` 라벨을 붙이는 잡은 그대로다.
-7. S65: 세 러너 스텝 모두 `--engine core`다(새 길 — 서버·문항 은행·주입기 전부 core · 러너가 받는 값).
+7. S68: 러너 스텝에 `--engine`이 없다(엔진은 core 하나 · 러너가 그 플래그를 더는 받지 않는다 —
+   S65~S67은 세 스텝 모두 `--engine core`였다).
 8. 잡 이름·머리 주석의 세션 수 표기가 실제 스텝과 맞는다(낡은 「240 = 120 × 2단원」 표기 금지 · S65 검토).
 """
 
@@ -93,12 +94,15 @@ def test_runner_steps_are_the_bare_runner_command(workflow: dict[str, Any]) -> N
     assert _RUNNER in str(steps[-1].get("run", ""))
 
 
-def test_all_three_steps_run_the_core_engine(workflow: dict[str, Any]) -> None:
-    # S65: 야간 스모크는 새 길(core)을 잰다 — 한 스텝이라도 빠지면 그 단원은 옛 길만 재는 셈이다
+def test_steps_have_no_engine_flag_and_the_runner_rejects_it(workflow: dict[str, Any]) -> None:
+    # S68: 옛 길을 지워 엔진은 core 하나다 — 스텝에 `--engine`이 남으면 러너가 argparse 오류로 죽는다
     args = [_args(s) for s in _runner_steps(workflow)]
     assert len(args) == 3
-    assert [a.get("--engine") for a in args] == ["core", "core", "core"]
-    assert "core" in run.ENGINE_CHOICES and "legacy" in run.ENGINE_CHOICES  # 플래그가 실제로 있다
+    assert all("--engine" not in a for a in args)
+    assert not hasattr(run, "ENGINE_CHOICES")  # 플래그 선택지 자체가 없다
+    with pytest.raises(SystemExit) as exc:
+        run.main(["--engine", "core"], environ={})
+    assert exc.value.code == 2  # argparse: 모르는 인자
 
 
 def test_job_name_and_header_match_the_steps(workflow: dict[str, Any]) -> None:

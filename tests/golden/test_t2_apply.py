@@ -29,7 +29,7 @@ from golden.core import tutor as core_tutor
 from golden.core.contract import read_problems
 from golden.core.loader import load_all
 from golden.eval import misconception_description
-from golden.eval.misconception import FLAG_ENV, MISCONCEPTIONS_PATH, answer_table
+from golden.eval.misconception import FLAG_ENV, answer_table, misconceptions_path
 from golden.eval.rubric import FLAG_ENV as T1_FLAG_ENV
 from golden.problems import Problem, load_problems
 from golden.sim.t1_summary import SummaryError
@@ -39,6 +39,8 @@ from golden import tutor
 from golden.sim import metrics, t2_summary
 
 client = TestClient(app)
+# 일차함수 오개념 파일 — S68부터 단원 폴더(`units/linear_fn/misconceptions.json`)가 정본
+MISCONCEPTIONS_PATH = misconceptions_path("linear_fn")
 PROBLEMS = {p["id"]: p for p in load_problems()}
 
 # S28 이전 build_user_prompt(main `ce489827`)가 이 입력에 낸 글 그대로 — 플래그 0 동작 불변의 기준
@@ -58,7 +60,8 @@ _BEFORE_S28 = (
 # S43(B3)이 힌트 다음에 넣은 단원 용어 블록 한 줄(설정 golden/tutor_glossary.yaml) — 오개념 줄이 아니다.
 # S30 되돌림의 기준은 "오개념 한 줄이 없다"이므로, 기준 글에 이 줄만 더한 것과 한 글자도 같아야 한다.
 # 용어 값은 설정에서 읽는다(B3를 설정으로 고쳐도 이 1단계 테스트가 깨지지 않게 · PR 전 검토 참고)
-_GLOSSARY_LINE_LF = f"단원 용어: {tutor.unit_glossary('linear_fn')}\n"
+# S68: 단원별 용어 표(옛 `tutor.unit_glossary`)를 지웠다 — 용어는 core가 단원 폴더 설정으로 읽는다
+_GLOSSARY_LINE_LF = f"단원 용어: {core_tutor.glossary(load_all()['linear_fn'])}\n"
 _HINT_LINE_END = "주의해 볼래?\n"
 
 # S28이 넣었다가 S30이 되돌린 문장의 앞부분 — 튜터 프롬프트에 다시 나오면 안 된다
@@ -112,10 +115,9 @@ def _capture_ask(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, A
     return seen
 
 
-@pytest.mark.parametrize("engine_name", ["core", "legacy"])
 @pytest.mark.parametrize("flag", ["1", "0"], ids=["flag-on", "flag-off"])
 def test_api_never_sends_a_misconception_to_the_tutor(
-    monkeypatch: pytest.MonkeyPatch, flag: str, engine_name: str
+    monkeypatch: pytest.MonkeyPatch, flag: str
 ) -> None:
     """LF-01(정답 −12) 되묻기 3턴: `0`(M0037)·`999999`(매칭 없음)·`0이요?`(M0037).
 
@@ -123,7 +125,7 @@ def test_api_never_sends_a_misconception_to_the_tutor(
     """
     monkeypatch.setenv(FLAG_ENV, flag)
     monkeypatch.delenv(T1_FLAG_ENV, raising=False)
-    monkeypatch.setenv("GOLDEN_ENGINE", engine_name)  # S66: 기본 core · 옛 길도 같은 성질
+    monkeypatch.delenv("GOLDEN_ENGINE", raising=False)  # S68: 엔진은 core 하나(옛 길 매개변수 삭제)
     seen = _capture_ask(monkeypatch)
     r = client.post("/golden/session", json={"nickname": f"t2a-{flag}-{uuid.uuid4().hex[:6]}"})
     session_id = r.json()["session_id"]
@@ -133,17 +135,15 @@ def test_api_never_sends_a_misconception_to_the_tutor(
         )
         assert r.status_code == 200 and r.json()["kind"] == "tutor_turn"
     assert [text for text, _ in seen] == ["0", "999999", "0이요?"]
-    # 키워드 인자는 엔진의 프롬프트 함수뿐이다 — 오개념 칸은 어느 엔진에서도 넘어가지 않는다
-    want_keys = {"prompt_builder"} if engine_name == "core" else set()
-    assert [set(kwargs) for _, kwargs in seen] == [want_keys] * 3
-    if engine_name == "core":
-        # core는 프롬프트를 함수로 넘긴다 — 그 안에 오개념이 섞여 들어가지 않는지 내용까지 본다.
-        # 첫 되묻기(기록 없음)는 core 프롬프트 함수에 학생 원문만 넣은 결과와 한 글자도 같아야 한다
-        spec = load_all()["linear_fn"]
-        source = next(q for q in read_problems(spec.root) if q["id"] == "LF-01")
-        prompts = [kwargs["prompt_builder"]() for _, kwargs in seen]
-        assert prompts[0] == core_tutor.build_user_prompt(spec, source, [], "0")
-        assert all("M0037" not in prompt for prompt in prompts)
+    # 키워드 인자는 엔진의 프롬프트 함수뿐이다 — 오개념 칸은 넘어가지 않는다
+    assert [set(kwargs) for _, kwargs in seen] == [{"prompt_builder"}] * 3
+    # core는 프롬프트를 함수로 넘긴다 — 그 안에 오개념이 섞여 들어가지 않는지 내용까지 본다.
+    # 첫 되묻기(기록 없음)는 core 프롬프트 함수에 학생 원문만 넣은 결과와 한 글자도 같아야 한다
+    spec = load_all()["linear_fn"]
+    source = next(q for q in read_problems(spec.root) if q["id"] == "LF-01")
+    prompts = [kwargs["prompt_builder"]() for _, kwargs in seen]
+    assert prompts[0] == core_tutor.build_user_prompt(spec, source, [], "0")
+    assert all("M0037" not in prompt for prompt in prompts)
 
 
 # ── 4. 설명·낱말 데이터 ──────────────────────────────────────────────────────────

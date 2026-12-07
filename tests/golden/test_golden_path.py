@@ -22,16 +22,17 @@ UNITS = [
 ]
 
 
-# S65: 엔진 두 개(옛 길 legacy · 새 길 core — `GOLDEN_ENGINE`)마다 같은 e2e를 돈다 → 3단원 × 2엔진 = 6.
-# 엔진은 요청마다 환경변수에서 읽으므로 monkeypatch로 바꾼다. core를 실제로 탔는지는 test_engine.py가 센다.
-ENGINES = ["legacy", "core"]
+# S65: 엔진 두 개(옛 길 legacy · 새 길 core)마다 같은 e2e를 돌았다(3단원 × 2엔진 = 6).
+# S68: 옛 길과 플래그 `GOLDEN_ENGINE`을 지웠다 — 엔진은 core 하나라 3단원 = 3(+혼합 1).
+# 플래그가 남아 있으면 서버가 거부하므로(test_engine.py) 이 테스트는 변수가 없는 상태에서 돈다.
+# core를 실제로 탔는지는 test_engine.py가 센다.
 
 
-@pytest.fixture(params=ENGINES)
-def engine(request, monkeypatch):
-    """이 테스트가 쓸 엔진 — 환경변수 GOLDEN_ENGINE을 그 값으로 둔다(테스트가 끝나면 되돌린다)."""
-    monkeypatch.setenv("GOLDEN_ENGINE", request.param)
-    return request.param
+@pytest.fixture
+def engine(monkeypatch):
+    """엔진 — core 하나. 지운 환경변수 GOLDEN_ENGINE이 없는 상태를 보장한다."""
+    monkeypatch.delenv("GOLDEN_ENGINE", raising=False)
+    return "core"
 
 
 @pytest.mark.parametrize(("unit", "prefix", "nickname"), UNITS, ids=[u[0] for u in UNITS])

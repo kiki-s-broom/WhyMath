@@ -16,9 +16,9 @@
 # main 대상 열린 PR 전부에 라벨 `sim-red`를 붙인다(라벨은 Kiki가 미리 만든다).
 # 스모크 스텝은 러너 명령 자신이다(종료 코드를 래퍼가 가리지 않게 · 파이프·echo 없음).
 #
-# S65: 세 스텝 모두 `--engine core`(새 길 — 단원 폴더 + golden.core). ASGI 모드라 러너가 실행 동안
-# 서버(golden.api:app)도 core 엔진으로 돌리고, 틀린 답 주입도 golden.core.sim.errors로 한다
-# (run_meta.json `engine`·`server_engine`). 가짜 LLM은 그대로다. 서버 기본값은 여전히 legacy(S66에서 바꾼다).
+# S68: 엔진은 core 하나다(옛 길과 러너의 `--engine` 플래그를 지웠다 — S65~S67은 `--engine core`를 붙였다).
+# 문항 은행은 단원 폴더 + golden.core, 틀린 답 주입은 golden.core.sim.errors이고, ASGI 모드라 서버
+# (golden.api:app)도 core로 돈다(run_meta.json `engine`·`server_engine`). 가짜 LLM은 그대로다.
 # 계약 동결: tests/golden/test_sim_nightly_workflow.py.
 name: golden-sim-nightly
 
@@ -94,16 +94,16 @@ jobs:
           python -m pip install -e ../data-pipeline
 
       - name: Sim smoke 120 linear_fn (fake · P1,P2,P5,P7)
-        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit linear_fn --engine core --out-dir "${{ runner.temp }}/sim/linear_fn"
+        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit linear_fn --out-dir "${{ runner.temp }}/sim/linear_fn"
 
       - name: Sim smoke 120 sys_eq (fake · P1,P2,P5,P7)
         if: ${{ !cancelled() }}
-        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit sys_eq --engine core --out-dir "${{ runner.temp }}/sim/sys_eq"
+        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit sys_eq --out-dir "${{ runner.temp }}/sim/sys_eq"
 
       # S59(3단계 지시문 공통 규칙 12 — 야간 스모크는 단원 수 × 120): 세 번째 단원 일차부등식
       - name: Sim smoke 120 linear_ineq (fake · P1,P2,P5,P7)
         if: ${{ !cancelled() }}
-        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit linear_ineq --engine core --out-dir "${{ runner.temp }}/sim/linear_ineq"
+        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit linear_ineq --out-dir "${{ runner.temp }}/sim/linear_ineq"
 
   label-sim-red:
     name: golden-sim-nightly — 빨강이면 열린 PR에 sim-red 라벨

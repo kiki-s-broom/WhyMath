@@ -13,6 +13,10 @@
    테스트 DB의 다른 행을 지우지 않는다.
 6. 앱 결과 화면이 서버 `unit` 값을 그대로 보인다(Flutter가 없는 환경이라 Dart 소스 정적 검사 —
    S43 `test_app_pair_guide.py`와 같은 방식. 위젯 판정은 CI mobile 잡).
+
+S68: 옛 `problems.pick`과 단원별 BKT(`bkt_initial(unit)` · `bkt.update(…, unit)`)를 지웠다. 1번은 서버가
+부르는 core 엔진의 `pick`(`golden.engine.CoreEngine.pick` — 같은 순환 규칙)으로, 4번은 core 숙련도
+(`golden.core.mastery` — 세 단원 같은 상수)로 본다.
 """
 
 from __future__ import annotations
@@ -25,13 +29,20 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
-from golden.mastery import ENGINE_BKT, FLAG_ENV, bkt_initial
-from golden.mastery.bkt import update
+from golden.core import mastery as core_mastery
+from golden.mastery import ENGINE_BKT, FLAG_ENV
 from sqlalchemy import select, text
 
-from golden import problems, store
+from golden import engine, problems, store
 
 client = TestClient(app)
+
+
+def _pick(session_unit: str, cursor: int) -> tuple[problems.Problem, int, int]:
+    """서버 엔진의 pick(core) → (옛 모양 문항, 그 단원 안의 위치, 그 단원 문항 수)."""
+    item, position, total = engine.select({}).pick(session_unit, cursor)
+    return item.problem, position, total
+
 
 _LIB = Path(__file__).resolve().parents[2] / "src" / "mobile" / "lib" / "golden"
 
@@ -68,15 +79,15 @@ def test_pick_alternates_and_each_unit_cycles() -> None:
     lf = problems.load_problems("linear_fn")
     se = problems.load_problems("sys_eq")
     li = problems.load_problems("linear_ineq")
-    ids = [problems.pick("mixed", c)[0]["id"] for c in range(6)]
+    ids = [_pick("mixed", c)[0]["id"] for c in range(6)]
     assert ids == [lf[0]["id"], se[0]["id"], li[0]["id"], lf[1]["id"], se[1]["id"], li[1]["id"]]
     # 단원마다 따로 순환한다 — 커서 3n-1은 일차부등식의 마지막, 3n은 일차함수 처음으로 돌아간다
     last = 3 * len(li) - 1
-    assert problems.pick("mixed", last)[0]["id"] == li[-1]["id"]
-    assert problems.pick("mixed", 3 * len(lf))[0]["id"] == lf[0]["id"]
+    assert _pick("mixed", last)[0]["id"] == li[-1]["id"]
+    assert _pick("mixed", 3 * len(lf))[0]["id"] == lf[0]["id"]
     # 번호(index)는 그 단원 안의 위치다
-    assert problems.pick("mixed", 4)[1:] == (1, len(se))
-    assert problems.pick("mixed", 5)[1:] == (1, len(li))
+    assert _pick("mixed", 4)[1:] == (1, len(se))
+    assert _pick("mixed", 5)[1:] == (1, len(li))
 
 
 def test_single_unit_pick_is_unchanged() -> None:
@@ -84,7 +95,7 @@ def test_single_unit_pick_is_unchanged() -> None:
     for unit in ("linear_fn", "sys_eq", "linear_ineq"):
         items = problems.load_problems(unit)
         for cursor in (0, 1, len(items) - 1, len(items), len(items) + 5):
-            assert problems.pick(unit, cursor) == (
+            assert _pick(unit, cursor) == (
                 items[cursor % len(items)],
                 cursor % len(items),
                 len(items),
@@ -105,7 +116,9 @@ def test_mixed_answer_accepts_both_units_problems_only() -> None:
 
 
 def test_mixed_needs_both_units_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert problems.known_session_units() == ("linear_fn", "sys_eq", "linear_ineq", "mixed")
+    # S68: 순서는 단원 폴더 순(`load_all` · 폴더 이름 순)이다 — S66부터 기본이던 core 엔진의 순서와 같다
+    # (옛 `UNIT_PROBLEM_FILES` 표 순서 linear_fn·sys_eq·linear_ineq는 옛 길과 함께 지웠다)
+    assert problems.known_session_units() == ("linear_fn", "linear_ineq", "sys_eq", "mixed")
     monkeypatch.setenv("GOLDEN_UNITS", "linear_fn")
     assert problems.known_session_units() == ("linear_fn",)
     # S59: 세 단원 중 하나라도 꺼져 있으면 mixed도 받지 않는다
@@ -144,8 +157,8 @@ def test_shadow_rows_carry_unit_and_bkt_prior_is_per_unit(
     sid = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"}).json()
     first = _solve_current(sid["session_id"])  # 일차함수
     second = _solve_current(sid["session_id"])  # 연립 — prior는 일차함수 값이 아니라 시작값
-    one_step = update(bkt_initial("linear_fn"), True, "linear_fn")
-    sys_eq_step = update(bkt_initial("sys_eq"), True, "sys_eq")
+    one_step = core_mastery.update(core_mastery.initial(), True)
+    sys_eq_step = core_mastery.update(core_mastery.initial(), True)  # 연립 prior = 시작값
     assert (first["unit"], second["unit"]) == ("linear_fn", "sys_eq")
     assert first["mastery"] == round(one_step, 2)
     assert second["mastery"] == round(sys_eq_step, 2)
