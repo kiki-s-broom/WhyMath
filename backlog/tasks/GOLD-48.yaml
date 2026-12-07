@@ -37,6 +37,7 @@ artifacts:
   - "#2082 초안 — S66 진행 중(두 엔진 비교 런북·추출기 작성 중)"
   - "https://github.com/kiki-s-broom/WhyMath/pull/2082 (S66 런북·추출기 · 1회차)"
   - "https://github.com/kiki-s-broom/WhyMath/pull/2084 (S66 관문 ② go · 기본 엔진 core)"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2085 (S67 클라우드 몫 — 추출기·시험·Kiki 머신 런북 · Kiki 머신 대기)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -92,4 +93,6 @@ notes: |-
   [정정 2026-12-07] S66 런북 PR 머지 증적 append
 
   [정정 2026-12-07] S66 전환 PR 증적
+
+  [정정 2026-12-07] S67 진행 메모: 클라우드 몫 완료, 15세션 실행은 Kiki 머신 대기
 updated: 2026-12-07
