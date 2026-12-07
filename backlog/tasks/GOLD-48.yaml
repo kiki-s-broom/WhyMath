@@ -36,6 +36,7 @@ artifacts:
   - "#2081 열림 — S65 관문 ① go(새 M1 정의로 같은 기록 360세션 재판정 · 세 단원 M1 0 · unseen 0) · S65 결과 완료 · 다음 S66"
   - "#2082 초안 — S66 진행 중(두 엔진 비교 런북·추출기 작성 중)"
   - "https://github.com/kiki-s-broom/WhyMath/pull/2082 (S66 런북·추출기 · 1회차)"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2084 (S66 관문 ② go · 기본 엔진 core)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -89,4 +90,6 @@ notes: |-
   [정정 2026-12-06] S66 착수 메모
 
   [정정 2026-12-07] S66 런북 PR 머지 증적 append
+
+  [정정 2026-12-07] S66 전환 PR 증적
 updated: 2026-12-07
