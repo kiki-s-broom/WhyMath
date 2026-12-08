@@ -300,3 +300,16 @@ grep을 피하려고 변수 이름을 바꾸지 않았다(S65가 `sim/run.py`에
 | `rescue/ledger.py` 4 · `api.py:163` 1 · `store.py` 2 | 손대지 않음(위 표의 이유 그대로) |
 
 남은 11줄 중 단원마다 다른 동작을 고르는 분기는 없다 — 0줄이 아니므로 「grep 0」 기준으로는 여전히 **일부 완료**다. grep을 피하려고 이름·문법을 바꾸지 않았다.
+
+
+### S68R2 — 완료 기준 ① 교체 뒤 (2026-12-08 · Kiki 결정)
+
+옛 기준(위 grep 0줄)은 단원을 열쇠로 쓰는 줄과 단원 분기를 가리지 못해, Kiki 결정으로 기계 검사 3종으로 바꿨다(`golden/DECISIONS_AUTO.md` S68R2 줄).
+
+| 검사 | 결과 |
+| --- | --- |
+| 단원 변수와 문자열 상수의 비교(AST · `tests/golden/test_unit_literal_guard.py`) | **0줄** |
+| `core/` 단원 ID·이름(`tests/golden/test_core_no_unit_strings.py`) | **0줄** |
+| `units/` 밖 단원 ID 문자열 = 허용 목록(`golden/unit_literal_allowlist.json`) | **16 = 16** · 그중 임시 2개(`content/review.py` 단원 표 · S70 완료 시 만료) |
+
+위 grep(11줄)은 기록으로 남긴다 — 이제 판정에 쓰지 않는다.
