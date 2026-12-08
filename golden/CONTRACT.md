@@ -285,3 +285,18 @@ grep을 피하려고 변수 이름을 바꾸지 않았다(S65가 `sim/run.py`에
 
 `core/` 코드(`*.py`·`*.yaml`)에는 `linear_fn`·`sys_eq`·`linear_ineq` 문자열이 없다(지시문 S68 4단계 · 0줄). 설계 기록
 `core/DESIGN.md`에는 예시·이력 문장으로 6줄이 있다(S61~S64 작성 · S68 전부터 있었다 · 코드가 읽지 않는다) — 기록이라 고치지 않았다.
+
+### S68R1 — 표 세 개를 단원 폴더·core로 옮긴 뒤 (2026-12-08)
+
+같은 검사 명령 · 기록 `golden/reports_phase3/S68/grep_after_r1.txt`(**11줄** · 14 → 11). 특성화 테스트
+`tests/golden/test_s68r1_characterization.py`(스냅숏 `tests/golden/characterization/*_legacy.json`)가 옮기기 전 출력을 동결한다.
+
+| 줄 | S68R1 처리 |
+| --- | --- |
+| `content/generate.py:894·900` (2) | **지웠다** — 재생성 폴더·단원 문항 경로가 한 규칙이 됐다(`golden/content/<단원>/regen/r<N>` · `units/<단원>/problems.json`). 옛 `golden/content/regen/`은 `golden/content/sys_eq/regen/`으로 옮겼다 |
+| `eval/misconception.py:84` (1) | **지웠다** — T2 매칭표는 `golden/data/misconception_answers_*.json` 대신 core `answer_rows(단원 명세, 단원 문항)`로 그때그때 만든다(`T2_MATCHER_VERSION` 그대로 · 표 내용 동일 = 특성화) |
+| `eval/misconception.py:110` (옛 132) | 남김 — `unit` 인자가 없을 때만 문항 칸으로 단원을 정하는 기본값이다(단원마다 다른 동작이 아님 · `problems.unit_of`는 LATER S68 줄) |
+| `sim/metrics.py:595·655·658` (옛 607·667·670) | 남김 — 표 조회 가드 · 단원 모름(None) 세기 · 칸 만들기. 표는 이제 단원 폴더 `glossary.md`(`core.tutor.terms`)에서 읽는다. `golden/tutor_glossary.yaml`은 지웠다 |
+| `rescue/ledger.py` 4 · `api.py:163` 1 · `store.py` 2 | 손대지 않음(위 표의 이유 그대로) |
+
+남은 11줄 중 단원마다 다른 동작을 고르는 분기는 없다 — 0줄이 아니므로 「grep 0」 기준으로는 여전히 **일부 완료**다. grep을 피하려고 이름·문법을 바꾸지 않았다.
