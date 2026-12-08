@@ -1,0 +1,454 @@
+{
+  "made_by": "S68R1 옮기기 직전 golden.content.generate·review 경로 규칙 · HEAD 981d5e69",
+  "units": {
+    "sys_eq": {
+      "spec_hash": "ee4d35ee0d19",
+      "regen_run_dir": {
+        "1": "golden/content/regen/r1",
+        "2": "golden/content/regen/r2",
+        "3": "golden/content/regen/r3"
+      },
+      "regen_run_dir_exists": {
+        "1": true,
+        "2": false,
+        "3": false
+      },
+      "unit_problems_path": "golden/data/problems_sys_eq.json",
+      "unit_problems_sha256": "2130f855d58537353bb61b997db8866cdf777df8a02605da63da4bf229672a5f",
+      "review_paths": {
+        "candidates": "golden/content/candidates.jsonl",
+        "report": "golden/content/verify_report.json",
+        "decisions": "golden/content/review_decisions.txt",
+        "problems": "golden/data/problems_sys_eq.json",
+        "provenance": "golden/data/problems_sys_eq_provenance.json"
+      },
+      "review_provenance_sha256": "45df8cae0524964ea6e6cc606e475af2ad6401843913f4fc88d70b96e763882e",
+      "misconceptions_path": "golden/data/misconceptions_sys_eq.json",
+      "misconceptions_sha256": "47ccc84b0790547252ded9c490c51b8c5059dd936adeab83092299a77c8b0d29",
+      "regen_targets": {
+        "SE-01": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021",
+            "M0029"
+          ]
+        },
+        "SE-02": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0029"
+          ]
+        },
+        "SE-03": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0029"
+          ]
+        },
+        "SE-04": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0029",
+            "M0021"
+          ]
+        },
+        "SE-05": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0029",
+            "M0021"
+          ]
+        },
+        "SE-06": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0029"
+          ]
+        },
+        "SE-07": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "SE-08": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "SE-09": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "SE-10": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0566"
+          ]
+        },
+        "SE-11": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0018",
+            "M0566"
+          ]
+        },
+        "SE-12": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0566",
+            "M0021"
+          ]
+        },
+        "SE-13": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0566",
+            "M0029"
+          ]
+        },
+        "SE-14": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0017"
+          ]
+        },
+        "SE-15": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0566"
+          ]
+        },
+        "SE-16": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0566"
+          ]
+        },
+        "SE-17": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "SE-18": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0566",
+            "M0021"
+          ]
+        },
+        "SE-19": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "SE-20": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0017"
+          ]
+        },
+        "SE-21": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0018"
+          ]
+        },
+        "SE-22": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0566"
+          ]
+        },
+        "SE-23": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0017",
+            "M0018"
+          ]
+        },
+        "SE-24": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0018",
+            "M0017"
+          ]
+        },
+        "SE-25": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0022",
+            "M0017"
+          ]
+        },
+        "SE-26": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0018",
+            "M0022"
+          ]
+        },
+        "SE-27": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "SE-28": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0018",
+            "M0017"
+          ]
+        },
+        "SE-29": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0017",
+            "M0018"
+          ]
+        },
+        "SE-30": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0566",
+            "M0029"
+          ]
+        }
+      }
+    },
+    "linear_ineq": {
+      "spec_hash": "572a472da2af",
+      "regen_run_dir": {
+        "1": "golden/content/linear_ineq/regen/r1",
+        "2": "golden/content/linear_ineq/regen/r2",
+        "3": "golden/content/linear_ineq/regen/r3"
+      },
+      "regen_run_dir_exists": {
+        "1": false,
+        "2": false,
+        "3": true
+      },
+      "unit_problems_path": "golden/data/problems_linear_ineq.json",
+      "unit_problems_sha256": "f94e6dc7877bc2bb529c901ae28f782cf2407c139f7cdd26c06f41a920f70095",
+      "review_paths": {
+        "candidates": "golden/content/linear_ineq/candidates.jsonl",
+        "report": "golden/content/linear_ineq/verify_report.json",
+        "decisions": "golden/content/linear_ineq/review_decisions.txt",
+        "problems": "golden/data/problems_linear_ineq.json",
+        "provenance": "golden/data/problems_linear_ineq_provenance.json"
+      },
+      "review_provenance_sha256": "0fb8b4111ffa0ee860535729ae11eb2c251043e964d5c2cf24b35ef94ac4e0e3",
+      "misconceptions_path": "golden/data/misconceptions_linear_ineq.json",
+      "misconceptions_sha256": "8c8de22ca9f8e2c38fb9f8c5294e9d7cf59f86c0c095b0d569099d7c60fc9570",
+      "regen_targets": {
+        "LI-01": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-02": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-03": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-04": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0564",
+            "M0028"
+          ]
+        },
+        "LI-05": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-06": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-07": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0564",
+            "M0021"
+          ]
+        },
+        "LI-08": {
+          "difficulty": 1,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-09": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0564",
+            "M0028"
+          ]
+        },
+        "LI-10": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0565",
+            "M0564"
+          ]
+        },
+        "LI-11": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-12": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-13": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "LI-14": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0564",
+            "M0021"
+          ]
+        },
+        "LI-15": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "LI-16": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0028"
+          ]
+        },
+        "LI-17": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "LI-18": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0564",
+            "M0021"
+          ]
+        },
+        "LI-19": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-20": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-21": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-22": {
+          "difficulty": 2,
+          "misconception_ids": [
+            "M0021"
+          ]
+        },
+        "LI-23": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0022",
+            "M0021"
+          ]
+        },
+        "LI-24": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0564",
+            "M0028"
+          ]
+        },
+        "LI-25": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0565"
+          ]
+        },
+        "LI-26": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0022",
+            "M0564"
+          ]
+        },
+        "LI-27": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0565"
+          ]
+        },
+        "LI-28": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0564"
+          ]
+        },
+        "LI-29": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0022"
+          ]
+        },
+        "LI-30": {
+          "difficulty": 3,
+          "misconception_ids": [
+            "M0564",
+            "M0022"
+          ]
+        }
+      }
+    }
+  },
+  "regen_run_dir_default": "golden/content/regen/r1",
+  "regen_r1_files_sha256": {
+    "candidates.jsonl": "4793e27c201d680721b4c5d47bf7ef80795a4410536bcebf44ee99d7fbb0e97a",
+    "generate_rejects.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "regen_result.json": "d293878965188ddcf13e4623ba3c113965bca9fa92d4c197a2a30982e7782f18",
+    "review_decisions.txt": "e064b922af82b2788ef3e890af5018490fef9ad2293827fde7700db19db2e2ec",
+    "review_queue.md": "60c7bd96f4751419a2e61e985173eb0d6ad562becaeea7d1b7572b82ff8e78fb",
+    "summary_A.json": "7476005b4b30e9d91a3c7180792c2e392c5582721e7e02eac7ef1447b333cb49",
+    "summary_B.json": "ad05fc66934faef000064c6694f6f0d577810be66105d59ebc71cd65849122d1",
+    "verify_report.json": "c86c45e1200ab707944ea58edc6c22aafedb13a9e18dd8917079758bd15c33c8"
+  }
+}

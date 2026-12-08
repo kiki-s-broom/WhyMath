@@ -1,0 +1,1123 @@
+{
+  "made_by": "S68R1 옮기기 직전 golden.sim.metrics.load_glossary(golden/tutor_glossary.yaml) · HEAD 981d5e69",
+  "source_sha256": "ecac57fac9378f79708413ab48eea5e4494acdd863644dfaa44530a3c40903e9",
+  "glossary": {
+    "linear_fn": [
+      "기울기",
+      "절편",
+      "대입"
+    ],
+    "sys_eq": [
+      "가감법",
+      "대입법",
+      "순서쌍",
+      "두 식을 모두 만족하는 값"
+    ],
+    "linear_ineq": [
+      "부등호",
+      "부등호의 방향",
+      "해의 범위",
+      "양변에 음수를 곱하거나 나눌 때"
+    ]
+  },
+  "foreign_terms": {
+    "linear_fn": [
+      "가감법",
+      "대입법",
+      "순서쌍",
+      "두 식을 모두 만족하는 값",
+      "부등호",
+      "부등호의 방향",
+      "해의 범위",
+      "양변에 음수를 곱하거나 나눌 때"
+    ],
+    "sys_eq": [
+      "기울기",
+      "절편",
+      "대입",
+      "부등호",
+      "부등호의 방향",
+      "해의 범위",
+      "양변에 음수를 곱하거나 나눌 때"
+    ],
+    "linear_ineq": [
+      "기울기",
+      "절편",
+      "대입",
+      "가감법",
+      "대입법",
+      "순서쌍",
+      "두 식을 모두 만족하는 값"
+    ]
+  },
+  "texts": [
+    "기울기을 떠올려 볼까요?",
+    "절편을 떠올려 볼까요?",
+    "대입을 떠올려 볼까요?",
+    "가감법을 떠올려 볼까요?",
+    "대입법을 떠올려 볼까요?",
+    "순서쌍을 떠올려 볼까요?",
+    "두 식을 모두 만족하는 값을 떠올려 볼까요?",
+    "부등호을 떠올려 볼까요?",
+    "부등호의 방향을 떠올려 볼까요?",
+    "해의 범위을 떠올려 볼까요?",
+    "양변에 음수를 곱하거나 나눌 때을 떠올려 볼까요?",
+    "대입법으로 풀어 볼까요?",
+    "x에 2를 대입하면 어떻게 될까요?",
+    "기울기와 부등호의 방향을 함께 봐요",
+    "순서쌍과 해의 범위, 절편을 모두 봐요",
+    "어디가 막혔어요?"
+  ],
+  "term_hits": {
+    "linear_fn": {
+      "기울기을 떠올려 볼까요?": [],
+      "절편을 떠올려 볼까요?": [],
+      "대입을 떠올려 볼까요?": [],
+      "가감법을 떠올려 볼까요?": [
+        "가감법"
+      ],
+      "대입법을 떠올려 볼까요?": [
+        "대입법"
+      ],
+      "순서쌍을 떠올려 볼까요?": [
+        "순서쌍"
+      ],
+      "두 식을 모두 만족하는 값을 떠올려 볼까요?": [
+        "두 식을 모두 만족하는 값"
+      ],
+      "부등호을 떠올려 볼까요?": [
+        "부등호"
+      ],
+      "부등호의 방향을 떠올려 볼까요?": [
+        "부등호의 방향"
+      ],
+      "해의 범위을 떠올려 볼까요?": [
+        "해의 범위"
+      ],
+      "양변에 음수를 곱하거나 나눌 때을 떠올려 볼까요?": [
+        "양변에 음수를 곱하거나 나눌 때"
+      ],
+      "대입법으로 풀어 볼까요?": [
+        "대입법"
+      ],
+      "x에 2를 대입하면 어떻게 될까요?": [],
+      "기울기와 부등호의 방향을 함께 봐요": [
+        "부등호의 방향"
+      ],
+      "순서쌍과 해의 범위, 절편을 모두 봐요": [
+        "순서쌍",
+        "해의 범위"
+      ],
+      "어디가 막혔어요?": []
+    },
+    "sys_eq": {
+      "기울기을 떠올려 볼까요?": [
+        "기울기"
+      ],
+      "절편을 떠올려 볼까요?": [
+        "절편"
+      ],
+      "대입을 떠올려 볼까요?": [
+        "대입"
+      ],
+      "가감법을 떠올려 볼까요?": [],
+      "대입법을 떠올려 볼까요?": [],
+      "순서쌍을 떠올려 볼까요?": [],
+      "두 식을 모두 만족하는 값을 떠올려 볼까요?": [],
+      "부등호을 떠올려 볼까요?": [
+        "부등호"
+      ],
+      "부등호의 방향을 떠올려 볼까요?": [
+        "부등호의 방향"
+      ],
+      "해의 범위을 떠올려 볼까요?": [
+        "해의 범위"
+      ],
+      "양변에 음수를 곱하거나 나눌 때을 떠올려 볼까요?": [
+        "양변에 음수를 곱하거나 나눌 때"
+      ],
+      "대입법으로 풀어 볼까요?": [],
+      "x에 2를 대입하면 어떻게 될까요?": [
+        "대입"
+      ],
+      "기울기와 부등호의 방향을 함께 봐요": [
+        "기울기",
+        "부등호의 방향"
+      ],
+      "순서쌍과 해의 범위, 절편을 모두 봐요": [
+        "절편",
+        "해의 범위"
+      ],
+      "어디가 막혔어요?": []
+    },
+    "linear_ineq": {
+      "기울기을 떠올려 볼까요?": [
+        "기울기"
+      ],
+      "절편을 떠올려 볼까요?": [
+        "절편"
+      ],
+      "대입을 떠올려 볼까요?": [
+        "대입"
+      ],
+      "가감법을 떠올려 볼까요?": [
+        "가감법"
+      ],
+      "대입법을 떠올려 볼까요?": [
+        "대입법"
+      ],
+      "순서쌍을 떠올려 볼까요?": [
+        "순서쌍"
+      ],
+      "두 식을 모두 만족하는 값을 떠올려 볼까요?": [
+        "두 식을 모두 만족하는 값"
+      ],
+      "부등호을 떠올려 볼까요?": [],
+      "부등호의 방향을 떠올려 볼까요?": [],
+      "해의 범위을 떠올려 볼까요?": [],
+      "양변에 음수를 곱하거나 나눌 때을 떠올려 볼까요?": [],
+      "대입법으로 풀어 볼까요?": [
+        "대입법"
+      ],
+      "x에 2를 대입하면 어떻게 될까요?": [
+        "대입"
+      ],
+      "기울기와 부등호의 방향을 함께 봐요": [
+        "기울기"
+      ],
+      "순서쌍과 해의 범위, 절편을 모두 봐요": [
+        "절편",
+        "순서쌍"
+      ],
+      "어디가 막혔어요?": []
+    }
+  },
+  "sessions": [
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "기울기을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "기울기",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "절편을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "절편",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "가감법을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "가감법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입법을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "순서쌍을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "순서쌍",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "두 식을 모두 만족하는 값을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "두 식을 모두 만족하는 값",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "부등호을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "부등호",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "부등호의 방향을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "부등호의 방향",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "해의 범위을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "해의 범위",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "양변에 음수를 곱하거나 나눌 때을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "양변에 음수를 곱하거나 나눌 때",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입법으로 풀어 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "기울기",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "x에 2를 대입하면 어떻게 될까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "절편",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "기울기와 부등호의 방향을 함께 봐요",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "순서쌍과 해의 범위, 절편을 모두 봐요",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "가감법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LF-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "어디가 막혔어요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "기울기을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "기울기",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "절편을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "절편",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "가감법을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "가감법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입법을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "순서쌍을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "순서쌍",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "두 식을 모두 만족하는 값을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "두 식을 모두 만족하는 값",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "부등호을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "부등호",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "부등호의 방향을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "부등호의 방향",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "해의 범위을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "해의 범위",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "양변에 음수를 곱하거나 나눌 때을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "양변에 음수를 곱하거나 나눌 때",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입법으로 풀어 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "기울기",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "x에 2를 대입하면 어떻게 될까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "절편",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "기울기와 부등호의 방향을 함께 봐요",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "순서쌍과 해의 범위, 절편을 모두 봐요",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "가감법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "SE-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "어디가 막혔어요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "기울기을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "기울기",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "절편을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "절편",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "가감법을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "가감법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입법을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "순서쌍을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "순서쌍",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "두 식을 모두 만족하는 값을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "두 식을 모두 만족하는 값",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "부등호을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "부등호",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "부등호의 방향을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "부등호의 방향",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "해의 범위을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "해의 범위",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "양변에 음수를 곱하거나 나눌 때을 떠올려 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "양변에 음수를 곱하거나 나눌 때",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "대입법으로 풀어 볼까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "기울기",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "x에 2를 대입하면 어떻게 될까요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "절편",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "기울기와 부등호의 방향을 함께 봐요",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-01",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "순서쌍과 해의 범위, 절편을 모두 봐요",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "가감법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": "LI-02",
+      "turns": [
+        {
+          "n": 1,
+          "student": "학생",
+          "tutor": "어디가 막혔어요?",
+          "kind": "tutor_turn"
+        },
+        {
+          "n": 2,
+          "student": "학생",
+          "tutor": "대입법",
+          "kind": "graded"
+        }
+      ]
+    },
+    {
+      "persona": "P2",
+      "problem_id": null,
+      "turns": []
+    }
+  ],
+  "unit_by_problem": {
+    "LF-01": "linear_fn",
+    "LF-02": "linear_fn",
+    "SE-01": "sys_eq",
+    "SE-02": "sys_eq",
+    "LI-01": "linear_ineq",
+    "LI-02": "linear_ineq"
+  },
+  "unit_confusion": {
+    "sessions": 32,
+    "turns": 32,
+    "checked_sessions": 48,
+    "checked_turns": 48,
+    "unknown_unit_sessions": 1,
+    "threshold": "기록만",
+    "by_unit": {
+      "linear_fn": {
+        "checked_sessions": 16,
+        "checked_turns": 16,
+        "sessions": 11,
+        "turns": 11
+      },
+      "sys_eq": {
+        "checked_sessions": 16,
+        "checked_turns": 16,
+        "sessions": 10,
+        "turns": 10
+      },
+      "linear_ineq": {
+        "checked_sessions": 16,
+        "checked_turns": 16,
+        "sessions": 11,
+        "turns": 11
+      }
+    },
+    "by_term": {
+      "가감법": 2,
+      "기울기": 4,
+      "대입": 4,
+      "대입법": 4,
+      "두 식을 모두 만족하는 값": 2,
+      "부등호": 2,
+      "부등호의 방향": 4,
+      "순서쌍": 4,
+      "양변에 음수를 곱하거나 나눌 때": 2,
+      "절편": 4,
+      "해의 범위": 4
+    },
+    "problem_ids": [
+      "LF-01",
+      "LF-02",
+      "LI-01",
+      "LI-02",
+      "SE-01",
+      "SE-02"
+    ]
+  }
+}
