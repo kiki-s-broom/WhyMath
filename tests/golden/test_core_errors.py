@@ -21,7 +21,6 @@ import yaml
 from golden.core import loader
 from golden.core.contract import UnitSpec, read_problems
 from golden.core.sim import errors as core
-from golden.eval.misconception import answers_path
 
 _REPO = Path(__file__).resolve().parents[2]
 _ALL_UNITS = loader.load_all()
@@ -37,9 +36,12 @@ _UNITS = {name: spec for name, spec in _ALL_UNITS.items() if name in _SNAPSHOT["
 assert len(_UNITS) >= 3  # 공허한 통과 방지 — 교집합이 비면 수집에서 멈춘다
 
 
-def _answer_file(name: str) -> Path:
-    """단원 → 매칭용 표 커밋본(옛 길의 파일 이름 규칙 그대로 · T2 매칭표는 `golden/data`에 남는다)."""
-    return answers_path(name)
+# 매칭용 표 커밋본(S27·S43·S59) — S68R1이 파일을 지우고 지우기 직전 글을 스냅숏에 남겼다
+_T2_SNAPSHOT = json.loads(
+    (Path(__file__).parent / "characterization" / "t2_answers_legacy.json").read_text(
+        encoding="utf-8"
+    )
+)["units"]
 
 
 # 어느 표에도 없는 입력(오타) · 만들 수 없는 OP 코드
@@ -114,7 +116,7 @@ def test_topic_misconception_matches_old(unit: str) -> None:
 @pytest.mark.parametrize("unit", sorted(_UNITS))
 def test_answer_rows_match_committed_matching_table(unit: str) -> None:
     spec = _UNITS[unit]
-    committed = json.loads(_answer_file(unit).read_text(encoding="utf-8"))
+    committed = _T2_SNAPSHOT[unit]
     rows = core.answer_rows(spec, read_problems(spec.root))
     assert rows == committed["answers"]
     assert len(rows) == committed["count"] > 0

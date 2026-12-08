@@ -10,7 +10,7 @@
 답 유형(`pair`·`range`)은 스펙의 `answer_type`으로 가른다 — 단원 이름으로 가르지 않는다.
 
 결함 문항은 `generate --regenerate SE-xx`(스펙 부분집합) → `verify` → `review --regenerate SE-xx`로
-같은 파이프라인을 다시 탄다(S48 · 회차 폴더 `golden/content/regen/r<회차>/`).
+같은 파이프라인을 다시 탄다(S48 · 회차 폴더 `golden/content/<단원>/regen/r<회차>/` · S68R1).
 
 문항은 이 파이프라인으로만 만든다(손으로 쓰지 않는다 · 지시문 공통 규칙 6).
 """

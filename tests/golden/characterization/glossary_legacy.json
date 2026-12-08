@@ -1,6 +1,38 @@
 {
   "made_by": "S68R1 옮기기 직전 golden.sim.metrics.load_glossary(golden/tutor_glossary.yaml) · HEAD 981d5e69",
   "source_sha256": "ecac57fac9378f79708413ab48eea5e4494acdd863644dfaa44530a3c40903e9",
+  "source_file": "golden/tutor_glossary.yaml",
+  "source_yaml": {
+    "schema": "golden.tutor_glossary.v1",
+    "units": {
+      "linear_fn": {
+        "name_ko": "일차함수",
+        "terms": [
+          "기울기",
+          "절편",
+          "대입"
+        ]
+      },
+      "sys_eq": {
+        "name_ko": "연립일차방정식",
+        "terms": [
+          "가감법",
+          "대입법",
+          "순서쌍",
+          "두 식을 모두 만족하는 값"
+        ]
+      },
+      "linear_ineq": {
+        "name_ko": "일차부등식",
+        "terms": [
+          "부등호",
+          "부등호의 방향",
+          "해의 범위",
+          "양변에 음수를 곱하거나 나눌 때"
+        ]
+      }
+    }
+  },
   "glossary": {
     "linear_fn": [
       "기울기",

@@ -1,4 +1,4 @@
-"""불일치 검토 반영 · 30개 확정 — Kiki 판정을 읽어 `problems_sys_eq.json`을 쓴다(S39 · 인용 F-Q2).
+"""불일치 검토 반영 · 30개 확정 — Kiki 판정을 읽어 단원 폴더 `problems.json`을 쓴다(S39 · F-Q2).
 
 [무엇을 지키나 · 지시문 S39 할 일 2~3]
 - 통과 집합 = V4 합의 통과 ∪ Kiki가 살린 불일치. Kiki 판정에 없는 불일치는 탈락이다
@@ -18,7 +18,14 @@
   (ASCII 부등호 `<`·`>`·`<=`·`>=` · 공백 하나씩 — `canonical_range`).
 - 중복은 `verify.combo_key(cand, "range")`(계수·상수·부등호 방향), 힌트 검사는 경계값 하나를
   정답 성분으로 본다(값 기준 · 부호 포함 — `-5`는 5와 다르다).
-- 2단계(연립 · pair) 동작과 기본 경로는 그대로다(`--spec`을 주지 않으면 연립 스펙).
+- 2단계(연립 · pair) 동작은 그대로다(`--spec`을 주지 않으면 연립 스펙).
+
+[S68R1 — 확정 파일 경로 규칙 하나]
+확정 문항·출처 사이드카는 어느 단원이든 단원 폴더(`units/<unit>/problems.json`·
+`problems_provenance.json` · core 로더의 `units_dir()`)에 쓴다. 옛 경로 사본
+(`golden/data/problems_<unit>.json`·`…_provenance.json`)과 연립 상수
+(`PROBLEMS_PATH`·`PROVENANCE_PATH`)를 지웠다 — 사본은 단원 폴더 파일과 바이트까지 같았다
+(지우기 직전 sha256은 `tests/golden/characterization/content_paths_legacy.json`).
 """
 
 from __future__ import annotations
@@ -45,14 +52,15 @@ from golden.content.generate import (
 )
 from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
 from golden.content.verify import combo_key, load_candidates, v2_reasons
+from golden.core.loader import units_dir
 
 CONTENT_ROOT = REPO_ROOT / "golden" / "content"
-DATA_DIR = REPO_ROOT / "golden" / "data"
 CANDIDATES_PATH = CONTENT_ROOT / "candidates.jsonl"
 REPORT_PATH = CONTENT_ROOT / "verify_report.json"
 DECISIONS_PATH = CONTENT_ROOT / "review_decisions.txt"
-PROBLEMS_PATH = DATA_DIR / "problems_sys_eq.json"
-PROVENANCE_PATH = DATA_DIR / "problems_sys_eq_provenance.json"
+# 단원 폴더의 확정 파일 이름(문항 = Subject Contract 필수 파일 · 출처 사이드카는 공통 규칙 14)
+PROBLEMS_FILE = "problems.json"
+PROVENANCE_FILE = "problems_provenance.json"
 
 # 단원 → 후보·검증 보고·판정 파일이 사는 폴더(데이터 표). 2단계 연립은 content/ 바로 아래에 두었고
 # (S37~S39 · 옮기지 않는다) 3단계부터는 파이프라인(S57)이 단원 폴더 content/<unit>/에 쓴다.
@@ -96,15 +104,15 @@ class UnitPaths:
 def unit_paths(spec: Spec) -> UnitPaths:
     """스펙의 `unit`으로 경로를 정한다 — 연립(2단계)은 위 상수 그대로, 그 밖은 단원 폴더.
 
-    확정 파일은 어느 단원이든 `golden/data/problems_<unit>.json`과 `…_provenance.json`이다.
+    확정 파일은 어느 단원이든 단원 폴더의 `problems.json`과 `problems_provenance.json`이다(S68R1).
     """
     content = UNIT_CONTENT_DIRS.get(spec.unit, CONTENT_ROOT / spec.unit)
     return UnitPaths(
         candidates=content / "candidates.jsonl",
         report=content / "verify_report.json",
         decisions=content / "review_decisions.txt",
-        problems=DATA_DIR / f"problems_{spec.unit}.json",
-        provenance=DATA_DIR / f"problems_{spec.unit}_provenance.json",
+        problems=units_dir() / spec.unit / PROBLEMS_FILE,
+        provenance=units_dir() / spec.unit / PROVENANCE_FILE,
     )
 
 
@@ -507,7 +515,7 @@ def answer_sign_counts(problems: Sequence[dict[str, Any]]) -> dict[str, int]:
 
 
 # ── 재생성 교체(S48 · --regenerate) ──────────────────────────────────────────
-# 재생성 후보(`golden/content/regen/r<회차>/`)의 검증 결과와 (필요하면) Kiki 판정을 읽어
+# 재생성 후보(`golden/content/<단원>/regen/r<회차>/`)의 검증 결과와 (필요하면) Kiki 판정을 읽어
 # 결함 자리를 같은 `SE-xx` ID로 교체한다. 고르는 규칙은 S39와 같다(합의 통과 → 살린 불일치,
 # 각각 cand_id 순 · 같은 식 중복 금지 · 힌트에 정답 성분 금지 · V2 재검산).
 # 교체 전 문항은 보관 폴더로 옮긴다(삭제 금지).
@@ -975,11 +983,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--decisions", type=Path, default=None, help="기본: 단원 폴더의 판정 파일")
     parser.add_argument("--report", type=Path, default=None, help="기본: 단원 폴더의 검증 보고")
     parser.add_argument("--candidates", type=Path, default=None, help="기본: 단원 폴더의 후보")
+    parser.add_argument("--out", type=Path, default=None, help="기본: 단원 폴더의 problems.json")
     parser.add_argument(
-        "--out", type=Path, default=None, help="기본: golden/data/problems_<단원>.json"
-    )
-    parser.add_argument(
-        "--provenance", type=Path, default=None, help="기본: problems_<단원>_provenance.json"
+        "--provenance", type=Path, default=None, help="기본: 단원 폴더의 problems_provenance.json"
     )
     parser.add_argument("--force", action="store_true", help="이미 있는 문항 파일을 덮어쓴다")
     parser.add_argument(
@@ -994,7 +1000,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--regen-dir",
         type=Path,
         default=None,
-        help="회차 폴더(기본: 연립 regen/r<회차> · 그 밖 <단원>/regen/r<회차>)",
+        help="회차 폴더(기본: golden/content/<단원>/regen/r<회차>)",
     )
     parser.add_argument("--archive-dir", type=Path, default=ARCHIVE_DIR)
     parser.add_argument(

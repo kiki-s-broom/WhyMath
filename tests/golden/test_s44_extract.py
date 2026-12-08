@@ -25,7 +25,11 @@ _PERSONAS = ("P1", "P2", "P3", "P4")
 
 
 def _problems() -> list[dict[str, Any]]:
-    data = json.loads((_REPO / "golden" / "data" / "problems_sys_eq.json").read_text("utf-8"))
+    data = json.loads(
+        (_REPO / "src" / "backend" / "golden" / "units" / "sys_eq" / "problems.json").read_text(
+            "utf-8"
+        )
+    )  # S68R1: 단원 폴더
     return list(data["problems"] if isinstance(data, dict) else data)
 
 

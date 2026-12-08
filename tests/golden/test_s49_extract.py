@@ -25,14 +25,15 @@ import pytest
 _REPO = Path(__file__).resolve().parents[2]
 _SCRIPT = _REPO / "golden" / "reports_phase2" / "S49" / "extract_s49.txt"
 _BACKEND = _REPO / "src" / "backend"
-_DATA = _REPO / "golden" / "data"
+# S68R1: 연립 확정 파일·사이드카는 단원 폴더(옛 `golden/data` 사본은 지웠다)
+_SE_DIR = _REPO / "src" / "backend" / "golden" / "units" / "sys_eq"
 _SEEDS = [f"시드문장번호{i:02d}번째예시입니다" for i in range(20)]
 _PERSONAS = ("P1", "P2", "P3", "P4")
 _PICKED = ("P2", "P3", "P4")
 
 
-def _load(name: str) -> list[dict[str, Any]]:
-    data = json.loads((_DATA / name).read_text("utf-8"))
+def _load(path: Path) -> list[dict[str, Any]]:
+    data = json.loads(path.read_text("utf-8"))
     return list(data["problems"] if isinstance(data, dict) else data)
 
 
@@ -42,7 +43,7 @@ _LF = json.loads(
         "utf-8"
     )
 )
-_SE = _load("problems_sys_eq.json")
+_SE = _load(_SE_DIR / "problems.json")
 
 
 def _unit(problem: dict[str, Any]) -> str:
@@ -52,7 +53,7 @@ def _unit(problem: dict[str, Any]) -> str:
 
 def _replaced() -> dict[str, tuple[str, str]]:
     """S48 재생성 기록의 교체 문항 — ID → (옛 후보, 새 후보). 추출기와 같은 파일에서 읽는다."""
-    prov = json.loads((_DATA / "problems_sys_eq_provenance.json").read_text("utf-8"))
+    prov = json.loads((_SE_DIR / "problems_provenance.json").read_text("utf-8"))
     return {
         str(item["id"]): (str(item["old_cand_id"]), str(item["new_cand_id"]))
         for regen in prov.get("regeneration") or []

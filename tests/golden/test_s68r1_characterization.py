@@ -116,21 +116,35 @@ def test_unit_confusion_matches_snapshot() -> None:
 
 
 # ── ③ 콘텐츠 파이프라인 경로 ─────────────────────────────────────────────────
+# S68R1 옮긴 뒤: 경로 규칙은 하나가 됐다(확정 파일 = 단원 폴더 · 회차 폴더 = content/<단원>/regen).
+# 스냅숏의 옛 경로 → 새 경로 대응을 적어 두고, 읽는 **내용**(sha256 · 재생성 대상)은 그대로인지 본다.
+
+_UNITS_REL = "src/backend/golden/units"
+
+
+def _new_regen_dir(unit: str, n: str) -> str:
+    """새 규칙의 회차 폴더(저장소 뿌리 기준) — 모든 단원 같은 꼴."""
+    return f"golden/content/{unit}/regen/r{n}"
 
 
 @pytest.mark.parametrize("unit", sorted(_SPECS))
 def test_regen_inputs_match_snapshot(unit: str) -> None:
     snap = _CONTENT["units"][unit]
     spec = load_spec(_SPECS[unit])
-    assert spec.hash == snap["spec_hash"]
+    assert spec.hash == snap["spec_hash"]  # 스펙(프롬프트에 그대로 들어간다)은 손대지 않았다
     problems_path = gen.unit_problems_path(unit)
-    assert _rel(problems_path) == snap["unit_problems_path"]
+    # 옛 경로(golden/data/problems_<unit>.json) → 단원 폴더 · 내용은 바이트까지 같다
+    assert snap["unit_problems_path"] == f"golden/data/problems_{unit}.json"
+    assert _rel(problems_path) == f"{_UNITS_REL}/{unit}/problems.json"
+    assert not (REPO_ROOT / snap["unit_problems_path"]).exists()
     assert _sha(problems_path) == snap["unit_problems_sha256"]
     targets = gen.load_regen_targets(problems_path, list(snap["regen_targets"]))
     assert {
         t.problem_id: {"difficulty": t.difficulty, "misconception_ids": list(t.misconception_ids)}
         for t in targets
     } == snap["regen_targets"]
+    assert len(targets) == 30
+    # 오개념 파일 경로는 스펙 글(프롬프트 해시 동결)이 적고 있어 그대로다(golden/LATER.md S68R1 줄)
     assert _rel(spec.misconceptions_path) == snap["misconceptions_path"]
     assert _sha(spec.misconceptions_path) == snap["misconceptions_sha256"]
 
@@ -138,16 +152,25 @@ def test_regen_inputs_match_snapshot(unit: str) -> None:
 @pytest.mark.parametrize("unit", sorted(_SPECS))
 def test_regen_and_review_paths_match_snapshot(unit: str) -> None:
     snap = _CONTENT["units"][unit]
-    for n, want in snap["regen_run_dir"].items():
-        assert _rel(gen.regen_run_dir(int(n), unit)) == want
-        assert gen.regen_run_dir(int(n), unit).is_dir() == snap["regen_run_dir_exists"][n]
+    for n, old in snap["regen_run_dir"].items():
+        assert _rel(gen.regen_run_dir(int(n), unit)) == _new_regen_dir(unit, n)
+        # 기록이 있던 회차는 새 자리에도 있고, 없던 회차는 새 자리에도 없다
+        assert gen.regen_run_dir(int(n), unit).is_dir() == snap["regen_run_dir_exists"][n], old
     paths = rv.unit_paths(load_spec(_SPECS[unit]))
-    for key, want in snap["review_paths"].items():
-        assert _rel(getattr(paths, key)) == want, key
+    moved = {
+        "problems": f"{_UNITS_REL}/{unit}/problems.json",
+        "provenance": f"{_UNITS_REL}/{unit}/problems_provenance.json",
+    }
+    for key, old in snap["review_paths"].items():
+        # 후보·검증 보고·판정 경로는 그대로 · 확정 파일 둘만 단원 폴더로
+        assert _rel(getattr(paths, key)) == moved.get(key, old), key
     assert _sha(paths.provenance) == snap["review_provenance_sha256"]
 
 
 def test_committed_r1_record_files_match_snapshot() -> None:
+    # 2단계 r1 기록 폴더는 golden/content/regen/r1 → golden/content/sys_eq/regen/r1(내용 그대로)
+    assert _CONTENT["regen_run_dir_default"] == "golden/content/regen/r1"
+    assert not (REPO_ROOT / _CONTENT["regen_run_dir_default"]).exists()
     run = gen.regen_run_dir(1, "sys_eq")
     got = {p.name: _sha(p) for p in sorted(run.iterdir()) if p.is_file()}
     assert got == _CONTENT["regen_r1_files_sha256"] and len(got) == 8

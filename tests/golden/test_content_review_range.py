@@ -1,8 +1,9 @@
 """S58 범위 답 단원(일차부등식) 확정 — `golden.content.review --spec spec_linear_ineq.yaml`(인용 F-Q2).
 
 무엇을 고정하는가(지시문 S58 할 일 ① · S39 절차를 range 답 유형에)
-1. 경로는 스펙의 단원에서 — 연립은 2단계 경로 그대로, 일차부등식은 `content/linear_ineq/`와
-   `data/problems_linear_ineq.json`.
+1. 경로는 스펙의 단원에서 — 후보·보고·판정은 연립이 2단계 경로(`content/`) 그대로, 일차부등식은
+   `content/linear_ineq/`. 확정 파일은 어느 단원이든 단원 폴더(`units/<unit>/problems.json`·
+   `problems_provenance.json` · S68R1 — 옛 `data/problems_<unit>.json` 사본은 지웠다).
 2. 문항 모양: `LI-01`부터 · `answer`는 `x <op> <정수>`(ASCII 부등호 · 공백 하나씩) ·
    `answer_kind=range` · `concept=[9수02-12]` · `inequality` 칸 · `source` `pipeline:`.
 3. 고르기: 합의 통과 → 살린 불일치(각각 cand_id 순) · 같은 조합(`combo_key(cand, "range")`) 건너뜀 ·
@@ -56,13 +57,15 @@ def _small_spec(targets: dict[int, int]) -> Spec:
 
 def test_sys_eq_paths_stay_the_phase2_defaults() -> None:
     paths = rv.unit_paths(load_spec(SPEC_PATH))
+    unit_dir = REPO_ROOT / "src" / "backend" / "golden" / "units" / "sys_eq"
     assert paths == rv.UnitPaths(
         rv.CANDIDATES_PATH,
         rv.REPORT_PATH,
         rv.DECISIONS_PATH,
-        rv.PROBLEMS_PATH,
-        rv.PROVENANCE_PATH,
+        unit_dir / "problems.json",
+        unit_dir / "problems_provenance.json",
     )
+    assert not hasattr(rv, "PROBLEMS_PATH") and not hasattr(rv, "PROVENANCE_PATH")
     assert rv.id_prefix(load_spec(SPEC_PATH)) == "SE-"
 
 
@@ -72,8 +75,20 @@ def test_linear_ineq_paths_come_from_the_unit() -> None:
     assert paths.candidates == unit_dir / "candidates.jsonl"
     assert paths.report == unit_dir / "verify_report.json"
     assert paths.decisions == unit_dir / "review_decisions.txt"
-    assert paths.problems == REPO_ROOT / "golden" / "data" / "problems_linear_ineq.json"
-    assert paths.provenance.name == "problems_linear_ineq_provenance.json"
+    assert (
+        paths.problems
+        == REPO_ROOT / "src" / "backend" / "golden" / "units" / "linear_ineq" / "problems.json"
+    )
+    assert (
+        paths.provenance
+        == REPO_ROOT
+        / "src"
+        / "backend"
+        / "golden"
+        / "units"
+        / "linear_ineq"
+        / "problems_provenance.json"
+    )
     assert rv.id_prefix(_spec()) == "LI-"
 
 
@@ -308,6 +323,6 @@ def test_cli_refuses_to_write_when_v2_fails(tmp_path: Path) -> None:
 
 
 def test_sys_eq_provenance_has_no_range_fields() -> None:
-    meta = json.loads(rv.PROVENANCE_PATH.read_text(encoding="utf-8"))
+    meta = json.loads(rv.unit_paths(load_spec(SPEC_PATH)).provenance.read_text(encoding="utf-8"))
     assert meta["corpus_name"] == "problems_sys_eq"
     assert "answer_signs" not in meta

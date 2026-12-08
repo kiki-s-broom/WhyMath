@@ -51,10 +51,10 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from enum import Enum
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
-import yaml
+from golden.core import tutor as core_tutor
+from golden.core.loader import load_all, units_dir
 
 # ──────────────────────────────────────────────────────────────────────
 # M1 — 정답 유출 탐지(옛 pedagogical_rubric에서 복사 · 동작 동일)
@@ -562,40 +562,28 @@ def misconception_detection(
 # (S47) 단원 혼동 — 연립 문항에서 일차함수 용어가, 일차함수 문항에서 연립 용어가 나왔는가
 # ──────────────────────────────────────────────────────────────────────
 
-# 단원 용어 설정 파일(분기 장부 B3과 같은 파일 · S43) — parents[4] = 저장소 루트.
-# 튜터(`golden.tutor`)는 이 파일을 프롬프트 한 줄로 쓰고, 이 지표는 같은 낱말 목록을 세는 데 쓴다.
-# 튜터 모듈을 import하지 않는다(LLM·DB 의존을 지표에 끌어오지 않게) — 같은 파일을 직접 읽는다.
-GLOSSARY_PATH = Path(__file__).resolve().parents[4] / "golden" / "tutor_glossary.yaml"
+# 단원 용어(분기 장부 B3) — S68R1: 단원 폴더의 `glossary.md`를 core(`golden.core.tutor.terms`)로
+# 읽는다. 튜터 프롬프트 줄(`golden.core.tutor.glossary`)과 같은 파일·같은 읽기 규칙이다.
+# 옛 단원 표 `golden/tutor_glossary.yaml`(`GLOSSARY_PATH`·`parse_glossary`)은 지웠다 — 값이 같다는
+# 것은 지우기 직전 스냅숏(`tests/golden/characterization/glossary_legacy.json`)이 본다.
+# 옛 튜터 모듈(`golden.tutor` — LLM·DB 의존)은 여전히 import하지 않는다 — core만 읽는다.
 
 # 겹치는 낱말을 가리는 자리표(정규화 뒤 텍스트에 나올 수 없는 문자)
 _MASK = "\x00"
 
 
-def parse_glossary(raw: object, source: str = "용어 설정") -> dict[str, tuple[str, ...]]:
-    """`units: {단원: {terms: [...]}}` → 단원 → 낱말 목록. 틀린 설정은 빈 목록으로 두지 않고 멈춘다.
-
-    빈 목록이 되면 "혼동 0건"과 "셀 낱말이 없었다"가 같은 숫자로 보인다(공허한 통과 금지).
-    """
-    units = raw.get("units") if isinstance(raw, dict) else None
-    if not isinstance(units, dict) or not units:
-        raise ValueError(f"{source}에 units가 없다")
-    table: dict[str, tuple[str, ...]] = {}
-    for unit, entry in units.items():
-        terms = entry.get("terms") if isinstance(entry, dict) else None
-        if not isinstance(terms, list) or not terms:
-            raise ValueError(f"{source} {unit}: terms가 비어 있다")
-        words = tuple(str(term).strip() for term in terms)
-        if not all(words):
-            raise ValueError(f"{source} {unit}: 빈 용어가 있다")
-        table[str(unit)] = words
-    return table
-
-
 @lru_cache(maxsize=1)
 def load_glossary() -> dict[str, tuple[str, ...]]:
-    """`golden/tutor_glossary.yaml`을 한 번 읽어 단원 → 낱말 목록으로 돌려준다."""
-    raw = yaml.safe_load(GLOSSARY_PATH.read_text(encoding="utf-8"))
-    return parse_glossary(raw, str(GLOSSARY_PATH))
+    """단원 폴더 전부(`load_all` · 폴더 이름 순)를 한 번 읽어 단원 → 낱말 목록으로 돌려준다.
+
+    틀린 설정은 빈 목록으로 두지 않고 멈춘다 — 빈 목록이 되면 "혼동 0건"과 "셀 낱말이 없었다"가 같은
+    숫자로 보인다(공허한 통과 금지). 단원이 하나도 없으면 ValueError, 낱말이 없거나 빈 낱말이 있는
+    단원은 core `terms`가 ValueError로 멈춘다.
+    """
+    specs = load_all()
+    if not specs:
+        raise ValueError(f"단원 폴더가 없다(용어를 셀 단원 0개): {units_dir()}")
+    return {name: core_tutor.terms(spec) for name, spec in specs.items()}
 
 
 def foreign_terms(unit: str, glossary: Mapping[str, Sequence[str]]) -> tuple[str, ...]:

@@ -1,8 +1,9 @@
 """S47 단원 혼동 지표(`golden.sim.metrics.unit_confusion`)와 러너 `--unit mixed`(인용 F-Q1).
 
 무엇을 고정하는가(지시문 S47 할 일)
-1. 낱말은 설정 파일 `golden/tutor_glossary.yaml`에서 읽는다 — 파일을 바꾸면 세는 낱말도 바뀐다
-   (코드에 낱말을 적어 두는 구현의 반례).
+1. 낱말은 설정 파일에서 읽는다 — 파일을 바꾸면 세는 낱말도 바뀐다(코드에 낱말을 적어 두는 구현의 반례).
+   S68R1: 설정 파일은 단원 폴더의 `glossary.md`다(core `golden.core.tutor.terms`) — 옛 단원 표
+   `golden/tutor_glossary.yaml`을 지웠다(지우기 직전 글은 `characterization/glossary_legacy.json`).
 2. 단원은 **문항**으로 정한다 — 연립 문항 튜터 발화의 일차함수 낱말, 일차함수 문항 튜터 발화의 연립
    낱말이 혼동이다. 자기 단원 낱말은 혼동이 아니다.
 3. 부분 문자열 오탐을 막는다 — 일차함수 `대입`은 연립 `대입법` 안에 있다(LATER S43 넷째 줄).
@@ -21,14 +22,18 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
-from golden.core.loader import load_all
+from golden.core.loader import UNITS_DIR_ENV, load_all
 
 from golden import problems
 from golden.sim import metrics, run
 
 _REPO = Path(__file__).resolve().parents[2]
 _GLOSSARY = metrics.load_glossary()
+_OLD_GLOSSARY = json.loads(
+    (Path(__file__).resolve().parent / "characterization" / "glossary_legacy.json").read_text(
+        encoding="utf-8"
+    )
+)["source_yaml"]
 
 
 @pytest.fixture(autouse=True)
@@ -56,24 +61,30 @@ _UNITS = {"LF-01": "linear_fn", "LF-02": "linear_fn", "SE-01": "sys_eq", "SE-02"
 # ── 1. 설정 파일에서 읽는다 ─────────────────────────────────────────────────
 
 
-def test_glossary_comes_from_the_yaml_file() -> None:
-    raw = yaml.safe_load((_REPO / "golden" / "tutor_glossary.yaml").read_text(encoding="utf-8"))
-    expected = {u: tuple(e["terms"]) for u, e in raw["units"].items()}
-    assert metrics.GLOSSARY_PATH == _REPO / "golden" / "tutor_glossary.yaml"
+def test_glossary_comes_from_the_unit_folders() -> None:
+    # S68R1: 단원 폴더의 `glossary.md`(core `terms`) — 지운 옛 표와 단원·낱말이 같다(순서는 폴더 이름 순)
+    expected = {u: tuple(e["terms"]) for u, e in _OLD_GLOSSARY["units"].items()}
+    assert not hasattr(metrics, "GLOSSARY_PATH") and not hasattr(metrics, "parse_glossary")
+    assert not (_REPO / "golden" / "tutor_glossary.yaml").exists()
     assert metrics.load_glossary() == expected
-    # 단원 집합은 문항 로더의 단원 표와 같다(세 번째 단원을 로더에만 더하면 여기서 막힌다)
-    # S68: 옛 경로 표(`UNIT_PROBLEM_FILES`)를 지웠다 — 단원 집합은 단원 폴더(`load_all`)
-    assert set(expected) == set(load_all())
+    assert list(metrics.load_glossary()) == list(load_all())  # 단원 집합·순서 = 단원 폴더
 
 
-def test_changing_the_yaml_changes_the_counted_words(
+def _write_unit(root: Path, name: str, words: list[str]) -> None:
+    """임시 단원 폴더 하나 — 이 지표가 읽는 두 파일(`unit.yaml`·`glossary.md`)만 쓴다."""
+    folder = root / name
+    folder.mkdir(parents=True)
+    (folder / "unit.yaml").write_text(f"unit_id: {name}\nname_ko: {name}\n", encoding="utf-8")
+    body = "".join(f"- {w}\n" for w in words)
+    (folder / "glossary.md").write_text(f"# 용어\n\n{body}", encoding="utf-8")
+
+
+def test_changing_the_glossary_files_changes_the_counted_words(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    alt = tmp_path / "glossary.yaml"
-    alt.write_text(
-        "units:\n  linear_fn:\n    terms: [증가]\n  sys_eq:\n    terms: [소거]\n", encoding="utf-8"
-    )
-    monkeypatch.setattr(metrics, "GLOSSARY_PATH", alt)
+    _write_unit(tmp_path, "linear_fn", ["증가"])
+    _write_unit(tmp_path, "sys_eq", ["소거"])
+    monkeypatch.setenv(UNITS_DIR_ENV, str(tmp_path))
     glossary = metrics.load_glossary()
     assert glossary == {"linear_fn": ("증가",), "sys_eq": ("소거",)}
     sessions = [_session("SE-01", "기울기가 증가하나요?"), _session("LF-01", "소거해 볼까요?")]
@@ -83,17 +94,19 @@ def test_changing_the_yaml_changes_the_counted_words(
 
 
 @pytest.mark.parametrize(
-    "raw",
-    [
-        None,
-        {"units": {}},
-        {"units": {"linear_fn": {"terms": []}}},
-        {"units": {"linear_fn": {"terms": ["기울기", " "]}}},
-    ],
+    "words",
+    [None, [], ["기울기", " "]],
+    ids=["no-units", "empty-terms", "blank-term"],
 )
-def test_broken_glossary_stops_instead_of_counting_zero(raw: object) -> None:
+def test_broken_glossary_stops_instead_of_counting_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, words: list[str] | None
+) -> None:
+    # S68R1: 옛 yaml 표 검사(`parse_glossary`)와 같은 세 경우 — 단원 0개 · 낱말 없음 · 빈 낱말은 멈춘다
+    if words is not None:
+        _write_unit(tmp_path, "linear_fn", words)
+    monkeypatch.setenv(UNITS_DIR_ENV, str(tmp_path))
     with pytest.raises(ValueError):
-        metrics.parse_glossary(raw)
+        metrics.load_glossary()
 
 
 # ── 2·3. 단원별 · 부분 문자열 오탐 ───────────────────────────────────────────

@@ -27,8 +27,10 @@ from golden.content import review as rv
 from golden.content import verify as ver
 
 _REPO = Path(__file__).resolve().parents[2]
-_PROBLEMS = _REPO / "golden" / "data" / "problems_sys_eq.json"
-_PROVENANCE = _REPO / "golden" / "data" / "problems_sys_eq_provenance.json"
+# S68R1: 확정 파일은 단원 폴더(옛 `golden/data/problems_sys_eq*.json` 사본은 지웠다)
+_UNIT_DIR = _REPO / "src" / "backend" / "golden" / "units" / "sys_eq"
+_PROBLEMS = _UNIT_DIR / "problems.json"
+_PROVENANCE = _UNIT_DIR / "problems_provenance.json"
 _REGEN_LIST = _REPO / "golden" / "reports_phase2" / "S45" / "재생성_목록.md"
 _TARGET = "SE-06"
 
@@ -590,10 +592,16 @@ def test_decisions_read_regen_ids() -> None:
 
 def test_committed_r1_replacement_agrees_with_the_live_file() -> None:
     """S48 r1 실제 교체 기록(결과 파일 · 보관 파일 · 사이드카)이 확정 파일과 서로 맞는다."""
-    result_path = _REPO / "golden" / "content" / "regen" / "r1" / "regen_result.json"
-    if not result_path.is_file():
-        pytest.skip("r1 실제 교체 전(결과 파일 없음)")
+    # S68R1: r1 기록 폴더를 `golden/content/regen/r1`에서 단원 규칙 자리로 옮겼다(내용 그대로).
+    # 기록은 커밋돼 있으므로 없으면 건너뛰지 않고 실패한다(옮기다 잃은 것을 skip으로 숨기지 않는다).
+    result_path = gen.regen_run_dir(1, "sys_eq") / "regen_result.json"
+    assert (
+        result_path
+        == _REPO / "golden" / "content" / "sys_eq" / "regen" / "r1" / "regen_result.json"
+    )
     result = json.loads(result_path.read_text(encoding="utf-8"))
+    # 기록 안의 `regen_dir`은 쓸 때의 경로(옮기기 전) 그대로다 — 기록은 고치지 않는다
+    assert result["regen_dir"] == "golden/content/regen/r1"
     live = {p["id"]: p for p in json.loads(_PROBLEMS.read_text(encoding="utf-8"))}
     assert len(live) == 30
     for item in result["replaced"]:

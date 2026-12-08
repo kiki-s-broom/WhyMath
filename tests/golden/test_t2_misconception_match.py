@@ -1,7 +1,8 @@
 """S27 T2 연결 — 매칭 `golden.eval.misconception`과 플래그 `GOLDEN_T2_MISCONCEPTION`(다섯 걸음 ③④ · 인용 F-05).
 
 무엇을 고정하는가
-1. 매칭용 표 파일(`golden/data/misconception_answers_lf.json`)이 지금 주입기가 만드는 표와 글자까지 같다.
+1. 매칭용 표가 지운 표 파일(`golden/data/misconception_answers_lf.json` · S68R1 스냅숏
+   `characterization/t2_answers_legacy.json`)과 행까지 같다 — 표는 이제 단원 폴더에서 core 주입기가 만든다.
 2. 주입기 표(S17 `injection_table.csv`)의 오개념 조합 전수 70개 검증 — 원래 ID 49 · 답이 같은 다른 ID 21
    · 실패 0(S27 보고 「검증 1」). 숫자가 바뀌면 보고도 다시 써야 하므로 여기서 고정한다.
    완료 기준 ①은 Kiki 결정 ⓐ(2026-11-24)로 "오개념 묶음 안의 ID" 성공 70/70이다.
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import json
 import logging
 import uuid
 from collections import Counter
@@ -30,14 +32,13 @@ from golden.api import app
 from golden.core.loader import load_all
 from golden.core.sim import errors as core_errors
 from golden.eval import T2_MATCHER_VERSION, match_misconception, misconception_enabled
-from golden.eval.misconception import ANSWERS_PATH, FLAG_ENV, answer_table
+from golden.eval.misconception import FLAG_ENV, answer_table
 from golden.eval.rubric import FLAG_ENV as T1_FLAG_ENV
 from golden.problems import Problem, is_correct, load_problems
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
 from golden import api, store
-from golden.sim import errors
 
 client = TestClient(app)
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -59,10 +60,27 @@ def test_flag_is_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     assert misconception_enabled() is True
 
 
-def test_answer_file_matches_injector_now() -> None:
-    """커밋된 매칭용 표가 지금 주입기로 다시 만든 글과 같다(주입기·오개념 표가 바뀌면 여기서 걸린다)."""
-    expected = errors.misconception_answers_document()  # S68: 단원 인자만(기본 일차함수) · core 위
-    assert ANSWERS_PATH.read_text(encoding="utf-8") == expected
+def test_answer_table_matches_deleted_file_snapshot() -> None:
+    """매칭용 표 = 지운 커밋본(S27 · 70행)의 행 그대로(주입기·오개념 표가 바뀌면 여기서 걸린다).
+
+    S68R1: 표 파일을 지우고 단원 폴더에서 core 주입기가 만든다 — 지우기 직전 파일 글은 스냅숏에 있다.
+    """
+    snapshot = json.loads(
+        (Path(__file__).resolve().parent / "characterization" / "t2_answers_legacy.json").read_text(
+            encoding="utf-8"
+        )
+    )["units"]["linear_fn"]
+    assert snapshot["file"] == "golden/data/misconception_answers_lf.json"
+    assert not (REPO_ROOT / snapshot["file"]).exists()
+    rows = [
+        {"problem_id": pid, "mis_id": mis_id, "wrong_answer": wrong}
+        for pid, pairs in answer_table().items()
+        for mis_id, wrong in pairs
+    ]
+    want = [
+        {k: r[k] for k in ("problem_id", "mis_id", "wrong_answer")} for r in snapshot["answers"]
+    ]
+    assert rows == want and snapshot["count"] == 70
 
 
 def test_answer_table_has_70_rows_over_11_ids() -> None:

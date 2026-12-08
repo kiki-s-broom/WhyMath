@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from golden.sim import metrics, run
 
@@ -200,7 +199,12 @@ def test_glossary_words_match_the_yaml() -> None:
     assert spec is not None
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
-    raw = yaml.safe_load((_REPO / "golden" / "tutor_glossary.yaml").read_text(encoding="utf-8"))
+    # S68R1: 옛 용어 표 파일은 지웠다 — 지우기 직전 글(스냅숏)과 견준다(추출기는 그때의 기록 도구다)
+    raw = json.loads(
+        (Path(__file__).resolve().parent / "characterization" / "glossary_legacy.json").read_text(
+            encoding="utf-8"
+        )
+    )["source_yaml"]
     # S47 추출기는 2단계 두 단원의 기록 도구다 — S59가 더한 세 번째 단원 낱말은 대상이 아니다
     s47_units = {r[0] for r in module.RUNS} - {"mixed"}
     words = {str(t) for u, entry in raw["units"].items() if u in s47_units for t in entry["terms"]}
