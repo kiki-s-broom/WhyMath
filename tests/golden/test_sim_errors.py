@@ -2,6 +2,11 @@
 
 완료 기준(지시서 S17): ①같은 입력 → 같은 틀린 답 ②30문항 × 오개념 11건(일차함수 8 + 부호 3)
 = 330 조합에서 정답과 같은 출력 0건 ③OP 8종 전부 예시 1건 이상 ④유형 판별의 긍정/부정.
+
+S68: 옛 주입기(`golden/sim/errors.py`의 표·`if`)를 지웠다. 같은 기대값을 core 주입기
+(`golden.core.sim.errors` + 일차함수 단원 폴더 `error_rules.yaml`)에 건다. 아래 어댑터는 옛 이름을
+core 값으로 잇기만 한다(값을 손으로 적지 않는다 — 부호 3건 목록만 옛 표의 분류를 그대로 옮겼다).
+`injection_table`·`TABLE_COLUMNS`는 남은 보고 도구 `golden.sim.errors`(core 위)에 있다.
 """
 
 from __future__ import annotations
@@ -13,37 +18,75 @@ import json
 from pathlib import Path
 
 import pytest
-from golden.problems import Problem, load_problems
-from golden.sim.errors import (
-    ALL_INPUTS,
-    ALL_MISCONCEPTIONS,
+from golden.core import grade as core_grade
+from golden.core.loader import load_all
+from golden.core.sim import errors as core
+from golden.core.sim.errors import (
     BOUNDARY,
     COUNT_DIRECTION,
     COUNT_QUADRANT,
     EQUATION,
     F_VALUE,
     INCREASE,
-    INJECTABLE_OPS,
-    LF_MISCONCEPTIONS,
-    MISCONCEPTION_RULES,
-    SIGN_MISCONCEPTIONS,
     SLOPE_POINTS,
     SLOPE_READ,
     SOLVE_COEF,
-    TABLE_COLUMNS,
     WORD,
     X_INTERCEPT,
     Y_FROM_X_INTERCEPT,
     Y_INTERCEPT,
     WrongAnswer,
-    inject,
-    injection_table,
     problem_type,
 )
+from golden.problems import Problem, load_problems
+from golden.sim.errors import TABLE_COLUMNS
+from golden.sim.errors import injection_table as _injection_table
 from golden.sim.seed_extract import OP_CODES
 
-from golden import grade
-from golden.sim import errors
+# ── 옛 이름 → core 어댑터(S68) ────────────────────────────────────────────
+SPEC = load_all()["linear_fn"]
+_RULES = core.rules(SPEC)
+ALL_INPUTS = core.inputs_for(SPEC)
+ALL_MISCONCEPTIONS = tuple(k for k, r in _RULES.items() if r.records_misconception)
+INJECTABLE_OPS = tuple(k for k, r in _RULES.items() if not r.records_misconception)
+# 부호 오개념 3건(옛 `SIGN_MISCONCEPTIONS` — 1단계 S17 분류 그대로) · 나머지 8건이 일차함수분
+SIGN_MISCONCEPTIONS = ("M0001", "M0002", "M0548")
+LF_MISCONCEPTIONS = tuple(m for m in ALL_MISCONCEPTIONS if m not in SIGN_MISCONCEPTIONS)
+# 오개념 → [(op_code, 변형)] (옛 `MISCONCEPTION_RULES` 모양)
+MISCONCEPTION_RULES = {
+    k: [(step.op_code, step.variant) for step in _RULES[k].steps] for k in ALL_MISCONCEPTIONS
+}
+
+
+def inject(problem: Problem, item: str) -> WrongAnswer | None:
+    """옛 `inject(problem, item)` 호출 모양 — core 주입기에 일차함수 UnitSpec을 붙인다."""
+    return core.inject(SPEC, problem, item)
+
+
+def injection_table(problems: list[Problem]) -> list[dict[str, str]]:
+    """옛 `injection_table(problems)` 호출 모양 — 보고 도구(core 위)에 UnitSpec을 붙인다."""
+    return _injection_table(SPEC, problems)
+
+
+def _op(code: str) -> object:
+    """OP 코드 → 그 코드를 내는 core 연산의 후보 함수(옛 `_RULES[code]`)."""
+    step = _RULES[code].steps[0]
+    return core.OPERATIONS[step.op].make
+
+
+class _Grade:
+    """옛 `grade.is_correct`·`grade._parse`·`grade.normalize` 모양 — core 비교기(일차함수 단원)."""
+
+    @staticmethod
+    def is_correct(problem: Problem, text: str) -> bool:
+        return core_grade.is_correct(SPEC, problem, text)
+
+    normalize = staticmethod(core_grade.normalize)
+    _parse = staticmethod(core_grade.parse)
+
+
+grade = _Grade()
+errors = core  # `_info`·`_solve`·`_solve_line`·`_Calc` — core에 같은 이름으로 있다
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROBLEMS = load_problems()
@@ -169,7 +212,7 @@ def test_wrong_answer_fields(results: dict[tuple[str, str], WrongAnswer | None])
 
 def test_one_more_step_when_first_candidate_is_correct() -> None:
     """첫 후보가 정답이면 한 단계 더 — LF-01의 대입식 `-3×5+3`은 정답이라 중간값 `-3×5`를 낸다."""
-    first, second = errors._RULES["OP_05"](errors._info(BY_ID["LF-01"]), None)
+    first, second = _op("OP_05")(errors._info(BY_ID["LF-01"]), None)
     assert grade.is_correct(BY_ID["LF-01"], first)
     assert inject(BY_ID["LF-01"], "OP_05") == WrongAnswer(second, "OP_05", None)
     assert second == "-3×5"
@@ -178,7 +221,7 @@ def test_one_more_step_when_first_candidate_is_correct() -> None:
 def test_none_when_every_candidate_is_correct() -> None:
     """후보가 모두 정답이면 None — 기울기와 y절편이 같은 식(y=3x+3)에서 둘을 바꿔 읽어도 정답이다."""
     problem = _synthetic("일차함수 $y = 3x + 3$의 그래프의 기울기를 구하시오.", "3")
-    assert errors._RULES["OP_04"](errors._info(problem), None) == ["3"]
+    assert _op("OP_04")(errors._info(problem), None) == ["3"]
     assert inject(problem, "M0034") is None
     assert inject(problem, "OP_04") is None
 
@@ -187,7 +230,7 @@ def test_full_substitution_strings_equal_the_answer() -> None:
     """OP_05의 첫 후보(대입식 그대로)는 값이 정답과 같다 — 다르면 식을 잘못 옮긴 것이다."""
     checked = 0
     for problem in PROBLEMS:
-        candidates = errors._RULES["OP_05"](errors._info(problem), None)
+        candidates = _op("OP_05")(errors._info(problem), None)
         if candidates:
             assert grade.is_correct(problem, candidates[0]), problem["id"]
             checked += 1
@@ -332,8 +375,11 @@ def test_linear_misconceptions_match_the_db_recount() -> None:
 
 
 def test_injector_imports_no_llm_loader_or_network() -> None:
-    """주입기는 LLM·네트워크·옛 오개념 로더를 import하지 않는다(옛 자산은 T2가 다섯 걸음으로)."""
-    source = Path(errors.__file__).read_text(encoding="utf-8")
+    """주입기는 LLM·네트워크·옛 오개념 로더를 import하지 않는다(옛 자산은 T2가 다섯 걸음으로).
+
+    S68: 주입기 본체는 core(`golden.core.sim.errors`)다 — core 파일을 본다.
+    """
+    source = Path(core.__file__).read_text(encoding="utf-8")
     imported: set[str] = set()
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
@@ -370,8 +416,6 @@ def test_m0568_prefers_slope_inversion_on_every_slope_problem() -> None:
 
 def test_topic_misconception_is_slope_only() -> None:
     """기울기를 묻거나 두 점으로 식을 세우는 5문항만 M0568, 나머지 25문항은 None."""
-    from golden.sim.errors import topic_misconception
-
-    topic = {p["id"]: topic_misconception(p) for p in PROBLEMS}
+    topic = {p["id"]: core.topic_misconception(SPEC, p) for p in PROBLEMS}
     assert {pid for pid, m in topic.items() if m} == {"LF-13", "LF-14", "LF-15", "LF-23", "LF-24"}
     assert {m for m in topic.values() if m} == {"M0568"}

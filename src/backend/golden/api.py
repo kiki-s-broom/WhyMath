@@ -2,9 +2,9 @@
 
 서버: `uvicorn golden.api:app`. 옛 `create_app`에는 등록하지 않는다(파사드 분리 — 옛 앱은 그대로).
 
-S65: 문항 고르기·채점·튜터 프롬프트·bkt 섀도 계산은 엔진(`golden.engine`)이 한다. 요청마다
-`GOLDEN_ENGINE=core|legacy`(기본 core · S66)를 읽어 엔진을 고르고, 모르는 값이면 그 요청이 실패한다.
-LLM 호출·유출 검사·T1 루브릭·T2 오개념 매칭·simple 숙련도·저장은 두 엔진 공통(옛 것 그대로)이다.
+S65: 문항 고르기·채점·튜터 프롬프트·bkt 섀도 계산은 엔진(`golden.engine`)이 한다. S68: 엔진은 core
+하나다 — 옛 길과 `GOLDEN_ENGINE` 플래그를 지웠고, 그 변수가 설정돼 있으면 요청·앱 시작이 실패한다.
+LLM 호출·유출 검사·T1 루브릭·T2 오개념 매칭·simple 숙련도·저장은 엔진 밖(옛 것 그대로)이다.
 """
 
 from __future__ import annotations
@@ -196,14 +196,9 @@ async def answer(body: AnswerIn) -> dict[str, object]:
         # S30 판정(효과 없음 · 잠정 · AI 대체)으로 되돌렸다(지시서 S30 할 일 ④).
         # 튜터는 S28 이전과 같은 프롬프트를 받는다.
         t2 = _t2_match(problem, body.text) if misconception_enabled() else None
-        # S65: core 엔진이면 사용자 프롬프트를 core로 만든다
-        # (LLM 호출·유출 검사는 옛 tutor.ask 그대로).
-        # legacy는 S64까지와 같은 인자로만 부른다(키워드 인자 없음).
+        # S65·S68: 사용자 프롬프트는 core로 만든다(LLM 호출·유출 검사는 tutor.ask 그대로)
         builder = eng.prompt_builder(item, history, body.text)
-        if builder is None:
-            reply = await tutor.ask(problem, history, body.text)
-        else:
-            reply = await tutor.ask(problem, history, body.text, prompt_builder=builder)
+        reply = await tutor.ask(problem, history, body.text, prompt_builder=builder)
         turn_no = turns_used + 1
         turn_id = await store.record_turn(
             session_id=row.session_id,
@@ -346,7 +341,7 @@ async def _record_t3r(turn_id: int, problem: problems.Problem, guard: dict[str, 
 
 async def _shadow_mastery(
     row: store.SessionRow,
-    eng: engine.GoldenEngine,
+    eng: engine.CoreEngine,
     problem_id: str,
     unit: str,
     correct: bool,
@@ -356,19 +351,17 @@ async def _shadow_mastery(
 
     - 플래그 `GOLDEN_MASTERY_ENGINE`과 무관하게 늘 두 행(simple·bkt)을 쓴다.
     - 돌려주는 값(응답 `mastery`)만 플래그를 따른다 — 기본 simple, 정확히 `bkt`일 때만 bkt.
-    - bkt의 prior는 이 학생의 직전 bkt 섀도 값이다. 없으면 그 단원 설정의 P(L0)에서 시작한다.
+    - bkt의 prior는 이 학생의 직전 bkt 섀도 값이다. 없으면 core P(L0)에서 시작한다.
     - 응답의 bkt 값은 simple과 같은 모양(둘째 자리 반올림)이다. 표에는 반올림 전 값을 둔다.
     - 섀도 기록 실패를 삼키지 않는다 — 다른 저장소 호출처럼 오류가 올라간다
       (bkt 플래그일 때 응답 값이 이 기록에 기대므로, 조용히 simple로 바꿔 내지 않는다).
     - S46(B7): prior와 기록은 문항의 단원(`unit`)별이다 — 단원 값은 키로만 쓴다.
-    - S51(B6): bkt 파라미터(시작값·학습률·추측률·실수율)도 문항의 단원 설정에서 읽는다
-      — 단원은 값으로만 넘긴다.
-    - S65: 시작값·갱신은 엔진이 계산한다(legacy = 단원 설정 · core = `golden.core.mastery` 상수).
-      섀도 표의 엔진 이름(simple·bkt)과 응답 플래그는 그대로다.
+    - S65·S68: 시작값·갱신은 엔진이 계산한다(`golden.core.mastery` 상수 · 옛 단원 설정 파일은
+      S68에서 지웠다). 섀도 표의 엔진 이름(simple·bkt)과 응답 플래그는 그대로다.
     """
     prior = await store.get_shadow_mastery(row.nickname, mastery.ENGINE_BKT, unit)
-    start = eng.bkt_initial(unit) if prior is None else prior
-    bkt_mastery = eng.bkt_update(start, correct, unit)
+    start = eng.bkt_initial() if prior is None else prior
+    bkt_mastery = eng.bkt_update(start, correct)
     await store.record_mastery_shadow(
         nickname=row.nickname,
         session_id=row.session_id,
@@ -383,7 +376,7 @@ async def _shadow_mastery(
 
 async def _graded(
     row: store.SessionRow,
-    eng: engine.GoldenEngine,
+    eng: engine.CoreEngine,
     item: engine.Item,
     student_text: str,
     correct: bool,
@@ -427,8 +420,8 @@ async def _graded(
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """앱 시작 시 엔진 플래그를 검사하고(S65 · 모르는 값이면 시작하지 않는다) golden 스키마와 표를
-    만든다."""
+    """앱 시작 시 엔진을 검사하고(S68 · 지운 플래그가 있거나 단원 폴더가 없으면 시작하지 않는다)
+    golden 스키마와 표를 만든다."""
     engine.check()
     await store.ensure_schema()
     yield

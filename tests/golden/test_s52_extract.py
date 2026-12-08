@@ -18,9 +18,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from golden.tutor import FAKE_PREFIX
 
-from golden import mastery
+# S68: 단원별 bkt_initial(unit)·update(…, unit)를 지웠다 — 세 단원 값이 같아 core 상수가 정본
+from golden.core import mastery as core_mastery
+from golden.tutor import FAKE_PREFIX
 
 _REPO = Path(__file__).resolve().parents[2]
 _SCRIPT = _REPO / "golden" / "reports_phase2" / "S52" / "extract_s52.txt"
@@ -83,10 +84,10 @@ def _shadow(rows: list[dict[str, Any]]) -> list[list[str]]:
             prev = p
         if seen[p] != 1:
             continue
-        s, b = state.get(p, (0.0, mastery.bkt_initial("sys_eq")))
+        s, b = state.get(p, (0.0, core_mastery.initial()))
         ok = bool(r["turns"][-1]["correct"])
         s = round(min(1.0, max(0.0, s + (0.10 if ok else -0.05))), 2)
-        b = mastery.update(b, ok, "sys_eq")
+        b = core_mastery.update(b, ok)
         state[p] = (s, b)
         nick = f"sim-{p}-1"
         for engine, value in (("simple", s), ("bkt", b)):
@@ -174,7 +175,7 @@ def _provenance(tmp_path: Path, replaced_ids: list[str]) -> Path:
 
 def test_hand_value_matches_engine() -> None:
     """검산 기준 자체를 손 값에 묶는다(엔진과 시험이 같이 틀리면 잡히지 않는 순환을 끊는다)."""
-    assert mastery.update(mastery.bkt_initial("sys_eq"), True, "sys_eq") == _FIRST_CORRECT_BKT
+    assert core_mastery.update(core_mastery.initial(), True) == _FIRST_CORRECT_BKT
 
 
 def test_normal_run_picks_rule_problems_round_one(tmp_path: Path) -> None:

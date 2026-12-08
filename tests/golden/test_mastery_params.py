@@ -1,15 +1,17 @@
-"""S51 BKT 파라미터 단원별 설정(분기 장부 B6 · 설정 · 인용 F-Q1).
+"""S51 BKT 파라미터(분기 장부 B6 · 인용 F-Q1) — S68부터 core 상수(`golden.core.mastery.BKT`).
 
-무엇을 고정하는가(지시문 S51 할 일 · 완료 기준 ①~③)
-1. 파라미터는 설정 파일 `golden/mastery_params.yaml`에서 읽는다 — 단원 집합이 문항 로더의 단원 표와 같다
-   (세 번째 단원을 로더에만 더하고 파라미터를 빠뜨리면 여기서 막힌다).
-2. 특성화: 일차함수 값은 S51 전 코드 상수와 같다(0.2·0.3·0.1·0.2 · 파일 글자까지) — BKT 계산값과
-   섀도 기록 값이 이전과 같다(숫자를 손으로 옮겨 고정 · 테스트 안에서 계산하지 않는다).
-3. 연립 값은 지금 제안값(일차함수 값 그대로)이고 파일에 「제안값 · Kiki 확인 대기」가 적혀 있다.
-4. 설정만 바꾸면 그 단원의 섀도·응답 숙련도가 바뀌고 다른 단원은 그대로다(코드는 그대로 — B6가 설정인 증거).
-5. 혼합 세션에서 섀도 기록이 두 단원에 따로 쌓이고, bkt prior가 단원마다 이어진다(S46 단원 열).
-6. 틀린 설정은 기본값으로 메우지 않고 멈춘다(7종) · 모르는 단원도 멈춘다.
-7. 코드 분기 0 — 숙련도 코드에 단원 이름 문자열·`unit ==` 비교가 없다.
+S51~S67은 단원별 설정 파일 `golden/mastery_params.yaml`(`bkt.bkt_params(unit)` · `bkt.update(…, unit)`)이었다.
+세 단원 값이 같아 S64가 core 상수로 옮겼고(설계 `core/DESIGN.md` 3절 · 두 단원 값이 갈리면 `unit.yaml`
+필드로 돌아온다), S68이 옛 설정 파일과 그 읽기 코드를 지웠다. 그래서 설정 파일 자체를 겨누던 테스트
+(파일 단원 집합 · 글자 동결 · 「제안값」 표시 · 설정만 바꿔 동작 바꾸기 · 틀린 설정 7종 · 모르는 단원)는
+지웠고, 아래 것만 남아 core를 겨눈다.
+
+무엇을 고정하는가
+2. 특성화: 일차함수 값은 S51 전 코드 상수와 같다(0.2·0.3·0.1·0.2) — BKT 계산값과 섀도 기록 값이
+   이전과 같다(숫자를 손으로 옮겨 고정 · 테스트 안에서 계산하지 않는다).
+3. 연립·부등식 값이 「제안값」이라는 표시는 `core/DESIGN.md` 3절 표에 있다(옛 설정 파일 주석에서 옮겨 감).
+5. 혼합 세션에서 섀도 기록이 세 단원에 따로 쌓이고, bkt prior가 단원마다 이어진다(S46 단원 열).
+7. 코드 분기 0 — 숙련도 코드(`mastery/` · `core/mastery.py`)에 단원 이름 문자열·`unit ==` 비교가 없다.
 
 튜터는 GOLDEN_FAKE_LLM=1(conftest)이라 실제 LLM을 부르지 않는다.
 """
@@ -19,17 +21,17 @@ from __future__ import annotations
 import asyncio
 import re
 import uuid
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import yaml
 from fastapi.testclient import TestClient
 from golden.api import app
-from golden.mastery import ENGINE_BKT, ENGINE_SIMPLE, FLAG_ENV, bkt, bkt_initial
+from golden.core import mastery as core_mastery
+from golden.core.loader import load_all
+from golden.mastery import ENGINE_BKT, ENGINE_SIMPLE, FLAG_ENV
 from sqlalchemy import select
 
-from golden import problems, store
+from golden import store
 
 client = TestClient(app)
 
@@ -43,23 +45,6 @@ _LF_FIRST_CORRECT = 0.6705882352941176
 _LF_FIRST_WRONG = 0.32121212121212117
 # 일차함수 정답 → 정답 두 번째 값(옛 `whymath_backend.l2.bkt.update_mastery`를 S31 제안값으로 불러 얻은 값 · 손으로 옮김)
 _LF_SECOND_CORRECT = 0.9311072056239016
-
-# 설정만 바꾼 연립 값(일차함수와 다르게 · 비퇴화 만족) — 4번·5번 테스트가 쓴다
-_SYS_EQ_CHANGED = {"p_init": 0.5, "p_transit": 0.05, "p_guess": 0.3, "p_slip": 0.2}
-
-
-@pytest.fixture(autouse=True)
-def _fresh_params() -> Iterator[None]:
-    """설정 읽기 캐시를 테스트마다 비운다(경로를 바꿔 끼우는 테스트가 있다)."""
-    bkt._params_table.cache_clear()
-    yield
-    bkt._params_table.cache_clear()
-
-
-def _write_setting(tmp_path: Path, units: dict[str, dict[str, object]]) -> Path:
-    path = tmp_path / "mastery_params.yaml"
-    path.write_text(yaml.safe_dump({"units": units}, allow_unicode=True), encoding="utf-8")
-    return path
 
 
 def _nickname(tag: str) -> str:
@@ -104,40 +89,19 @@ async def _shadow_rows(nickname: str) -> list[tuple[str, str, float]]:
     return [(str(r.engine), str(r.unit), float(r.mastery)) for r in rows]
 
 
-# ── 1. 설정 파일 ───────────────────────────────────────────────────────────────
-
-
-def test_params_file_is_the_setting_and_units_match_loader() -> None:
-    assert bkt.PARAMS_PATH == _REPO / "golden" / "mastery_params.yaml"
-    raw = yaml.safe_load(bkt.PARAMS_PATH.read_text(encoding="utf-8"))
-    assert set(raw["units"]) == set(problems.UNIT_PROBLEM_FILES)
-    for unit, entry in raw["units"].items():
-        assert set(entry) == {"p_init", "p_transit", "p_guess", "p_slip"}, unit
-
-
 # ── 2. 특성화(일차함수 값 불변) ─────────────────────────────────────────────────
 
 
 def test_linear_fn_params_equal_the_constant_before_s51() -> None:
-    p = bkt.bkt_params("linear_fn")
+    p = core_mastery.BKT
     assert (p.p_init, p.p_transit, p.p_slip, p.p_guess) == _LF_BEFORE
-    assert bkt_initial("linear_fn") == 0.2
-
-
-def test_linear_fn_block_is_written_letter_for_letter() -> None:
-    """ "지금 코드 값 그대로(글자까지)" — 파일의 일차함수 네 줄이 S51 전 상수의 글자와 같다."""
-    text = bkt.PARAMS_PATH.read_text(encoding="utf-8")
-    block = re.search(r"^  linear_fn:\n((?:    \w+: .+\n){4})", text, re.MULTILINE)
-    assert block is not None
-    assert block.group(1) == (
-        "    p_init: 0.2\n    p_transit: 0.3\n    p_guess: 0.2\n    p_slip: 0.1\n"
-    )
+    assert core_mastery.initial() == 0.2
 
 
 def test_linear_fn_update_values_unchanged() -> None:
-    assert bkt.update(0.2, True, "linear_fn") == pytest.approx(_LF_FIRST_CORRECT, abs=1e-12)
-    assert bkt.update(0.2, False, "linear_fn") == pytest.approx(_LF_FIRST_WRONG, abs=1e-12)
-    assert bkt.update(_LF_FIRST_CORRECT, True, "linear_fn") == pytest.approx(
+    assert core_mastery.update(0.2, True) == pytest.approx(_LF_FIRST_CORRECT, abs=1e-12)
+    assert core_mastery.update(0.2, False) == pytest.approx(_LF_FIRST_WRONG, abs=1e-12)
+    assert core_mastery.update(_LF_FIRST_CORRECT, True) == pytest.approx(
         _LF_SECOND_CORRECT, abs=1e-12
     )
 
@@ -160,70 +124,31 @@ def test_linear_fn_shadow_values_unchanged_through_the_api(
     assert [first["mastery"], second["mastery"]] == [0.67, 0.93]
 
 
-# ── 3. 연립 제안값 ──────────────────────────────────────────────────────────────
+# ── 3. 연립·부등식 제안값 ───────────────────────────────────────────────────────
 
 
-def test_sys_eq_starts_from_linear_fn_values_and_is_marked_proposed() -> None:
-    lf, se = bkt.bkt_params("linear_fn"), bkt.bkt_params("sys_eq")
-    assert se == lf
-    text = bkt.PARAMS_PATH.read_text(encoding="utf-8")
-    assert "제안값 · S44·S49 정답률로 Kiki 확인 대기" in text
-
-
-# ── 4. 설정만 바꿔 동작이 바뀐다 ───────────────────────────────────────────────
-
-
-def test_setting_change_reaches_the_unit_shadow_without_code_change(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """B6가 설정인 증거 — 연립 값만 바꾸면 연립 섀도·응답이 바뀌고 일차함수는 그대로다."""
-    lf_entry = dict(zip(("p_init", "p_transit", "p_slip", "p_guess"), _LF_BEFORE, strict=True))
-    path = _write_setting(tmp_path, {"linear_fn": lf_entry, "sys_eq": _SYS_EQ_CHANGED})
-    monkeypatch.setattr(bkt, "PARAMS_PATH", path)
-    # S66: 옛 설정 파일(bkt.PARAMS_PATH)은 옛 길만 읽는다
-    monkeypatch.setenv("GOLDEN_ENGINE", "legacy")
-    monkeypatch.setenv(FLAG_ENV, "bkt")
-
-    nickname = _nickname("chg")
-    sid = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"}).json()
-    lf = _answer_current(sid["session_id"], correct=True)  # 일차함수
-    se = _answer_current(sid["session_id"], correct=True)  # 연립
-
-    # 바꾼 연립 값으로 손 계산: prior 0.5 · 정답 → 0.5·0.8 / (0.4 + 0.5·0.3) = 0.4/0.55 → 전이 0.05
-    expected_se = 0.4 / 0.55 + (1 - 0.4 / 0.55) * 0.05
-    assert (lf["unit"], se["unit"]) == ("linear_fn", "sys_eq")
-    assert lf["mastery"] == round(_LF_FIRST_CORRECT, 2)
-    assert se["mastery"] == round(expected_se, 2)
-    assert se["mastery"] != lf["mastery"]
-    rows = asyncio.run(_shadow_rows(nickname))
-    assert [(u, v) for e, u, v in rows if e == ENGINE_BKT] == [
-        ("linear_fn", pytest.approx(_LF_FIRST_CORRECT, abs=1e-12)),
-        ("sys_eq", pytest.approx(expected_se, abs=1e-12)),
-    ]
-    # 시작값도 설정에서 온다
-    assert bkt_initial("sys_eq") == 0.5
+def test_proposed_marker_moved_to_design() -> None:
+    """옛 설정 파일의 「제안값 · Kiki 확인 대기」 표시는 core 설계 표의 BKT 줄에 남는다(S68)."""
+    design = (_GOLDEN_SRC / "core" / "DESIGN.md").read_text(encoding="utf-8")
+    row = next(line for line in design.splitlines() if line.startswith("| BKT 네 값"))
+    assert "연립(제안값)" in row and "부등식(제안값)" in row
 
 
 # ── 5. 섀도 기록이 두 단원에 쌓인다 ─────────────────────────────────────────────
 
 
 def test_shadow_accumulates_in_both_units_with_per_unit_prior(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """혼합 5판정(일차·연립·부등식·일차·연립 · S59 세 단원 순환) → 단원마다 simple·bkt 행 ·
-    bkt prior는 같은 단원 값에서 잇는다(세 단원 모두 서로 다른 파라미터)."""
-    lf_entry = dict(zip(("p_init", "p_transit", "p_slip", "p_guess"), _LF_BEFORE, strict=True))
-    li_changed = {"p_init": 0.4, "p_transit": 0.1, "p_guess": 0.25, "p_slip": 0.15}
-    units_setting = {"linear_fn": lf_entry, "sys_eq": _SYS_EQ_CHANGED, "linear_ineq": li_changed}
-    path = _write_setting(tmp_path, units_setting)
-    monkeypatch.setattr(bkt, "PARAMS_PATH", path)
-    # S66: 옛 설정 파일(bkt.PARAMS_PATH)은 옛 길만 읽는다
-    monkeypatch.setenv("GOLDEN_ENGINE", "legacy")
+    bkt prior는 같은 단원 값에서 잇는다. S68: 파라미터는 세 단원 같은 core 상수라, 셋째(부등식)를
+    오답으로 두어 단원 값이 서로 다르게 한다 — prior가 직전 다른 단원 값에서 이어지면 넷째·다섯째
+    값이 달라진다(lf2는 lf1에서, se2는 se1에서)."""
     monkeypatch.delenv(FLAG_ENV, raising=False)
 
     nickname = _nickname("both")
     sid = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"}).json()
-    marks = (True, True, True, False, True)
+    marks = (True, True, False, False, True)
     units = [_answer_current(sid["session_id"], correct=c)["unit"] for c in marks]
     assert units == ["linear_fn", "sys_eq", "linear_ineq", "linear_fn", "sys_eq"]
 
@@ -232,76 +157,27 @@ def test_shadow_accumulates_in_both_units_with_per_unit_prior(
         (engine, unit) for unit in units for engine in (ENGINE_SIMPLE, ENGINE_BKT)
     ]
     bkt_values = [v for e, _, v in rows if e == ENGINE_BKT]
-    se_params = bkt.bkt_params("sys_eq")
-    li_params = bkt.bkt_params("linear_ineq")
     lf1 = _LF_FIRST_CORRECT
-    se1 = bkt.update_mastery(0.5, True, se_params)
-    li1 = bkt.update_mastery(0.4, True, li_params)  # 부등식 prior는 부등식 p_init
-    lf2 = bkt.update(lf1, False, "linear_fn")  # 일차 prior는 일차 값(다른 단원 값이 아니다)
-    se2 = bkt.update_mastery(se1, True, se_params)  # 연립 prior는 연립 값
+    se1 = core_mastery.update(core_mastery.initial(), True)  # 연립 prior는 연립 시작값
+    li1 = core_mastery.update(core_mastery.initial(), False)  # 부등식 prior는 부등식 시작값
+    lf2 = core_mastery.update(lf1, False)  # 일차 prior는 일차 값(다른 단원 값이 아니다)
+    se2 = core_mastery.update(se1, True)  # 연립 prior는 연립 값
+    # 단원을 섞으면(직전 행 값에서 이으면) 값이 달라진다 — 공허한 통과 방지
+    assert lf2 != core_mastery.update(li1, False) and se2 != core_mastery.update(lf2, True)
     assert bkt_values == [pytest.approx(v, abs=1e-12) for v in (lf1, se1, li1, lf2, se2)]
-    # 단원별 숙련도 표(S46)도 세 단원에 따로 있다 — simple 0.10 → 0.05 / 0.10 → 0.20 / 0.10
+    # 단원별 숙련도 표(S46)도 세 단원에 따로 있다 — simple 0.10 → 0.05 / 0.10 → 0.20 / 0.00(오답)
     assert asyncio.run(store.get_mastery(nickname, "linear_fn")) == pytest.approx(0.05)
     assert asyncio.run(store.get_mastery(nickname, "sys_eq")) == pytest.approx(0.20)
-    assert asyncio.run(store.get_mastery(nickname, "linear_ineq")) == pytest.approx(0.10)
-
-
-# ── 6. 틀린 설정 · 모르는 단원 ──────────────────────────────────────────────────
-
-
-_GOOD = {"p_init": 0.2, "p_transit": 0.3, "p_guess": 0.2, "p_slip": 0.1}
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        "schema: x\n",
-        "units: {}\n",
-        yaml.safe_dump({"units": {"linear_fn": {k: v for k, v in _GOOD.items() if k != "p_slip"}}}),
-        yaml.safe_dump({"units": {"linear_fn": {**_GOOD, "p_forget": 0.0}}}),
-        yaml.safe_dump({"units": {"linear_fn": {**_GOOD, "p_init": "0.2"}}}),
-        yaml.safe_dump({"units": {"linear_fn": {**_GOOD, "p_init": True}}}),
-        yaml.safe_dump({"units": {"linear_fn": {**_GOOD, "p_transit": 1.5}}}),
-        yaml.safe_dump({"units": {"linear_fn": {**_GOOD, "p_guess": 0.5, "p_slip": 0.5}}}),
-        "units:\n  linear_fn: 0.2\n",
-    ],
-    ids=[
-        "no-units",
-        "empty-units",
-        "missing-key",
-        "extra-key",
-        "string-value",
-        "bool-value",
-        "out-of-range",
-        "degenerate",
-        "entry-not-mapping",
-    ],
-)
-def test_broken_setting_stops(body: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    path = tmp_path / "mastery_params.yaml"
-    path.write_text(body, encoding="utf-8")
-    monkeypatch.setattr(bkt, "PARAMS_PATH", path)
-    with pytest.raises(ValueError):
-        bkt.bkt_params("linear_fn")
-
-
-def test_unknown_unit_stops() -> None:
-    with pytest.raises(ValueError):
-        bkt.bkt_params("geometry")
-    with pytest.raises(ValueError):
-        bkt_initial("geometry")
-    with pytest.raises(ValueError):
-        bkt.update(0.2, True, "geometry")
-    with pytest.raises(ValueError):
-        bkt.update(0.2, True, "mixed")  # 세션 단원 값은 파라미터 단원이 아니다(문항 단원을 넘긴다)
+    assert asyncio.run(store.get_mastery(nickname, "linear_ineq")) == pytest.approx(0.0)
 
 
 # ── 7. 코드 분기 0 ──────────────────────────────────────────────────────────────
 
 
 def test_mastery_code_has_no_unit_branch() -> None:
-    """숙련도 코드(`mastery/`)에 단원 이름 문자열과 `unit ==`·`unit !=` 비교가 없다(B6 = 설정)."""
-    for path in sorted((_GOLDEN_SRC / "mastery").glob("*.py")):
+    """숙련도 코드(`mastery/` · `core/mastery.py`)에 단원 이름 문자열과 `unit ==`·`unit !=` 비교가 없다."""
+    paths = [*sorted((_GOLDEN_SRC / "mastery").glob("*.py")), _GOLDEN_SRC / "core" / "mastery.py"]
+    for path in paths:
         source = path.read_text(encoding="utf-8")
         code = "\n".join(
             line.split("#", 1)[0]
@@ -310,6 +186,6 @@ def test_mastery_code_has_no_unit_branch() -> None:
         )
         # 문서 문자열 안의 설명은 세지 않는다 — 실행되는 문자열 리터럴만 본다
         code = re.sub(r'"""[\s\S]*?"""', "", code)
-        for unit in problems.UNIT_PROBLEM_FILES:
+        for unit in load_all():
             assert f'"{unit}"' not in code and f"'{unit}'" not in code, (path.name, unit)
         assert not re.search(r"\bunit\s*[!=]=", code), path.name

@@ -34,7 +34,7 @@ from typing import Any, cast
 
 import sympy
 
-from golden import grade
+from golden.core import grade
 from golden.problems import Problem, load_problems
 
 logger = logging.getLogger(__name__)
@@ -335,7 +335,7 @@ def _linear_of(flat: str) -> tuple[Fraction, Fraction] | None:
 def _student_value(text: str) -> sympy.Expr | None:
     """학생 입력을 채점기와 같은 정규화·파서로 읽는다. 읽을 수 없으면 None."""
     try:
-        return grade._parse(grade.normalize(text))
+        return grade.parse(grade.normalize(text))
     except Exception as exc:  # noqa: BLE001 — 읽지 못한 입력은 미분류로 간다. 타입명은 남긴다
         logger.debug("golden.sim.seed_extract 입력 파싱 실패 예외=%s", type(exc).__name__)
         return None

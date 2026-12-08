@@ -20,22 +20,22 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
-from golden.mastery import ENGINE_BKT, ENGINE_SIMPLE, FLAG_ENV, bkt_initial, response_engine
-from golden.mastery.bkt import update as _update
+from golden.core import mastery as core_mastery
+from golden.mastery import ENGINE_BKT, ENGINE_SIMPLE, FLAG_ENV, response_engine
 from sqlalchemy import select
 
 from golden import store
 
 client = TestClient(app)
 
-# 이 파일의 세션은 전부 일차함수(기본 단원)다 — S51 뒤 BKT는 단원 인자를 받는다
-_LF = "linear_fn"
-BKT_INITIAL = bkt_initial(_LF)
+# 이 파일의 세션은 전부 일차함수(기본 단원)다. S68: BKT는 core 상수(세 단원 같음 · 옛 단원별
+# `bkt_initial(unit)`·`bkt.update(…, unit)`은 지웠다)
+BKT_INITIAL = core_mastery.initial()
 
 
 def update(prior: float, correct: bool) -> float:
-    """일차함수 파라미터로 BKT 1회 갱신(S51 서명 변경 전과 같은 모양)."""
-    return _update(prior, correct, _LF)
+    """core BKT 1회 갱신(서버 core 엔진 `bkt_update`와 같은 식)."""
+    return core_mastery.update(prior, correct)
 
 
 def _nickname(tag: str) -> str:

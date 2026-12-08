@@ -11,6 +11,12 @@
 4. 단원 분기 경계: 부등식 오개념은 일차함수·연립 문항에 None · 부등식 문항에 다른 단원 입력은 None ·
    어느 표에도 없는 입력은 ValueError · 파일과 코드의 ID 집합이 다르면 읽기에서 멈춘다.
 5. 일차식 파서는 SymPy 파서를 부르지 않는다(CAS 진입점 거버넌스) — 부등식 정답이 후보 답과 같다.
+
+S68: 옛 주입기의 부등식 표(`LINEAR_INEQ_RULES` · `load_linear_ineq_table`)를 지웠다. 같은 기대값을 core
+주입기(`golden.core.sim.errors` + 부등식 단원 폴더 `error_rules.yaml`)에 건다. 지운 코드 자체를 겨누던
+테스트 하나(오개념 파일과 코드 표 대조 — 4번 끝)는 지웠다 — core에서 표는 데이터이고 망가진 표는
+`test_core_errors.py::test_broken_rule_table_stops`가 막는다. 러너(`run.pick_injection`)는 S68부터 문항을
+단원 폴더에서 ID로 찾으므로(core 원본 문항) 러너 테스트는 시험 입력이 아니라 확정 문항으로 본다.
 """
 
 from __future__ import annotations
@@ -20,15 +26,48 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from golden.core.loader import load_all
+from golden.core.sim import errors as core
 
 from golden import problems as problem_bank
 from golden.content import range_answer
-from golden.sim import errors as e
 from golden.sim import run
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _CONTENT = _REPO_ROOT / "golden" / "content" / "linear_ineq"
-_LI_PATH = _REPO_ROOT / "golden" / "data" / "problems_linear_ineq.json"
+_SPECS = load_all()
+_LI = _SPECS["linear_ineq"]
+_LF = _SPECS["linear_fn"]
+
+
+class _Adapter:
+    """옛 `golden.sim.errors` 이름 → core 값(S68 · 값을 손으로 적지 않는다)."""
+
+    LINEAR_INEQ_INPUTS = core.inputs_for(_LI)
+    LINEAR_INEQ_RULES = frozenset(core.rules(_LI))
+    LINEAR_INEQ_OP = "OP_00"  # 부등식 규칙은 OP 분류가 없다(옛 `LINEAR_INEQ_OP` · 표의 op_code 칸)
+    ALL_INPUTS = core.inputs_for(_LF)
+    ALL_MISCONCEPTIONS = tuple(k for k, r in core.rules(_LF).items() if r.records_misconception)
+    MISCONCEPTION_RULES = frozenset(ALL_MISCONCEPTIONS)
+    WrongAnswer = core.WrongAnswer
+    _ray_text = staticmethod(core._ray_text)
+    _li_info = staticmethod(core._li_info)
+    _li_partial_multiply = staticmethod(core._li_partial_multiply)
+
+    @staticmethod
+    def inject(problem: Any, mis_id: str) -> core.WrongAnswer | None:
+        return core.inject(_SPECS[problem_bank.unit_of(problem)], problem, mis_id)
+
+    @staticmethod
+    def topic_misconception(problem: Any) -> str | None:
+        return core.topic_misconception(_SPECS[problem_bank.unit_of(problem)], problem)
+
+    @staticmethod
+    def inputs_for(problem: Any) -> tuple[str, ...]:
+        return core.inputs_for(_SPECS[problem_bank.unit_of(problem)])
+
+
+e = _Adapter()
 
 
 def _row(inequality: str, answer: str, mis: list[str] | None = None, pid: str = "LI-T") -> Any:
@@ -197,10 +236,19 @@ def test_runner_reads_the_linear_ineq_table() -> None:
     problem = _row("-2*x + 4 > 10", "x < -3", ["M0028", "M0021"])
     assert e.inputs_for(problem) == e.LINEAR_INEQ_INPUTS
     assert e.topic_misconception(problem) == "M0028"
-    assert run.pick_injection(problem, "P3", 1, engine="legacy") == e.inject(problem, "M0028")
-    for round_no in (1, 2, 3):
-        wrong = run.pick_injection(problem, "P2", round_no, engine="legacy")
-        assert wrong is not None and wrong.misconception_id in e.LINEAR_INEQ_RULES
+    # 러너는 단원 폴더의 문항을 ID로 찾는다(S68) — 확정 문항으로 P3·P2 경로를 본다
+    confirmed = problem_bank.load_problems("linear_ineq")
+    checked = 0
+    for real in confirmed:
+        topic = e.topic_misconception(real)
+        linked = e.inject(real, topic) if topic else None
+        if linked is not None:
+            assert run.pick_injection(real, "P3", 1) == linked
+            checked += 1
+        for round_no in (1, 2, 3):
+            wrong = run.pick_injection(real, "P2", round_no)
+            assert wrong is not None and wrong.misconception_id in e.LINEAR_INEQ_RULES
+    assert checked > 0  # 연계 오개념 경로를 실제로 밟았다
 
 
 def test_other_unit_inputs_on_linear_ineq_are_none_and_typos_raise() -> None:
@@ -227,29 +275,15 @@ def test_inequality_parser_rejects(text: str) -> None:
         e._li_info(_row(text, "x > 0"))
 
 
-def test_table_file_and_rules_must_match(tmp_path: Path) -> None:
-    raw: dict[str, Any] = json.loads(e.MISCONCEPTIONS_LI_PATH.read_text(encoding="utf-8"))
-    raw["misconceptions"] = raw["misconceptions"][:-1]
-    raw["count"] = len(raw["misconceptions"])
-    short = tmp_path / "short.json"
-    short.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
-    with pytest.raises(ValueError, match="부등식 규칙과 파일이 다르다"):
-        e.load_linear_ineq_table(short)
-
-
 # ── 확정 30문항(파일이 생긴 뒤) ─────────────────────────────────────────────
 
 
-@pytest.mark.skipif(
-    not _LI_PATH.exists(),
-    reason="problems_linear_ineq.json 아직 없음 — Kiki 불일치 검토 뒤 review --spec이 쓴다(S58)",
-)
 def test_every_confirmed_problem_gets_an_injection_for_p3() -> None:
-    raw = json.loads(_LI_PATH.read_text(encoding="utf-8"))
-    problems = [{str(k): str(v) for k, v in item.items()} for item in raw]
+    # S68: 확정 30문항은 단원 폴더에 있다(옛 `golden/data` 경로 대기 skip을 지웠다 — 파일은 S58 뒤로 늘 있다)
+    problems = problem_bank.load_problems("linear_ineq")
     assert len(problems) == 30
     for problem in problems:
-        wrong = run.pick_injection(problem, "P3", 1, engine="legacy")
+        wrong = run.pick_injection(problem, "P3", 1)
         assert wrong is not None, problem["id"]
         assert wrong.misconception_id in e.LINEAR_INEQ_RULES
         assert not _same_set(problem["inequality"], wrong.text), problem["id"]

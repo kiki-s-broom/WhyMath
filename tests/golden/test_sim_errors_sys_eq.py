@@ -10,31 +10,62 @@
 6. 연립 오개념 파일과 코드 규칙의 ID 집합이 다르면 읽기에서 멈춘다.
 7. 단원 로더(S41이 S40의 임시 `GOLDEN_PROBLEMS_PATH`를 대체)가 연립 30문항을 읽는다.
 일차함수 규칙 회귀는 1단계 테스트(`test_sim_errors.py` 등)가 그대로 맡는다.
+
+S68: 옛 주입기의 연립 표(`SYS_EQ_RULES` · `UNIT_RULE_TABLES` · `load_sys_eq_table`)를 지웠다. 같은 기대값을
+core 주입기(`golden.core.sim.errors` + 연립 단원 폴더 `error_rules.yaml`)에 건다. 지운 코드 자체를 겨누던
+두 테스트(표가 딕셔너리 둘인지 · 오개념 파일과 코드 표 대조)는 지웠다 — core에서 표는 데이터이고 망가진
+표는 `test_core_errors.py::test_broken_rule_table_stops`가 막는다. 6번은 그래서 core 쪽 테스트가 맡는다.
 """
 
 from __future__ import annotations
 
 import ast
-import json
 from fractions import Fraction
-from pathlib import Path
-from typing import Any
 
 import pytest
 import sympy
+from golden.core.loader import load_all
+from golden.core.sim import errors as core
 
 from golden import problems as problem_bank
-from golden.sim import errors as e
 from golden.sim import run
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-_SYS_EQ_PATH = _REPO_ROOT / "golden" / "data" / "problems_sys_eq.json"
+_SPECS = load_all()
+_SE = _SPECS["sys_eq"]
+_LF = _SPECS["linear_fn"]
+
+
+class _Adapter:
+    """옛 `golden.sim.errors` 이름 → core 값(S68 · 값을 손으로 적지 않는다)."""
+
+    SYS_EQ_INPUTS = core.inputs_for(_SE)
+    SYS_EQ_RULES = frozenset(core.rules(_SE))
+    SYS_EQ_OP = "OP_00"  # 연립 규칙은 OP 분류가 없다(옛 `SYS_EQ_OP` · 표의 op_code 칸)
+    ALL_INPUTS = core.inputs_for(_LF)
+    ALL_MISCONCEPTIONS = tuple(k for k, r in core.rules(_LF).items() if r.records_misconception)
+    _line = staticmethod(core._line)
+
+    @staticmethod
+    def inject(problem: dict[str, str], mis_id: str) -> core.WrongAnswer | None:
+        return core.inject(_SPECS[problem_bank.unit_of(problem)], problem, mis_id)
+
+    @staticmethod
+    def topic_misconception(problem: dict[str, str]) -> str | None:
+        return core.topic_misconception(_SPECS[problem_bank.unit_of(problem)], problem)
+
+    @staticmethod
+    def inputs_for(problem: dict[str, str]) -> tuple[str, ...]:
+        return core.inputs_for(_SPECS[problem_bank.unit_of(problem)])
+
+    unit_of = staticmethod(problem_bank.unit_of)
+
+
+e = _Adapter()
 
 
 def _sys_problems() -> list[dict[str, str]]:
-    """로더와 같은 모양(값을 문자열로) — 러너가 받는 문항과 같다."""
-    raw = json.loads(_SYS_EQ_PATH.read_text(encoding="utf-8"))
-    return [{str(k): str(v) for k, v in item.items()} for item in raw]
+    """로더와 같은 모양(값을 문자열로) — 러너가 받는 문항과 같다(S68: 단원 폴더에서 읽는다)."""
+    return problem_bank.load_problems("sys_eq")
 
 
 def _synthetic(equations: list[str], answer: str, pid: str = "SE-T") -> dict[str, str]:
@@ -95,7 +126,7 @@ def test_no_wrong_answer_equals_the_answer_or_solves_both() -> None:
 
 def test_every_problem_gets_an_injection_for_p3() -> None:
     for problem in _sys_problems():
-        wrong = run.pick_injection(problem, "P3", 1, engine="legacy")
+        wrong = run.pick_injection(problem, "P3", 1)
         assert wrong is not None, problem["id"]
         assert wrong.misconception_id in e.SYS_EQ_RULES
 
@@ -104,7 +135,7 @@ def test_p2_round_robin_reads_the_sys_eq_table() -> None:
     """P2는 연계 오개념을 먼저 보지 않고 crc 시작점부터 단원 입력 표를 돈다 — 그 표가 연립 표여야 한다."""
     for problem in _sys_problems():
         for round_no in (1, 2, 3):
-            wrong = run.pick_injection(problem, "P2", round_no, engine="legacy")
+            wrong = run.pick_injection(problem, "P2", round_no)
             assert wrong is not None, (problem["id"], round_no)
             assert wrong.misconception_id in e.SYS_EQ_RULES
 
@@ -117,7 +148,7 @@ def test_p3_prefers_the_problems_linked_misconception() -> None:
         linked = e.inject(problem, topic) if topic else None
         if linked is not None:
             hits += 1
-            assert run.pick_injection(problem, "P3", 2, engine="legacy") == linked
+            assert run.pick_injection(problem, "P3", 2) == linked
     assert hits > 0
 
 
@@ -201,10 +232,9 @@ def test_linear_parser_rejects_non_linear_or_broken(text: str) -> None:
 # ── 단원 분기 경계 ──────────────────────────────────────────────────────────
 
 
-def test_unit_tables_are_two_dictionaries() -> None:
-    assert set(e.UNIT_RULE_TABLES) == {"linear_fn", "sys_eq"}
-    assert e.UNIT_RULE_TABLES["sys_eq"] == e.SYS_EQ_INPUTS
-    assert set(e.SYS_EQ_INPUTS).isdisjoint(e.MISCONCEPTION_RULES)
+def test_unit_tables_are_disjoint() -> None:
+    # S68: 옛 `UNIT_RULE_TABLES` 대신 단원 폴더 두 표 — 연립 입력과 일차함수 입력은 겹치지 않는다
+    assert set(e.SYS_EQ_INPUTS).isdisjoint(e.ALL_INPUTS)
 
 
 def test_linear_problems_are_untouched() -> None:
@@ -224,16 +254,6 @@ def test_linear_inputs_on_sys_eq_are_none_and_typos_raise() -> None:
         e.inject(problem, "M9999")
 
 
-def test_table_file_and_rules_must_match(tmp_path: Path) -> None:
-    raw: dict[str, Any] = json.loads(e.MISCONCEPTIONS_SE_PATH.read_text(encoding="utf-8"))
-    raw["misconceptions"] = raw["misconceptions"][:-1]
-    raw["count"] = len(raw["misconceptions"])
-    short = tmp_path / "short.json"
-    short.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
-    with pytest.raises(ValueError, match="연립 규칙과 파일이 다르다"):
-        e.load_sys_eq_table(short)
-
-
 # ── 단원 로더(S41 · S40 임시 덮어쓰기를 대체) ───────────────────────────────
 
 
@@ -241,5 +261,5 @@ def test_unit_loader_reads_sys_eq() -> None:
     assert problem_bank.load_problems()[0]["id"].startswith("LF-")
     loaded = problem_bank.load_problems("sys_eq")
     assert len(loaded) == 30 and loaded[0]["id"] == "SE-01"
-    assert problem_bank.problems_path("sys_eq") == _SYS_EQ_PATH
+    assert problem_bank.unit_spec("sys_eq").root == _SE.root  # S68: 문항 출처는 단원 폴더
     assert e.unit_of(loaded[0]) == "sys_eq"

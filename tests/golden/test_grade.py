@@ -1,14 +1,29 @@
-"""골든 패스 채점(GP-5) 단위 테스트 — grade.is_correct가 공유 계약의 채점 규칙대로 판정하는지 본다.
+"""골든 패스 채점(GP-5) 단위 테스트 — 채점이 공유 계약의 채점 규칙대로 판정하는지 본다.
 
-DB·LLM 없이 돈다(순수 함수).
+DB·LLM 없이 돈다(순수 함수). S68: 옛 `golden/grade.py`를 지웠다 — 같은 입력·같은 기대값을 core 비교기
+(`golden.core.grade.is_correct` + 일차함수 `UnitSpec`)와 서버가 부르는 `golden.problems.is_correct`에
+건다. 로그 이름은 `golden.core.grade`다(옛 `golden.grade`).
 """
 
 import logging
 
 import pytest
-from golden.problems import Problem, load_problems
+from golden.core import grade as core_grade
+from golden.core.loader import load_all
+from golden.problems import Problem, is_correct, load_problems
 
-from golden import grade
+_LOGGER = core_grade.__name__  # "golden.core.grade"
+
+
+class _Grade:
+    """옛 `grade.is_correct(problem, text)` 호출 모양 그대로 core 비교기를 부른다(일차함수 단원)."""
+
+    @staticmethod
+    def is_correct(problem: Problem, text: str) -> bool:
+        return core_grade.is_correct(load_all()["linear_fn"], problem, text)
+
+
+grade = _Grade()
 
 
 def _problem(answer: str, kind: str) -> Problem:
@@ -85,11 +100,11 @@ def test_wrong_inputs_are_graded_wrong(problem: Problem, text: str) -> None:
 def test_unparseable_input_is_wrong_without_exception(
     text: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.INFO, logger="golden.grade"):
+    with caplog.at_level(logging.INFO, logger=_LOGGER):
         result = grade.is_correct(EXPR_2X1, text)
     assert result is False
     # 침묵 실패 금지 — 파싱 실패 로그에 예외 타입명(예: ValueError·SyntaxError)이 들어 있다
-    messages = [r.getMessage() for r in caplog.records if r.name == "golden.grade"]
+    messages = [r.getMessage() for r in caplog.records if r.name == _LOGGER]
     assert any("예외=" in m and m.split("예외=")[1].strip() for m in messages)
 
 
@@ -98,3 +113,6 @@ def test_unparseable_input_is_wrong_without_exception(
 def test_every_problem_answer_grades_itself_correct(problem: Problem) -> None:
     assert grade.is_correct(problem, problem["answer"]) is True
     assert grade.is_correct(problem, "모르겠어요") is False
+    # 서버 경로(`problems.is_correct` — 문항 단원의 UnitSpec을 붙인다)도 같은 판정이다
+    assert is_correct(problem, problem["answer"]) is True
+    assert is_correct(problem, "모르겠어요") is False

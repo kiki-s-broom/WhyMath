@@ -1,0 +1,9 @@
+# S68 스모크 360 — golden-sim-nightly.yml 세 스텝을 로컬에서 그대로(GOLDEN_FAKE_LLM=1 · --engine 없음 · GOLDEN_ENGINE 없음) · 2026-12-07
+# 명령: cd src/backend && GOLDEN_FAKE_LLM=1 python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit <단원> --out-dir <임시>/sim/<단원>
+# 출력 폴더 경로는 세션 임시 폴더라 <임시>로 가렸다
+UNIT=linear_fn EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=33 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=LF-21 confusion_sessions=0 confusion_turns=0 exit=0 out=<임시>/sim/linear_fn
+UNIT=sys_eq EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=0 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=SE-25 confusion_sessions=9 confusion_turns=21 exit=0 out=<임시>/sim/sys_eq
+UNIT=linear_ineq EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=0 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=LI-01 confusion_sessions=0 confusion_turns=0 exit=0 out=<임시>/sim/linear_ineq

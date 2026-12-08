@@ -5,7 +5,7 @@
 DB 없이 부르고, 저장소가 받은 검증된 행(`schema.MisconceptionCatalog`)을 출력으로 본다.
 지금 동작이 맞는지는 묻지 않는다 — 바뀌지 않는지만 본다.
 
-- 입력 10개 = 오개념 ID 10개(`golden/data/misconceptions_lf.json`의 앞 10건 · 일차함수분 8 + 부호 2)의
+- 입력 10개 = 오개념 ID 10개(`units/linear_fn/misconceptions.json`의 앞 10건 · 일차함수분 8 + 부호 2)의
   코퍼스 행. 출력 10개 = 핵심 칸 7개를 고정한다.
 - 결정성: 같은 입력 100회 → 같은 출력.
 - 매칭 함수(틀린 답 → 오개념 ID)는 없다. 옛 `wrong_answer_signature_table.py`의 규칙 10개는 모두
@@ -22,12 +22,15 @@ import json
 from pathlib import Path
 from typing import Any
 
-from golden.sim import errors
+from golden.core.loader import load_all
+from golden.core.sim import errors as core_errors
+
 from whymath_backend.l1.misconception import catalog_loader
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CORPUS = REPO_ROOT / "data" / "corpus" / "misconceptions_v1" / "misconceptions.json"
-GOLDEN_LF = REPO_ROOT / "golden" / "data" / "misconceptions_lf.json"
+# S68: 옛 경로 사본(golden/data/misconceptions_lf.json)을 지웠다 — 단원 폴더가 정본(바이트 같음)
+GOLDEN_LF = REPO_ROOT / "src" / "backend" / "golden" / "units" / "linear_fn" / "misconceptions.json"
 
 # 입력 ID 10개 — 골든 자료 파일 순서의 앞 10건(나머지 1건 M0548은 마지막 대조 테스트가 본다)
 INPUT_IDS: tuple[str, ...] = (
@@ -184,13 +187,16 @@ def test_golden_file_matches_old_loader_text_for_all_rows() -> None:
     """골든 자료 파일 11건의 글(서술·잘못된 생각·오답 규칙·성취기준)이 옛 로더 출력과 같다.
 
     골든 파일의 `statement`는 코퍼스의 `canonical_statement`다(칸 이름만 짧게 바꿈).
-    주입기가 읽는 ID 순서도 파일 순서와 같아야 한다(`errors.ALL_MISCONCEPTIONS`).
+    주입기가 읽는 ID 순서도 파일 순서와 같아야 한다(S68부터 core 규칙 표 `error_rules.yaml`의 오개념 행).
     """
     golden = json.loads(GOLDEN_LF.read_text(encoding="utf-8"))
     rows = golden["misconceptions"]
     ids = tuple(row["mis_id"] for row in rows)
     assert golden["count"] == len(rows) == 11
-    assert ids == errors.ALL_MISCONCEPTIONS
+    # S68: 옛 주입기 표(`errors.ALL_MISCONCEPTIONS`)를 지웠다 — 같은 순서는 core 규칙 표가 낸다
+    assert ids == tuple(
+        k for k, r in core_errors.rules(load_all()["linear_fn"]).items() if r.records_misconception
+    )
     _, outputs = _call_old_loader(ids)
     old_by_id = {out[0]: dict(zip(_KEYS, out, strict=True)) for out in outputs}
     for row in rows:

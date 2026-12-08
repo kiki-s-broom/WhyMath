@@ -23,17 +23,15 @@ HARVEST.md에는 "복사: 의존 과다"로 적었다. 원본은 LEGACY_MANIFEST
 같은 10쌍으로 원본·사본 두 대상을 함께 검사한다(S22 선례).
 
 계산 함수(`posterior_mastery`·`apply_learning`·`update_mastery`)는 LLM·DB·파일·시간을 쓰지 않는
-순수 함수다(결정적). S51(B6 · 설정): 골든이 쓰는 파라미터 값은 코드 상수가 아니라 단원별 설정 파일
-`golden/mastery_params.yaml`에서 `bkt_params(unit)`이 읽는다(처음 한 번 · S43 `unit_glossary` 선례).
+순수 함수다(결정적). 골든이 쓰는 파라미터 값은 core 상수 하나다(`golden.core.mastery.BKT` · 세 단원
+같음 · `core/DESIGN.md` 3절). S51의 단원별 설정 파일(`golden/mastery_params.yaml`)과 그것을 읽던
+`bkt_params(unit)`·`update(prior, correct, unit)`은 S68(옛 분기 삭제)에서 지웠다.
 """
 
 from __future__ import annotations
 
-from functools import lru_cache
-from pathlib import Path
 from typing import Self
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # 원본의 문헌 전형값(개념별 적합 전 기본값) — 사본에서도 그대로 둔다(특성화 테스트가 고정)
@@ -77,47 +75,6 @@ class BktParameters(BaseModel):
         return self
 
 
-# 단원별 파라미터 설정 파일(분기 장부 B6 · 설정 · S51) — 저장소 루트의 golden/mastery_params.yaml.
-# 단원마다 값만 다르고 코드는 같다. 일차함수 값은 S31 제안값(0.2·0.3·0.1·0.2)을 그대로 옮겼다.
-PARAMS_PATH = Path(__file__).resolve().parents[4] / "golden" / "mastery_params.yaml"
-
-# 설정 한 단원이 가져야 하는 키 — 1단계(S31) 이름 그대로. 더도 덜도 받지 않는다.
-PARAM_KEYS = frozenset({"p_init", "p_transit", "p_guess", "p_slip"})
-
-
-@lru_cache(maxsize=1)
-def _params_table() -> dict[str, BktParameters]:
-    """설정 파일 → 단원 → `BktParameters`. 처음 한 번만 읽는다.
-
-    틀린 설정은 기본값으로 메우지 않고 멈춘다(ValueError) — 조용히 옛 기본값(0.3·0.1·…)으로 돌면
-    섀도 값이 바뀐 것을 아무도 모른다. 막는 것: units 없음·빈 units · 키 빠짐·남는 키 ·
-    숫자가 아닌 값(문자열·참거짓) · 0~1 밖 · 비퇴화 위반(`BktParameters`가 ValueError).
-    """
-    raw = yaml.safe_load(PARAMS_PATH.read_text(encoding="utf-8"))
-    units = raw.get("units") if isinstance(raw, dict) else None
-    if not isinstance(units, dict) or not units:
-        raise ValueError(f"BKT 설정에 units가 없다: {PARAMS_PATH}")
-    table: dict[str, BktParameters] = {}
-    for unit, entry in units.items():
-        if not isinstance(entry, dict) or set(entry) != PARAM_KEYS:
-            got = sorted(entry) if isinstance(entry, dict) else type(entry).__name__
-            raise ValueError(f"BKT 설정 {unit}: 키는 {sorted(PARAM_KEYS)}여야 한다(받음: {got})")
-        for key, value in entry.items():
-            # bool은 int의 하위형이라 따로 막는다(true가 1.0으로 읽히지 않게)
-            if isinstance(value, bool) or not isinstance(value, int | float):
-                raise ValueError(f"BKT 설정 {unit}.{key}: 숫자가 아니다({value!r})")
-        table[str(unit)] = BktParameters(**{key: float(value) for key, value in entry.items()})
-    return table
-
-
-def bkt_params(unit: str) -> BktParameters:
-    """단원의 BKT 파라미터(S51 · B6 · 설정). 설정에 없는 단원이면 ValueError."""
-    table = _params_table()
-    if unit not in table:
-        raise ValueError(f"BKT 파라미터가 없는 단원: {unit}")
-    return table[unit]
-
-
 def posterior_mastery(prior: float, correct: bool, params: BktParameters) -> float:
     """관측(정/오답) 뒤, 학습 전이 전의 베이지안 사후 숙달 확률 P(L|obs) — 원본 그대로.
 
@@ -147,21 +104,9 @@ def update_mastery(prior: float, correct: bool, params: BktParameters) -> float:
     return apply_learning(posterior_mastery(prior, correct, params), params)
 
 
-def update(prior: float, correct: bool, unit: str) -> float:
-    """그 단원의 파라미터로 관측 1회를 반영한 새 숙련도(S32 모양 + S51 단원 인자).
-
-    단원은 값으로만 넘겨 설정 표에서 찾는다 — 단원 이름으로 갈라지는 줄은 없다.
-    """
-    return update_mastery(prior, correct, bkt_params(unit))
-
-
 __all__ = [
-    "PARAMS_PATH",
-    "PARAM_KEYS",
     "BktParameters",
     "apply_learning",
-    "bkt_params",
     "posterior_mastery",
-    "update",
     "update_mastery",
 ]

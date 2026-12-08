@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 import golden
-from golden import grade
+from golden import problems as grade  # S68: 옛 채점기 golden.grade를 지웠다 — 서버와 같은 채점 한 줄(problems.is_correct → core 채점기)
 from golden import problems as problem_bank
 from golden.eval.misconception import T2_MATCHER_VERSION, match_misconception
 from golden.sim import metrics
@@ -42,7 +42,8 @@ ID_PREFIXES = ("LF-", "SE-")
 # 환경변수 GOLDEN_S49_PROVENANCE는 시험 전용 덮어쓰기다(런북은 쓰지 않는다 — 교체 목록 0건 거부 절을 시험이 밟게 하려고)
 PROVENANCE = Path(
     os.environ.get("GOLDEN_S49_PROVENANCE")
-    or problem_bank.DATA_DIR / "problems_sys_eq_provenance.json"
+    # S68: 옛 경로 표(problems.DATA_DIR)를 지웠다 — 단원 폴더의 같은 사이드카(바이트 같음 · test_core_contract)
+    or problem_bank.unit_spec("sys_eq").root / "problems_provenance.json"
 )
 
 # 실행 코드 출처 — 지금 폴더(작업 폴더의 src/backend)의 golden이어야 한다(다른 사본 코드가 돌면 거부)

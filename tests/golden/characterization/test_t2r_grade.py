@@ -7,6 +7,9 @@
 고정 입력 표: `golden/data/grade_prefix_tail_lf.json`(1단계 S24·S29·S33 보고에서 옮긴 시뮬레이터 발화).
 옛 후보 `whymath_backend.l3.verify_final_answer.verify_final_answer`를 버린 근거도 같은 표로 고정한다
 (테스트는 옛 모듈을 옛 자리에서 부를 수 있다 — 골든 코드는 import하지 않는다).
+
+S68: 옛 `golden/grade.py`를 지웠다. 고정된 기대값은 그대로 두고 채점은 `golden.problems.is_correct`
+(core 비교기 + 문항 단원의 `UnitSpec` — 서버가 부르는 것)로 한다.
 """
 
 from __future__ import annotations
@@ -17,8 +20,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from golden.grade import is_correct
-from golden.problems import Problem, load_problems
+from golden.problems import Problem, is_correct, load_problems
 
 _TABLE = Path(__file__).resolve().parents[3] / "golden" / "data" / "grade_prefix_tail_lf.json"
 _ROWS: list[dict[str, Any]] = json.loads(_TABLE.read_text(encoding="utf-8"))["rows"]

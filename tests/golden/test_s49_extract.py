@@ -36,7 +36,12 @@ def _load(name: str) -> list[dict[str, Any]]:
     return list(data["problems"] if isinstance(data, dict) else data)
 
 
-_LF = _load("problems_linear_fn.json")
+# S68: 일차함수 옛 경로 사본을 지웠다 — 단원 폴더가 정본(옛 사본에 없던 칸은 `misconception_ids` 하나)
+_LF = json.loads(
+    (_REPO / "src" / "backend" / "golden" / "units" / "linear_fn" / "problems.json").read_text(
+        "utf-8"
+    )
+)
 _SE = _load("problems_sys_eq.json")
 
 

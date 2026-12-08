@@ -8,11 +8,9 @@ import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from functools import lru_cache
 from pathlib import Path
 
-import yaml
-
+from golden.core import tutor as core_tutor
 from golden.eval.leak_guard import (
     FIXED_SENTENCE,
     GUARD_VERSION,
@@ -22,7 +20,7 @@ from golden.eval.leak_guard import (
 )
 from golden.llm.factory import build_cloud_provider
 from golden.llm.gate import guard_cloud_jurisdiction
-from golden.problems import Problem, unit_of
+from golden.problems import Problem, unit_of, unit_spec
 from golden.store import TurnRow
 
 # 옛 코드에서 가져온 것: 라우터 결정(HARVEST.md).
@@ -36,10 +34,6 @@ logger = logging.getLogger(__name__)
 # 시스템 프롬프트 파일 — 저장소 루트의 golden/tutor_prompt.md
 TUTOR_PROMPT_PATH = Path(__file__).resolve().parents[3] / "golden" / "tutor_prompt.md"
 
-# 단원 용어 블록 설정 파일(분기 장부 B3 · 설정 · S43) — 저장소 루트의 golden/tutor_glossary.yaml.
-# 단원마다 값(단원 이름·용어 목록)만 다르고 코드는 같다. 시스템 프롬프트는 건드리지 않는다.
-GLOSSARY_PATH = Path(__file__).resolve().parents[3] / "golden" / "tutor_glossary.yaml"
-
 # 가짜 LLM·장애 대체 문장의 앞부분(공유 계약 — 뒤에 hint1을 붙인다)
 FAKE_PREFIX = "어느 부분이 막히는지 한 가지만 말해 줄래? "
 
@@ -48,8 +42,9 @@ FAKE_PREFIX = "어느 부분이 막히는지 한 가지만 말해 줄래? "
 # Kiki 지시로 20초로 올린다. 넘기면 여전히 대체 문장(degraded)이다.
 LLM_TIMEOUT_S = 20.0
 
-# 한 문제에서 쓸 수 있는 튜터 되묻기 최대 횟수(공유 계약 — api.MAX_TUTOR_TURNS가 이 값을 쓴다)
-MAX_TUTOR_TURNS = 3
+# 한 문제에서 쓸 수 있는 튜터 되묻기 최대 횟수(공유 계약 — api.MAX_TUTOR_TURNS가 이 값을 쓴다).
+# 값의 정본은 core 상수다(세 단원 같음 · `core/DESIGN.md` 3절)
+MAX_TUTOR_TURNS = core_tutor.MAX_TUTOR_TURNS
 
 # S32R T3R 유출 검사(기본 켬 · GOLDEN_T3R_LEAK_GUARD=0이면 끔 · GOLD-44):
 # 학생 대기 상한(지시서 "막히면")과 다시 만들기에 남아 있어야 하는 최소 시간.
@@ -57,8 +52,8 @@ MAX_TUTOR_TURNS = 3
 LEAK_GUARD_WAIT_S = 30.0
 LEAK_GUARD_MIN_REGEN_S = 2.0
 
-# S65: 사용자 프롬프트를 만드는 함수(인자 없음). core 엔진이 `ask(prompt_builder=…)`로 넘긴다.
-# 넘기지 않으면(None) S64까지처럼 이 모듈의 `build_user_prompt`로 만든다.
+# S65: 사용자 프롬프트를 만드는 함수(인자 없음). 엔진(api)이 `ask(prompt_builder=…)`로 넘긴다.
+# 넘기지 않으면(None) 문항 단원(`unit_of`)의 core 프롬프트로 만든다(`build_user_prompt` · S68).
 PromptBuilder = Callable[[], str]
 
 
@@ -84,66 +79,17 @@ def _fake_message(problem: Problem) -> str:
     return FAKE_PREFIX + problem["hint1"]
 
 
-@lru_cache(maxsize=1)
-def _glossary_table() -> dict[str, str]:
-    """설정 파일 → 단원 → 용어 블록 한 줄(`단원 이름 — 용어, 용어, …`). 처음 한 번만 읽는다.
-
-    틀린 설정은 빈 블록으로 두지 않고 멈춘다 — 빈 줄이 나가면 "용어 블록 없음"과 구별되지 않는다.
-    """
-    raw = yaml.safe_load(GLOSSARY_PATH.read_text(encoding="utf-8"))
-    units = raw.get("units") if isinstance(raw, dict) else None
-    if not isinstance(units, dict) or not units:
-        raise ValueError(f"용어 설정에 units가 없다: {GLOSSARY_PATH}")
-    table: dict[str, str] = {}
-    for unit, entry in units.items():
-        name = str(entry.get("name_ko") or "").strip() if isinstance(entry, dict) else ""
-        terms = entry.get("terms") if isinstance(entry, dict) else None
-        if not name or not isinstance(terms, list) or not terms:
-            raise ValueError(f"용어 설정 {unit}: name_ko·terms가 비어 있다")
-        words = [str(term).strip() for term in terms]
-        if not all(words):
-            raise ValueError(f"용어 설정 {unit}: 빈 용어가 있다")
-        table[str(unit)] = f"{name} — {', '.join(words)}"
-    return table
-
-
-def unit_glossary(unit: str) -> str:
-    """단원의 용어 블록 한 줄(S43 · B3 · 설정). 설정에 없는 단원이면 ValueError."""
-    table = _glossary_table()
-    if unit not in table:
-        raise ValueError(f"용어 블록이 없는 단원: {unit}")
-    return table[unit]
-
-
 def build_user_prompt(problem: Problem, history: list[TurnRow], student_text: str) -> str:
-    """LLM에 보낼 사용자 프롬프트. 문제 본문·hint1·단원 용어·이번 문제 대화(최대 3턴)·학생 입력만.
+    """LLM에 보낼 사용자 프롬프트 — 문항 단원(`unit_of`)의 `UnitSpec`으로 core 프롬프트를 만든다.
 
-    닉네임·세션 ID는 넣지 않는다(미성년자 데이터 규칙). 정답도 넣지 않는다 — 모델이 모르면
-    누설할 수도 없다.
-
-    S10: 몇 번째 되묻기인지도 넣는다. 3번째(마지막) 되묻기 뒤 학생의 다음 입력은 바로 채점되는데,
-    튜터가 그것을 몰라 마지막에도 하위 단계를 물었다(S11 발견 ② · sim_no-setup 4·24·28행 등).
-
-    S43(B3): 힌트 다음 줄에 단원 용어 블록 한 줄을 넣는다.
-    단원은 문항의 `unit` 칸이다(없으면 일차함수).
-    시스템 프롬프트는 "일차함수 문제"라고만 적혀 있어, 연립 문항에서는 이 줄이 단원을 알려 준다.
+    S68: 옛 단원 용어 표 읽기(`golden/tutor_glossary.yaml` · `unit_glossary`)와 옛 프롬프트
+    조립을 지웠다.
+    글은 `golden.core.tutor.build_user_prompt`가 만든다(옛 글과 같다는 것은
+    `tests/golden/test_core_tutor.py`가 S68 직전 옛 출력 스냅숏으로 본다). 닉네임·세션 ID·정답은
+    넣지 않는다(미성년자 데이터 규칙 · 모르면 누설도 못 한다).
     """
-    turn_no = len(history) + 1
-    lines = [
-        f"문제: {problem['stem']}",
-        f"참고 힌트(정답 아님, 그대로 읽지 말 것): {problem['hint1']}",
-        f"단원 용어: {unit_glossary(unit_of(problem))}",
-    ]
-    for turn in history[-3:]:
-        lines.append(f"학생: {turn.student_text}")
-        lines.append(f"튜터: {turn.tutor_text}")
-    lines.append(f"학생: {student_text}")
-    turn_line = f"되묻기 차례: {MAX_TUTOR_TURNS}번 중 {turn_no}번째"
-    if turn_no >= MAX_TUTOR_TURNS:
-        turn_line += " — 마지막 되묻기다. 학생의 다음 입력이 바로 채점된다."
-    lines.append(turn_line)
-    lines.append("위 학생 말에 대한 튜터의 다음 한 마디를 써라.")
-    return "\n".join(lines)
+    spec = unit_spec(unit_of(problem))
+    return core_tutor.build_user_prompt(spec, problem, history, student_text)
 
 
 def _routing_request() -> RoutingRequest:
@@ -185,9 +131,9 @@ async def ask(
 
     `GOLDEN_T3R_LEAK_GUARD=0`이면 S32R 이전과 같다(LLM 1회 · `guard` 없음). 기본은 켬(GOLD-44).
 
-    S65: `prompt_builder`를 주면 사용자 프롬프트를 그 함수로 만든다(core 엔진 — `golden.engine`).
-    LLM 호출·가짜 LLM·유출 검사·대체 문장은 그대로다. 주지 않으면 S64까지와 한 글자도 같다
-    (`_ask_once`도 S64까지와 같은 인자로 부른다).
+    S65: `prompt_builder`를 주면 사용자 프롬프트를 그 함수로 만든다(엔진 — `golden.engine`).
+    LLM 호출·가짜 LLM·유출 검사·대체 문장은 그대로다. 주지 않으면 `build_user_prompt`(문항
+    단원의 core 프롬프트 · S68)로 만든다.
     """
     started = _now()
     reply = await _call_once(problem, history, student_text, LLM_TIMEOUT_S, prompt_builder)
@@ -309,7 +255,7 @@ def _user_prompt(
     student_text: str,
     prompt_builder: PromptBuilder | None,
 ) -> str:
-    """LLM에 보낼 사용자 프롬프트 — 함수가 있으면 그것(core), 없으면 옛 `build_user_prompt`."""
+    """LLM에 보낼 사용자 프롬프트 — 함수가 있으면 그것, 없으면 `build_user_prompt`(문항 단원)."""
     if prompt_builder is None:
         return build_user_prompt(problem, history, student_text)
     return prompt_builder()

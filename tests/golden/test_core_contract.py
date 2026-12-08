@@ -1,25 +1,33 @@
 """S62 — Subject Contract 로더·스키마(`golden.core.contract`·`golden.core.loader`) 동결.
 
 ①세 단원 로드·검증 통과 ②망가진 폴더는 위반으로 잡힌다(필수 파일·답 유형 오타·필드 아닌 키·폴더 이름)
-③폴더를 하나 더 만들면 `load_all` 결과가 하나 는다(자동 발견) ④옛 경로와 두 벌이 같다(S68까지 공존).
+③폴더를 하나 더 만들면 `load_all` 결과가 하나 는다(자동 발견) ④옛 경로와 두 벌이 같다.
+
+S68(옛 분기 삭제): 일차함수 옛 경로 사본(`golden/data/problems_linear_fn.json`·`misconceptions_lf.json`)과
+옛 주입기 표를 지웠다. ④는 지우기 직전에 뜬 스냅숏(`characterization/error_rules_legacy.json` — 옛 표의
+행 모양과 지운 두 파일의 sha256 · `injector_legacy.json` — 옛 `topic_misconception` 출력)과 견준다.
+연립·부등식 옛 경로 파일은 콘텐츠 파이프라인이 아직 읽고 써서 남았다 — 그 둘은 파일끼리 그대로 견준다.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 import yaml
 from golden.core import contract, loader
 
-from golden.sim import errors as old_errors
-
 _REPO = Path(__file__).resolve().parents[2]
 _OLD_DATA = _REPO / "golden" / "data"
 _UNITS = _REPO / "src" / "backend" / "golden" / "units"
+
+_CHAR = Path(__file__).resolve().parent / "characterization"
+# S68 직전 옛 주입기 표·지운 사본 지문 / 옛 주입기 출력(개념 오개념 고르기)
+_RULES_SNAPSHOT = json.loads((_CHAR / "error_rules_legacy.json").read_text(encoding="utf-8"))
+_INJECTOR_SNAPSHOT = json.loads((_CHAR / "injector_legacy.json").read_text(encoding="utf-8"))
 
 # 단원 → 옛 경로 파일(문항 · 오개념) — 두 벌 동결의 짝
 _OLD_FILES = {
@@ -27,6 +35,8 @@ _OLD_FILES = {
     "sys_eq": ("problems_sys_eq.json", "misconceptions_sys_eq.json"),
     "linear_ineq": ("problems_linear_ineq.json", "misconceptions_linear_ineq.json"),
 }
+# S68에서 지운 단원(옛 경로 사본 없음 — 스냅숏 지문으로 견준다)
+_DELETED_UNIT = "linear_fn"
 
 
 def _copy_units(tmp_path: Path) -> Path:
@@ -166,48 +176,54 @@ def test_hidden_and_underscore_folders_are_skipped(tmp_path: Path) -> None:
     assert list(loader.load_all(units)) == list(loader.load_all())
 
 
-# ── ④ 옛 경로와 두 벌이 같다(S68까지 공존) ────────────────────────────────────
+# ── ④ 옛 경로와 두 벌이 같다 ─────────────────────────────────────────────────
 
 
-def _expected_problems_text(unit: str) -> str:
-    """단원 폴더 `problems.json`이 가져야 할 글 — 옛 경로 파일 그대로, 단 S64가 더한 칸 하나만 다르다.
+def _old_problems_text(unit: str) -> str:
+    """단원 폴더 `problems.json`에서 S64가 더한 칸을 걷어 낸 글 — 옛 경로 파일과 글자까지 같아야 한다.
 
     S64(설계 `core/DESIGN.md` 1절 「개념 오개념 고르기」): 옛 주입기가 본문 유형으로 고르던 개념 오개념을
-    문항 `misconception_ids` 칸으로 옮겼다. 그 값은 옛 `topic_misconception`의 출력이어야 하고, 그 밖의
-    칸·순서·글자는 옛 파일과 같아야 한다. 칸이 이미 있는 단원은 옛 파일 그대로다.
+    문항 `misconception_ids` 칸으로 옮겼다(일차함수만 · 칸이 이미 있는 단원은 옛 파일 그대로).
     """
-    old_text = (_OLD_DATA / _OLD_FILES[unit][0]).read_text(encoding="utf-8")
-    old = json.loads(old_text)
-    if all("misconception_ids" in problem for problem in old):
-        return old_text
-    for problem in old:
-        topic = old_errors.topic_misconception(problem)
-        if topic is not None:
-            problem["misconception_ids"] = [topic]
-    return json.dumps(old, ensure_ascii=False, indent=2) + "\n"
+    text = (_UNITS / unit / "problems.json").read_text(encoding="utf-8")
+    if unit != _DELETED_UNIT:
+        return text
+    rows = json.loads(text)
+    for problem in rows:
+        problem.pop("misconception_ids", None)
+    return json.dumps(rows, ensure_ascii=False, indent=2) + "\n"
 
 
 @pytest.mark.parametrize("unit", sorted(_OLD_FILES))
 def test_data_files_are_copies_of_old_paths(unit: str) -> None:
-    _problems, misconceptions = _OLD_FILES[unit]
-    actual = (_UNITS / unit / "problems.json").read_text(encoding="utf-8")
-    assert actual == _expected_problems_text(unit)
-    assert (_UNITS / unit / "misconceptions.json").read_bytes() == (
-        _OLD_DATA / misconceptions
-    ).read_bytes()
+    problems_file, misconceptions_file = _OLD_FILES[unit]
+    new_mis = (_UNITS / unit / "misconceptions.json").read_bytes()
+    if unit == _DELETED_UNIT:
+        # 지운 사본 — 지우기 직전 지문(sha256)과 견준다
+        sha = _RULES_SNAPSHOT["deleted_files_sha256"]
+        assert (
+            not (_OLD_DATA / problems_file).exists()
+            and not (_OLD_DATA / misconceptions_file).exists()
+        )
+        assert (
+            hashlib.sha256(_old_problems_text(unit).encode("utf-8")).hexdigest()
+            == sha[problems_file]
+        )
+        assert hashlib.sha256(new_mis).hexdigest() == sha[misconceptions_file]
+    else:
+        assert _old_problems_text(unit) == (_OLD_DATA / problems_file).read_text(encoding="utf-8")
+        assert new_mis == (_OLD_DATA / misconceptions_file).read_bytes()
 
 
 def test_only_the_topic_field_was_added() -> None:
-    # 위 기대값이 옛 파일에서 실제로 달라진 단원은 하나뿐이고, 더한 칸은 5문항이다(공허한 통과 방지)
-    changed = [
-        unit
-        for unit in _OLD_FILES
-        if _expected_problems_text(unit)
-        != (_OLD_DATA / _OLD_FILES[unit][0]).read_text(encoding="utf-8")
-    ]
-    assert changed == ["linear_fn"]
-    added = json.loads((_UNITS / "linear_fn" / "problems.json").read_text(encoding="utf-8"))
-    assert sum("misconception_ids" in problem for problem in added) == 5
+    # 더한 칸은 일차함수 5문항이고, 그 값은 옛 `topic_misconception` 출력(스냅숏)이다(공허한 통과 방지)
+    rows = json.loads((_UNITS / _DELETED_UNIT / "problems.json").read_text(encoding="utf-8"))
+    topic = _INJECTOR_SNAPSHOT["units"][_DELETED_UNIT]["topic"]
+    assert sum("misconception_ids" in problem for problem in rows) == 5
+    assert len(rows) == len(topic) == 30
+    for problem in rows:
+        want = topic[problem["id"]]
+        assert problem.get("misconception_ids") == ([want] if want else None), problem["id"]
 
 
 @pytest.mark.parametrize("unit", sorted(_OLD_FILES))
@@ -221,9 +237,10 @@ def test_provenance_sidecar_travels_with_generated_problems(unit: str) -> None:
 
 
 def test_name_and_terms_match_old_glossary() -> None:
+    # 옛 표(`golden/tutor_glossary.yaml`)는 지표 단원 혼동이 아직 읽어 남았다(`golden/LATER.md` S68)
     old = yaml.safe_load((_REPO / "golden" / "tutor_glossary.yaml").read_text(encoding="utf-8"))
     specs = loader.load_all()
-    assert set(old["units"]) == set(_OLD_FILES)  # 옛 표는 세 단원(S68까지)
+    assert set(old["units"]) == set(_OLD_FILES)  # 옛 표는 세 단원
     for unit, entry in old["units"].items():
         assert specs[unit].name_ko == entry["name_ko"]
         lines = (_UNITS / unit / "glossary.md").read_text(encoding="utf-8").splitlines()
@@ -231,29 +248,10 @@ def test_name_and_terms_match_old_glossary() -> None:
         assert terms == entry["terms"]
 
 
-def _old_rule_rows(unit: str) -> list[dict[str, object]]:
-    """옛 주입기 표 → error_rules.yaml 행 모양(연산 이름 = 옛 함수 이름에서 앞 밑줄을 뗀 것)."""
-    rows: list[dict[str, object]] = []
-
-    def step(fn: Callable[..., object], variant: str | None, code: str) -> dict[str, object]:
-        return {"op": fn.__name__.lstrip("_"), "variant": variant, "op_code": code}
-
-    if unit == "linear_fn":
-        for key, steps in [*old_errors.MISCONCEPTION_RULES.items(), *old_errors.OP_RULES.items()]:
-            rows.append({"id": key, "steps": [step(old_errors._RULES[c], v, c) for c, v in steps]})
-    elif unit == "sys_eq":
-        for key, fn in old_errors.SYS_EQ_RULES.items():
-            rows.append({"id": key, "steps": [step(fn, None, old_errors.SYS_EQ_OP)]})
-    else:
-        for key, fn in old_errors.LINEAR_INEQ_RULES.items():
-            rows.append({"id": key, "steps": [step(fn, None, old_errors.LINEAR_INEQ_OP)]})
-    return rows
-
-
 @pytest.mark.parametrize("unit", sorted(_OLD_FILES))
 def test_error_rules_match_old_injector_tables(unit: str) -> None:
     raw = yaml.safe_load((_UNITS / unit / "error_rules.yaml").read_text(encoding="utf-8"))
     assert raw["schema"] == "golden.error_rules.v1"
-    expected = _old_rule_rows(unit)
+    expected = _RULES_SNAPSHOT["rules"][unit]
     assert len(expected) >= 6  # 표를 실제로 읽었다(공허한 통과 방지)
     assert raw["rules"] == expected

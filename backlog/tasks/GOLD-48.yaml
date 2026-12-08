@@ -39,6 +39,7 @@ artifacts:
   - "https://github.com/kiki-s-broom/WhyMath/pull/2084 (S66 관문 ② go · 기본 엔진 core)"
   - "https://github.com/kiki-s-broom/WhyMath/pull/2085 (S67 클라우드 몫 — 추출기·시험·Kiki 머신 런북 · Kiki 머신 대기)"
   - "S67 런북 채팅 전달 완료(2026-12-07 · main 551e420d · PR #2085) — Kiki 머신 블록 A·S·R·X 실행과 블록 X 붙여넣기 대기"
+  - "S68 진행 중 — 초안 PR #2087 (옛 분기 삭제 · 자동 머지 안 함: AUTONOMY 2절 1번)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -101,4 +102,6 @@ notes: |-
   [정정 2026-12-07] 진행 메모: S67 클라우드 부분 머지 뒤 런북·브리핑을 Kiki에게 전달, 판정은 붙여넣기 수신 후
 
   [정정 2026-12-07] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**']: S69: 지시문 할 일 5 flutter test 초록 — GoldenApi에 listUnits·createSession(unit)이 생겨 골든 위젯 테스트의 가짜 API(implements)를 맞춰야 하고 단원 목록 위젯 테스트를 더한다. 골든 화면 전용 테스트 폴더만
+
+  [정정 2026-12-07] S68 착수 진행 기록 — 우산 태스크라 done 아님
 updated: 2026-12-07

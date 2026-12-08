@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 import golden
-from golden import grade
+from golden import problems as grade  # S68: 옛 채점기 golden.grade를 지웠다 — 서버와 같은 채점 한 줄(problems.is_correct → core 채점기)
 from golden import problems as problem_bank
 from golden.eval.misconception import T2_MATCHER_VERSION, match_misconception
 from golden.sim import metrics

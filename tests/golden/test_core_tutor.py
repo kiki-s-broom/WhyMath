@@ -2,11 +2,16 @@
 
 단원 값은 `{glossary}` 슬롯 하나로만 들어온다(지시 S64 ①). 세 단원 × 문항 전부 × 지난 대화 0~4턴을
 옛 함수와 대조하고, 용어 파일이 비면 멈추는지 본다. 시스템 프롬프트 파일은 바뀌지 않았다.
+
+S68: 옛 `build_user_prompt`·`unit_glossary`(단원별 용어 표)를 지웠다. 옛 출력은 지우기 직전에 스냅숏
+`characterization/tutor_prompt_legacy.json`(만든 곳 = 그 파일 `made_by`)으로 떠 두었고, 여기서는 core를
+그 스냅숏과 견준다. 서버가 부르는 `golden.tutor.build_user_prompt`(core 위 한 줄)도 같은 글을 내는지 본다.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 from pathlib import Path
 
@@ -14,14 +19,21 @@ import pytest
 from golden.core import loader
 from golden.core import tutor as core
 from golden.core.contract import read_problems
-from golden.problems import UNIT_PROBLEM_FILES
+from golden.problems import as_problem
 from golden.store import TurnRow
 
-from golden import tutor as old
+from golden import tutor as facade
 
 _REPO = Path(__file__).resolve().parents[2]
-# 옛 길과 비교하므로 옛 길이 아는 단원만 본다 — 4번째 단원 폴더가 생겨도(S73 · .py 수정 0) 깨지지 않게
-_UNITS = {n: s for n, s in loader.load_all().items() if n in UNIT_PROBLEM_FILES}
+# 옛 튜터 출력 스냅숏(S68 · 삭제 직전) — 단원 → {glossary · prompts{문항: [0~4턴 프롬프트]}}
+_SNAPSHOT = json.loads(
+    (Path(__file__).parent / "characterization" / "tutor_prompt_legacy.json").read_text(
+        encoding="utf-8"
+    )
+)
+_STUDENT_TEXT = _SNAPSHOT["student_text"]
+# 스냅숏에 있는 단원만 본다 — 4번째 단원 폴더가 생겨도(S73 · .py 수정 0) 깨지지 않게
+_UNITS = {n: s for n, s in loader.load_all().items() if n in _SNAPSHOT["units"]}
 assert len(_UNITS) >= 3  # 공허한 통과 방지
 
 
@@ -32,7 +44,7 @@ def _history(n: int) -> list[TurnRow]:
 
 @pytest.mark.parametrize("unit", sorted(_UNITS))
 def test_glossary_line_matches_old(unit: str) -> None:
-    assert core.glossary(_UNITS[unit]) == old.unit_glossary(unit)
+    assert core.glossary(_UNITS[unit]) == _SNAPSHOT["units"][unit]["glossary"]
 
 
 @pytest.mark.parametrize("unit", sorted(_UNITS))
@@ -40,16 +52,21 @@ def test_user_prompt_matches_old_for_every_problem(unit: str) -> None:
     spec = _UNITS[unit]
     problems = read_problems(spec.root)
     assert problems
+    frozen = _SNAPSHOT["units"][unit]["prompts"]
+    assert set(frozen) == {p["id"] for p in problems}  # 스냅숏 문항 = 지금 문항
     for problem in problems:
         for n in range(5):  # 0턴 · 마지막 되묻기(2턴) · 상한 넘김(4턴 — 최근 3턴만)
             history = _history(n)
-            want = old.build_user_prompt(problem, history, "학생 이번 입력")
-            assert core.build_user_prompt(spec, problem, history, "학생 이번 입력") == want
+            want = frozen[problem["id"]][n]
+            assert core.build_user_prompt(spec, problem, history, _STUDENT_TEXT) == want
+            # 서버 경로(`golden.tutor.build_user_prompt` — 옛 모양 문항 · 단원은 `unit_of`)도 같다
+            served = facade.build_user_prompt(as_problem(problem), history, _STUDENT_TEXT)
+            assert served == want
 
 
 def test_only_one_unit_slot_in_template() -> None:
     assert core.PROMPT_HEAD.count("{glossary}") == 1
-    assert core.MAX_TUTOR_TURNS == old.MAX_TUTOR_TURNS
+    assert core.MAX_TUTOR_TURNS == facade.MAX_TUTOR_TURNS == 3
 
 
 # 시스템 프롬프트 지문(main `15e2c52b`의 `golden/tutor_prompt.md`) — 파일을 고치면 이 값도 함께 고친다.
@@ -74,7 +91,7 @@ def test_empty_glossary_stops(tmp_path: Path, content: str) -> None:
 
 def test_cli_prints_glossary_line(capsys: pytest.CaptureFixture[str]) -> None:
     assert core.main(["linear_ineq"]) == 0
-    assert capsys.readouterr().out.strip() == old.unit_glossary("linear_ineq")
+    assert capsys.readouterr().out.strip() == _SNAPSHOT["units"]["linear_ineq"]["glossary"]
 
 
 @pytest.mark.parametrize("argv", [[], ["no_such_unit"]])

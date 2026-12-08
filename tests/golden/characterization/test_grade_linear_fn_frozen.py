@@ -12,13 +12,16 @@
 (문항, 입력)이 겹치는 것은 한 번만 넣었다. 그러면 33개이고 정답 13 · 오답 20이다. 지시문은 "정답 15·오답 15"인데,
 커밋된 기록에 있는 서로 다른 사람 정답 문자열이 13개뿐이다. 그래서 찾은 것을 전부 넣었다(S42 보고 · 결정 기록).
 기대값은 순서쌍 분기를 넣기 전 코드(main `a0477512` + S41 커밋)에서 이 입력들을 실제로 채점해 나온 값이다.
+
+S68: 옛 `golden/grade.py`를 지웠다. 저장된 기대값(옛 출력)은 그대로 두고, 채점은 서버가 부르는
+`golden.problems.is_correct`(core 비교기 + 문항 단원의 `UnitSpec`)로 한다 — core가 옛 출력과 같은지 본다.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from golden import grade, problems
+from golden import problems
 
 _BANK = {p["id"]: p for p in problems.load_problems()}
 
@@ -69,12 +72,12 @@ def test_frozen_set_shape() -> None:
 
 @pytest.mark.parametrize(("source", "pid", "text", "expected"), FROZEN)
 def test_linear_fn_grading_is_frozen(source: str, pid: str, text: str, expected: bool) -> None:
-    assert grade.is_correct(_BANK[pid], text) is expected, (source, pid, text)
+    assert problems.is_correct(_BANK[pid], text) is expected, (source, pid, text)
 
 
 def test_every_linear_answer_still_grades_correct() -> None:
     for problem in _BANK.values():
-        assert grade.is_correct(problem, problem["answer"]), problem["id"]
+        assert problems.is_correct(problem, problem["answer"]), problem["id"]
 
 
 @pytest.mark.parametrize("tail", ["요", "이에요", "?"])
@@ -82,4 +85,4 @@ def test_linear_answer_with_tail_still_correct(tail: str) -> None:
     """합성 보조(사람 출처 아님) — 사람 입력에는 정답에 꼬리가 붙은 것이 없어(S12 H1) 위 32개가
     꼬리 규칙을 지키지 못한다. 30문항 정답에 꼬리를 붙여 지금처럼 정답인지 본다(S10 Kiki 결정의 꼬리)."""
     for problem in _BANK.values():
-        assert grade.is_correct(problem, problem["answer"] + tail), (problem["id"], tail)
+        assert problems.is_correct(problem, problem["answer"] + tail), (problem["id"], tail)

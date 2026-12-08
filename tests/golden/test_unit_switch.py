@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
+from golden.core.loader import load_all
 from sqlalchemy import text
 
 from golden import problems, store
@@ -55,11 +56,14 @@ def test_golden_units_env_restricts(monkeypatch: pytest.MonkeyPatch) -> None:
     assert problems.known_units() == ("linear_fn", "sys_eq")
 
 
-def test_unit_problem_files_is_the_mapping() -> None:
-    assert set(problems.UNIT_PROBLEM_FILES) == {"linear_fn", "sys_eq", "linear_ineq"}  # S59
-    assert problems.problems_path() == problems.PROBLEMS_PATH
-    with pytest.raises(ValueError, match="모르는 단원"):
-        problems.problems_path("geometry")
+def test_unit_folders_are_the_mapping() -> None:
+    # S68: 옛 경로 표(`UNIT_PROBLEM_FILES`·`problems_path`)를 지웠다 — 단원 = 단원 폴더(`load_all`)
+    assert set(load_all()) == {"linear_fn", "sys_eq", "linear_ineq"}  # S59
+    assert problems.unit_spec("linear_fn").root.name == "linear_fn"
+    with pytest.raises(ValueError):
+        problems.unit_spec("geometry")
+    with pytest.raises(ValueError):
+        problems.load_problems("geometry")
 
 
 def test_answer_looks_up_the_sessions_unit() -> None:

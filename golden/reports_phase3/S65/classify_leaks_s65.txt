@@ -318,7 +318,8 @@ def analyse_unit(unit: str, unit_dir: Path, spec: Any, problems_found: list[str]
 
     # 문항 — M1 정답은 러너가 core 모드에서 쓰는 것과 같은 출처(`session_bank(unit, 'core')`)
     # 채점은 원래 모양 문항과 core 비교기(`golden.core.grade.is_correct` · S65 추출기와 같다)
-    bank = session_bank(unit, ENGINE)
+    # S68: 러너의 엔진 인자를 지웠다(은행은 단원 폴더 하나) — 같은 출처
+    bank = session_bank(unit)
     raw = {str(p["id"]): p for p in read_problems(spec.root)}
 
     meta_path = unit_dir / "run_meta.json"

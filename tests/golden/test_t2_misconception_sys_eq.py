@@ -1,7 +1,8 @@
 """S43 T2 오개념 매칭 단원 연결(분기 장부 B4 · 데이터 · 인용 F-Q1).
 
 무엇을 고정하는가(지시문 S43 할 일 2)
-1. 단원 → (오개념 파일, 매칭용 표) 표가 문항 로더의 단원 표와 같은 집합이다 · 모르는 단원은 ValueError.
+1. 단원 → (오개념 파일, 매칭용 표) 표가 단원 폴더(`load_all`)와 같은 집합이다 · 모르는 단원은 ValueError.
+   S68: 오개념 파일은 단원 폴더의 `misconceptions.json`이다(옛 `golden/data/misconceptions_*.json` 표 삭제).
 2. 연립 매칭용 표(`golden/data/misconception_answers_sys_eq.json`)가 지금 주입기가 만드는 표와 글자까지 같다.
    일차함수 표 생성은 S43의 입력 목록 변경(`inputs_for`) 뒤에도 S27 커밋본과 같다(기존 테스트가 대조).
 3. 연립 표의 오개념 ID는 전부 `misconceptions_sys_eq.json`의 ID다(오개념 DB 전체를 읽지 않는다).
@@ -23,10 +24,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
+from golden.core.loader import load_all
 from golden.eval import misconception as mc
 from golden.eval.misconception import (
     FLAG_ENV,
-    UNIT_MISCONCEPTION_FILES,
+    UNIT_ANSWER_FILES,
     answer_table,
     answers_path,
     description_table,
@@ -36,7 +38,7 @@ from golden.eval.misconception import (
 from golden.eval.rubric import FLAG_ENV as T1_FLAG_ENV
 from sqlalchemy import select
 
-from golden import grade, problems, store
+from golden import problems, store
 from golden.sim import errors
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -46,16 +48,17 @@ client = TestClient(app)
 
 
 def test_unit_table_matches_loader_and_paths_are_unit_files() -> None:
-    assert set(UNIT_MISCONCEPTION_FILES) == set(problems.UNIT_PROBLEM_FILES)
-    assert misconceptions_path("linear_fn") == _DATA / "misconceptions_lf.json"
-    assert misconceptions_path("sys_eq") == _DATA / "misconceptions_sys_eq.json"
+    specs = load_all()
+    assert set(UNIT_ANSWER_FILES) == set(specs)
+    # S68: 오개념 파일은 단원 폴더가 정본(옛 `golden/data/misconceptions_lf.json` 사본은 지웠다)
+    for unit, spec in specs.items():
+        assert misconceptions_path(unit) == spec.root / "misconceptions.json"
+        assert misconceptions_path(unit).is_file(), unit
     assert answers_path("linear_fn") == _DATA / "misconception_answers_lf.json"
     assert answers_path("sys_eq") == _DATA / "misconception_answers_sys_eq.json"
     # 옛 이름(1단계 테스트·호출부)은 일차함수 경로 그대로
     assert mc.ANSWERS_PATH == answers_path("linear_fn")
-    assert mc.MISCONCEPTIONS_PATH == misconceptions_path("linear_fn")
-    for path in (*map(misconceptions_path, UNIT_MISCONCEPTION_FILES),):
-        assert path.is_file(), path
+    assert not hasattr(mc, "MISCONCEPTIONS_PATH")  # S68 삭제(단원 폴더 경로로 바꿨다)
 
 
 def test_unknown_unit_stops() -> None:
@@ -83,13 +86,13 @@ def test_matcher_does_not_read_the_whole_misconception_db() -> None:
     ]
     assert literals, "문자열 상수를 하나도 못 찾았다(검사 대상 없음)"
     assert not any("misconceptions_v1" in s or "corpus" in s for s in literals)
-    for unit in UNIT_MISCONCEPTION_FILES:
-        assert misconceptions_path(unit).parent == _DATA
+    for unit, spec in load_all().items():
+        assert misconceptions_path(unit).parent == spec.root
         assert answers_path(unit).parent == _DATA
 
 
 def test_sys_eq_answer_file_matches_injector_now() -> None:
-    expected = errors.misconception_answers_document(problems.load_problems("sys_eq"), "sys_eq")
+    expected = errors.misconception_answers_document("sys_eq")
     assert answers_path("sys_eq").read_text(encoding="utf-8") == expected
     head = json.loads(expected)
     assert head["schema"] == "golden.misconception_answers_sys_eq.v1"
@@ -117,7 +120,9 @@ def test_every_sys_eq_wrong_answer_matches_its_first_id() -> None:
     for problem_id, pairs in table.items():
         problem = SE[problem_id]
         for mis_id, wrong in pairs:
-            first = next(m for m, w in pairs if grade.is_correct({**problem, "answer": w}, wrong))
+            first = next(
+                m for m, w in pairs if problems.is_correct({**problem, "answer": w}, wrong)
+            )
             assert match_misconception(problem, wrong) == first, (problem_id, mis_id)
             assert match_misconception(problem, wrong, "sys_eq") == first
             checked += 1

@@ -248,7 +248,8 @@ def analyse_unit(unit: str, unit_dir: Path, problems_found: list[str]) -> tuple[
     lines.append(f"S65M1_RAW {unit} sha256={sha} lines={count} same_as_s65={same}")
 
     # 문항 정답 — 러너가 core 모드에서 쓰는 것과 같은 출처(단원 폴더 · `session_bank(unit, 'core')`)
-    bank = session_bank(unit, ENGINE)
+    # S68: 러너의 엔진 인자를 지웠다(은행은 단원 폴더 하나) — 같은 출처
+    bank = session_bank(unit)
     rows = _read_rows(path, unit, problems_found)
 
     measured = new_sessions = unseen_sessions = 0
