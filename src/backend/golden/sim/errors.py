@@ -9,27 +9,28 @@ core가 옛 주입기와 전건 같다는 것은 `tests/golden/test_core_errors.
 이 모듈에 남은 것 — core에 같은 역할이 없는 **보고 표 쓰기**뿐이다(`golden/LATER.md` S68 줄):
 - `--csv`: 30문항 × 입력 전부 표(S17 `golden/reports_phase1/S17/injection_table.csv` — 열에
   S16 분류기 `classify_error`의 재분류가 있다. core에는 이 표가 없다).
-- `--answers-json`: T2 매칭용 표 파일(`golden/data/misconception_answers_*.json` — 머리
-  schema·made_by·count. core에는 행을 만드는 `answer_rows`만 있다).
 표 내용(틀린 답·OP·오개념 ID)은 전부 core 주입기가 만든다. 단원으로 갈라지는 줄은 없다 — 단원은 폴더
 이름으로 `UnitSpec`을 찾는 열쇠다.
 
+S68R1: T2 매칭용 표 파일 쓰기(`--answers-json` · `misconception_answers_document` ·
+단원 → 출처 줄 표 `ANSWERS_MADE_BY`)를 지웠다. 매칭기(`golden.eval.misconception.answer_table`)가
+이제 파일을 읽지 않고 단원 폴더에서 core `answer_rows`로 표를 만들어, 쓸 파일이 없다.
+지운 세 파일의 글은 스냅숏
+(`tests/golden/characterization/t2_answers_legacy.json`)에 남았다.
+
 실행(저장소의 src/backend 폴더에서):
     python -m golden.sim.errors --csv ../../golden/reports_phase1/S17/injection_table.csv
-    python -m golden.sim.errors --answers-json <경로> --unit sys_eq
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import json
 import sys
 from pathlib import Path
 
 from golden.core.contract import UnitSpec
 from golden.core.sim import errors as core
-from golden.eval.misconception import answers_path
 from golden.problems import DEFAULT_UNIT, Problem, load_problems, unit_spec
 from golden.sim.seed_extract import classify_error
 
@@ -75,53 +76,12 @@ def write_table(path: Path, spec: UnitSpec, problems: list[Problem]) -> list[dic
     return rows
 
 
-# 매칭용 표 파일의 출처 줄(단원 → made_by 문자열 · 데이터) — 커밋본 머리 글 그대로(테스트가 대조)
-ANSWERS_MADE_BY: dict[str, str] = {
-    "linear_fn": "python -m golden.sim.errors --answers-json (S27)",
-    "sys_eq": "python -m golden.sim.errors --answers-json --unit sys_eq (S43)",
-    "linear_ineq": "python -m golden.sim.errors --answers-json --unit linear_ineq (S59)",
-}
-
-
-def misconception_answers_document(unit: str = DEFAULT_UNIT) -> str:
-    """매칭용 표 파일의 글 전체(UTF-8 · 들여쓰기 2 · 끝 줄바꿈 1개) — 테스트가 커밋본과 대조한다.
-
-    행은 core `answer_rows`(그 단원 폴더 문항 × 규칙 표 입력 중 오개념 ID가 붙은 틀린 답)다.
-    schema는 매칭용 표 파일 이름에서 온다(S43 · B4).
-    """
-    spec = unit_spec(unit)
-    rows = core.answer_rows(spec, list(load_problems(unit)))
-    document = {
-        "schema": f"golden.{answers_path(unit).stem}.v1",
-        "made_by": ANSWERS_MADE_BY[unit],
-        "count": len(rows),
-        "answers": rows,
-    }
-    return json.dumps(document, ensure_ascii=False, indent=2) + "\n"
-
-
 def main(argv: list[str] | None = None) -> int:
-    """표를 CSV로 쓰고 입력별 적용 가능 문항 수를 찍는다(또는 매칭용 표 JSON을 쓴다)."""
+    """표를 CSV로 쓰고 입력별 적용 가능 문항 수를 찍는다."""
     parser = argparse.ArgumentParser(description="오개념 주입기 표(문항 × 입력 전부 · core 주입기)")
-    parser.add_argument("--csv", type=Path, help="쓸 CSV 경로")
-    parser.add_argument(
-        "--answers-json", type=Path, help="S27 매칭용 오개념별 틀린 답 표(JSON)를 쓸 경로"
-    )
-    parser.add_argument(
-        "--unit",
-        default=DEFAULT_UNIT,
-        help="단원 폴더 이름(기본 linear_fn · --csv·--answers-json 둘 다 이 단원)",
-    )
+    parser.add_argument("--csv", type=Path, required=True, help="쓸 CSV 경로")
+    parser.add_argument("--unit", default=DEFAULT_UNIT, help="단원 폴더 이름(기본 linear_fn)")
     args = parser.parse_args(argv)
-    if args.csv is None and args.answers_json is None:
-        parser.error("--csv 또는 --answers-json 중 하나는 있어야 한다")
-    if args.answers_json is not None:
-        args.answers_json.parent.mkdir(parents=True, exist_ok=True)
-        text = misconception_answers_document(args.unit)
-        args.answers_json.write_text(text, encoding="utf-8")
-        print(f"매칭용 표 {json.loads(text)['count']}행 · 파일 {args.answers_json}")
-        if args.csv is None:
-            return 0
     spec = unit_spec(args.unit)
     problems = load_problems(args.unit)
     rows = write_table(args.csv, spec, problems)

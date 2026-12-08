@@ -50,22 +50,32 @@ class Turn(Protocol):
     def tutor_text(self) -> str: ...
 
 
+def terms(spec: UnitSpec) -> tuple[str, ...]:
+    """단원 용어 낱말 목록(`glossary.md`의 `- ` 줄 · 파일 순서).
+
+    낱말이 없거나 빈 낱말이 있으면 멈춘다(빈 목록은 "용어 없음"과 구별되지 않는다).
+    S68R1: 지표 단원 혼동(`golden.sim.metrics.load_glossary`)도 이 목록을 센다 — 튜터 프롬프트 줄과
+    지표가 같은 파일·같은 읽기 규칙을 쓴다(옛 `golden/tutor_glossary.yaml` 단원 표를 지웠다).
+    """
+    path = spec.root / GLOSSARY_FILE
+    words = tuple(
+        line[len(_TERM_MARK) :].strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.startswith(_TERM_MARK)
+    )
+    if not words or not all(words):
+        raise ValueError(f"용어 파일에 낱말이 없거나 빈 낱말이 있다: {path}")
+    return words
+
+
 def glossary(spec: UnitSpec) -> str:
     """단원 용어 한 줄 `단원 이름 — 낱말, 낱말, …`.
 
     이름·낱말이 비면 멈춘다(빈 줄은 "용어 블록 없음"과 구별되지 않는다).
     """
-    path = spec.root / GLOSSARY_FILE
-    terms = [
-        line[len(_TERM_MARK) :].strip()
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.startswith(_TERM_MARK)
-    ]
     if not spec.name_ko.strip():
         raise ValueError(f"단원 이름(name_ko)이 비었다: {spec.root}")
-    if not terms or not all(terms):
-        raise ValueError(f"용어 파일에 낱말이 없거나 빈 낱말이 있다: {path}")
-    return f"{spec.name_ko.strip()} — {', '.join(terms)}"
+    return f"{spec.name_ko.strip()} — {', '.join(terms(spec))}"
 
 
 def build_user_prompt(

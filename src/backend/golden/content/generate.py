@@ -45,6 +45,7 @@ from ollama import AsyncClient
 from ollama import ResponseError as OllamaResponseError
 
 from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec, subset_spec
+from golden.core.loader import units_dir
 from golden.llm.factory import build_cloud_provider
 from golden.llm.gate import guard_cloud_jurisdiction
 from golden.sim.ollama_client import FixedModelOllamaProvider
@@ -85,12 +86,13 @@ CONSECUTIVE_CALL_FAIL_LIMIT = 3
 
 CANDIDATES_PATH = REPO_ROOT / "golden" / "content" / "candidates.jsonl"
 REJECTS_PATH = REPO_ROOT / "golden" / "content" / "generate_rejects.jsonl"
-# 재생성(S48) — 확정 문항 파일(대상 자리의 난이도·오개념 슬롯을 읽는 곳)과 회차 폴더 뿌리
-SYS_EQ_PROBLEMS_PATH = REPO_ROOT / "golden" / "data" / "problems_sys_eq.json"
-REGEN_DIR = REPO_ROOT / "golden" / "content" / "regen"
-# 2단계 연립의 재생성 경로는 위 두 상수 그대로 둔다(S48 기록이 그 자리에 있다) · 그 밖의 단원은
-# 단원 파일(`problems_<unit>.json`)과 단원 폴더(`golden/content/<unit>/regen/`)를 쓴다(S59 ⑫)
-_PHASE2_UNIT = "sys_eq"
+# 재생성(S48) — 확정 문항 파일(대상 자리의 난이도·오개념 슬롯을 읽는 곳)과 회차 폴더의 경로 규칙.
+# S68R1: 모든 단원이 같은 규칙 하나다 — 확정 문항은 단원 폴더(`units/<unit>/problems.json` · core
+# 로더의 `units_dir()`), 회차 폴더는 `golden/content/<unit>/regen/r<회차>`. 연립만 2단계 경로
+# (`golden/data/problems_sys_eq.json` · `golden/content/regen/`)를 쓰던 단원 비교 분기를 지웠고,
+# 2단계 r1 기록 폴더는 `golden/content/sys_eq/regen/r1`로 옮겼다(내용 그대로 · git mv).
+# 확정 문항 파일 이름(Subject Contract 필수 파일 · `golden.core.contract.REQUIRED_FILES`)
+UNIT_PROBLEMS_FILE = "problems.json"
 # 재생성 좌석당 후보 수 = 자리 수 × 이 비율(올림) — 1회차와 같은 비율(좌석당 45개 ÷ 30자리 = 1.5)
 REGEN_PER_SEAT_RATIO = (45, 30)
 
@@ -885,21 +887,17 @@ def regen_id_prefix(round_no: int, seat: str) -> str:
     return f"R{round_no}{seat}"
 
 
-def regen_run_dir(round_no: int, unit: str = _PHASE2_UNIT) -> Path:
-    """회차 폴더 — 후보·버림·검증 보고·판정·결과가 함께 산다.
+def regen_run_dir(round_no: int, unit: str) -> Path:
+    """회차 폴더 `golden/content/<unit>/regen/r<회차>` — 후보·버림·검증 보고·판정·결과가 함께 산다.
 
-    연립은 2단계 경로(`golden/content/regen/r<회차>`) 그대로, 그 밖은 단원 폴더
-    (`golden/content/<unit>/regen/r<회차>`)라 같은 회차 번호가 두 단원에서 섞이지 않는다.
+    단원마다 폴더가 달라 같은 회차 번호가 두 단원에서 섞이지 않는다(S59 ⑫ · S68R1부터 모든 단원).
     """
-    root = REGEN_DIR if unit == _PHASE2_UNIT else REPO_ROOT / "golden" / "content" / unit / "regen"
-    return root / f"r{round_no}"
+    return REPO_ROOT / "golden" / "content" / unit / "regen" / f"r{round_no}"
 
 
 def unit_problems_path(unit: str) -> Path:
-    """재생성 대상을 읽는 확정 문항 파일 — 연립은 2단계 상수, 그 밖은 `problems_<unit>.json`."""
-    if unit == _PHASE2_UNIT:
-        return SYS_EQ_PROBLEMS_PATH
-    return REPO_ROOT / "golden" / "data" / f"problems_{unit}.json"
+    """재생성 대상을 읽는 확정 문항 파일 — 단원 폴더의 `problems.json`(S68R1 · `units/`가 정본)."""
+    return units_dir() / unit / UNIT_PROBLEMS_FILE
 
 
 # ── 로컬 좌석 진단(--probe) ─────────────────────────────────────────────────────

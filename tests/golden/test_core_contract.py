@@ -6,7 +6,11 @@
 S68(옛 분기 삭제): 일차함수 옛 경로 사본(`golden/data/problems_linear_fn.json`·`misconceptions_lf.json`)과
 옛 주입기 표를 지웠다. ④는 지우기 직전에 뜬 스냅숏(`characterization/error_rules_legacy.json` — 옛 표의
 행 모양과 지운 두 파일의 sha256 · `injector_legacy.json` — 옛 `topic_misconception` 출력)과 견준다.
-연립·부등식 옛 경로 파일은 콘텐츠 파이프라인이 아직 읽고 써서 남았다 — 그 둘은 파일끼리 그대로 견준다.
+S68R1(반복 회차 1): 콘텐츠 파이프라인이 확정 문항·출처 사이드카를 단원 폴더에 쓰고 읽게 바꾸고 연립·부등식
+옛 경로 사본(`golden/data/problems_<unit>.json`·`…_provenance.json`)을 지웠다 — 지우기 직전 지문은
+`characterization/content_paths_legacy.json`에 있다. 연립·부등식 오개념 사본
+(`golden/data/misconceptions_<unit>.json`)은 문항 스펙이 그 경로를 적고 있고 스펙 글이 생성 프롬프트에
+그대로 들어가 해시가 동결돼 있어(`test_content_range.py`) 남았다 — 그 둘은 파일끼리 그대로 견준다.
 """
 
 from __future__ import annotations
@@ -37,6 +41,10 @@ _OLD_FILES = {
 }
 # S68에서 지운 단원(옛 경로 사본 없음 — 스냅숏 지문으로 견준다)
 _DELETED_UNIT = "linear_fn"
+# S68R1이 문항·사이드카 사본을 지운 단원 — 지우기 직전 지문(콘텐츠 경로 스냅숏)
+_CONTENT_SNAPSHOT = json.loads((_CHAR / "content_paths_legacy.json").read_text(encoding="utf-8"))[
+    "units"
+]
 
 
 def _copy_units(tmp_path: Path) -> Path:
@@ -211,8 +219,17 @@ def test_data_files_are_copies_of_old_paths(unit: str) -> None:
         )
         assert hashlib.sha256(new_mis).hexdigest() == sha[misconceptions_file]
     else:
-        assert _old_problems_text(unit) == (_OLD_DATA / problems_file).read_text(encoding="utf-8")
+        # S68R1: 문항 사본은 지웠다 — 지우기 직전 사본 지문(스냅숏)과 단원 폴더 파일이 같다
+        snap = _CONTENT_SNAPSHOT[unit]
+        assert snap["unit_problems_path"] == f"golden/data/{problems_file}"
+        assert not (_OLD_DATA / problems_file).exists()
+        assert (
+            hashlib.sha256(_old_problems_text(unit).encode("utf-8")).hexdigest()
+            == snap["unit_problems_sha256"]
+        )
+        # 오개념 사본은 남았다(스펙 경로 · 프롬프트 해시 동결) — 파일끼리 견준다
         assert new_mis == (_OLD_DATA / misconceptions_file).read_bytes()
+        assert hashlib.sha256(new_mis).hexdigest() == snap["misconceptions_sha256"]
 
 
 def test_only_the_topic_field_was_added() -> None:
@@ -228,17 +245,25 @@ def test_only_the_topic_field_was_added() -> None:
 
 @pytest.mark.parametrize("unit", sorted(_OLD_FILES))
 def test_provenance_sidecar_travels_with_generated_problems(unit: str) -> None:
-    # 공통 규칙 14 — 파이프라인 문항의 출처 사이드카는 문항과 함께 다닌다(옛 경로에 있으면 단원 폴더에도)
+    # 공통 규칙 14 — 파이프라인 문항의 출처 사이드카는 문항과 함께 다닌다.
+    # S68R1: 옛 경로 사본은 지웠다 — 파이프라인 단원은 지우기 직전 사본 지문(스냅숏)과 단원 폴더 파일이 같고,
+    # 파이프라인을 타지 않은 단원(일차함수)은 사이드카가 없다.
     old = _OLD_DATA / _OLD_FILES[unit][0].replace(".json", "_provenance.json")
     new = _UNITS / unit / "problems_provenance.json"
-    assert new.is_file() == old.is_file()
-    if old.is_file():
-        assert new.read_bytes() == old.read_bytes()
+    assert not old.exists()
+    assert new.is_file() == (unit in _CONTENT_SNAPSHOT)
+    if unit in _CONTENT_SNAPSHOT:
+        assert hashlib.sha256(new.read_bytes()).hexdigest() == (
+            _CONTENT_SNAPSHOT[unit]["review_provenance_sha256"]
+        )
 
 
 def test_name_and_terms_match_old_glossary() -> None:
-    # 옛 표(`golden/tutor_glossary.yaml`)는 지표 단원 혼동이 아직 읽어 남았다(`golden/LATER.md` S68)
-    old = yaml.safe_load((_REPO / "golden" / "tutor_glossary.yaml").read_text(encoding="utf-8"))
+    # 옛 표(`golden/tutor_glossary.yaml`)는 S68R1이 지웠다(지표 단원 혼동도 단원 폴더를 읽는다) —
+    # 지우기 직전 글(`characterization/glossary_legacy.json`의 `source_yaml`)과 견준다
+    glossary_snapshot = json.loads((_CHAR / "glossary_legacy.json").read_text(encoding="utf-8"))
+    assert not (_REPO / glossary_snapshot["source_file"]).exists()
+    old = glossary_snapshot["source_yaml"]
     specs = loader.load_all()
     assert set(old["units"]) == set(_OLD_FILES)  # 옛 표는 세 단원
     for unit, entry in old["units"].items():

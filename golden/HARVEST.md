@@ -606,3 +606,11 @@ GP-4 튜터 응답에서 정답 노출을 잡는 옛 함수 — 함수 이름 �
 - **숫자:** 백엔드 전체 844모듈(316,469줄) · golden이 쓰는 옛 모듈 **28**(14,248줄) · 미참조 **816**(302,221줄) · Flutter 미도달 74파일(10,931줄) — S35와 모두 같다.
 - **S35 목록과의 차이(`referenced_backend.tsv` 모듈 집합 비교):** 새로 import된 옛 모듈(2단계 자산) **0개** · 빠진 모듈 **0개**. 2단계는 옛 저작 파이프라인 자산도 import하지 않고 `src/backend/golden/content/legacy_checks.py`로 복사해 썼다(위 HARVEST 표의 `latex_gate.py` 줄).
 - `/legacy` 물리 이동은 하지 않았다 — Kiki 결정 사항(2026-11-15 S15 결정 「논리 격리 · 이동 안 함」 유지 · 삭제는 3단계 S74 패키지 단위).
+
+## 옛 단원 표 삭제 (S68R1 · 3단계 · 2026-12-08 · 기준 브랜치 `94298c0c` · 인용 F-Q3)
+
+| 가져온 것 | 버린 것 | 이유 | 세션 |
+| --- | --- | --- | --- |
+| 없음 — T2 매칭표는 core `answer_rows`가 단원 폴더 문항·명세로 만든다 | `golden/data/misconception_answers_{lf,sys_eq,linear_ineq}.json` · `eval/misconception.py`의 `UNIT_ANSWER_FILES`·`answers_path`·`ANSWERS_PATH` · `sim/errors.py`의 `misconception_answers_document`·`ANSWERS_MADE_BY`·`--answers-json` | core가 같은 행을 만든다(매칭 결과 동일 = `tests/golden/characterization/t2_answers_legacy.json`) | S68R1 |
+| 없음 — 단원 혼동 용어는 단원 폴더 `glossary.md`(`core.tutor.terms`) | `golden/tutor_glossary.yaml` · `sim/metrics.py`의 `GLOSSARY_PATH`·`parse_glossary` | 단원 폴더가 정본이다(값 동일 = `glossary_legacy.json`) | S68R1 |
+| `golden/content/regen/` → `golden/content/sys_eq/regen/`(옮김 · 내용 그대로) | `golden/data/problems_{sys_eq,linear_ineq}.json`·`*_provenance.json` 4개 · `generate.py`의 `SYS_EQ_PROBLEMS_PATH`·`REGEN_DIR`·`_PHASE2_UNIT` · `review.py`의 `DATA_DIR`·`PROBLEMS_PATH`·`PROVENANCE_PATH` | 단원 폴더 사본과 sha256 같음(`content_paths_legacy.json`) · 경로 규칙 하나 | S68R1 |

@@ -1,4 +1,5 @@
-"""S58 확정 문항 30개(golden/data/problems_linear_ineq.json)의 모양·재검산 동결(인용 F-Q2).
+"""S58 확정 문항 30개(단원 폴더 `units/linear_ineq/problems.json` · S68R1 전 `golden/data/problems_linear_ineq.json`)의
+모양·재검산 동결(인용 F-Q2).
 
 지시문 S58 할 일 ①: 30개 · ID `LI-01`~`LI-30` · answer_kind=range · answer `x <op> <정수>` 꼴 ·
 inequality 있음 · hint1에 경계값 미포함 · 난이도 분포 8/14/8 · source가 "pipeline:"으로 시작 ·

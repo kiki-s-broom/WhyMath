@@ -1,10 +1,11 @@
-"""S39 확정 문항 30개(golden/data/problems_sys_eq.json)의 모양·재검산 동결(인용 F-Q2).
+"""S39 확정 문항 30개(단원 폴더 `units/sys_eq/problems.json` · S68R1 전 `golden/data/problems_sys_eq.json`)의
+모양·재검산 동결(인용 F-Q2).
 
 지시문 S39 할 일 3: 30개 · ID 중복 없음 · answer_kind=pair · answer 형식 "(a, b)" · equations 2개 ·
 hint1에 정답 성분 미포함 · 난이도 분포 8/14/8 · source가 "pipeline:"으로 시작 · 문항마다 V2(sympy)
 재검산 통과. 검사 본체는 `golden.content.review.validate_problems`(확정 직전에 CLI도 같은 검사를 쓴다)
 이고, 이 테스트는 그것을 **실제 확정 파일**에 돌린다 — 파일이 손으로 바뀌면 여기서 빨강이 된다.
-사이드카(`problems_sys_eq_provenance.json`)는 저작권 레일 세 칸과 개수 일치를 본다.
+사이드카(`problems_provenance.json`)는 저작권 레일 세 칸과 개수 일치를 본다.
 """
 
 from __future__ import annotations
@@ -13,8 +14,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from golden.content.review import PROBLEMS_PATH, PROVENANCE_PATH, validate_problems
+from golden.content.review import unit_paths, validate_problems
 from golden.content.spec import SPEC_PATH, load_spec
+
+# S68R1: 확정 파일은 리뷰 CLI의 기본 경로 그대로(단원 폴더) — 옛 연립 상수는 지웠다
+_PATHS = unit_paths(load_spec(SPEC_PATH))
+PROBLEMS_PATH = _PATHS.problems
+PROVENANCE_PATH = _PATHS.provenance
 
 
 def _load(path: Path) -> Any:

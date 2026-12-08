@@ -3,9 +3,11 @@
 무엇을 고정하는가(지시문 S59 할 일 ⑫ · S58 보고 6절 「`--regenerate`는 아직 연립 전용」)
 1. 대상 ID 형식은 스펙의 확정 ID 접두를 따른다 — 일차부등식 스펙이면 `LI-24`를 받고 `SE-06`은
    거부한다. 접두를 주지 않으면 2단계 규칙(`SE-`) 그대로다.
-2. 회차 폴더: 연립은 2단계 경로(`golden/content/regen/r<N>`) 그대로, 그 밖의 단원은 단원 폴더
-   (`golden/content/<unit>/regen/r<N>`) — 같은 회차 번호가 두 단원에서 섞이지 않는다.
-3. 생성기의 확정 문항 파일 기본값은 스펙 단원의 파일이다(연립이면 2단계 파일 그대로).
+2. 회차 폴더: 모든 단원이 단원 폴더(`golden/content/<unit>/regen/r<N>`) — 같은 회차 번호가 두 단원에서
+   섞이지 않는다. S68R1: 연립만 2단계 경로(`golden/content/regen/`)를 쓰던 단원 비교 분기를 지우고
+   연립 r1 기록을 `golden/content/sys_eq/regen/r1`로 옮겼다.
+3. 생성기의 확정 문항 파일 기본값은 스펙 단원의 단원 폴더 `problems.json`이다(S68R1 · 옛 `golden/data`
+   사본은 지웠다).
 4. 결함 자리 `LI-24`(S59 ⑪)는 난이도 3과 오개념 슬롯 둘(`M0564`·`M0028`)을 부분집합 스펙에 싣는다 —
    교체 후보는 두 슬롯을 모두 가져야 한다(S48 규칙 그대로 · 실제 재생성의 실패 위험).
 5. 가짜 모드 전체 경로(생성 A·B → V1~V4 → 교체)가 일차부등식에서 돈다 — 가짜 생성기는 후보 하나에
@@ -28,8 +30,9 @@ from golden.content import review as rv
 from golden.content import verify as ver
 
 _SPEC_PATH = REPO_ROOT / "golden" / "content" / "spec_linear_ineq.yaml"
-_PROBLEMS = REPO_ROOT / "golden" / "data" / "problems_linear_ineq.json"
-_PROVENANCE = REPO_ROOT / "golden" / "data" / "problems_linear_ineq_provenance.json"
+_UNIT_DIR = REPO_ROOT / "src" / "backend" / "golden" / "units" / "linear_ineq"
+_PROBLEMS = _UNIT_DIR / "problems.json"
+_PROVENANCE = _UNIT_DIR / "problems_provenance.json"
 _DEFECT = "LI-24"  # S59 ⑪ 결함 문항(실제 재생성 대상)
 _TARGET = "LI-28"  # 가짜 끝-끝 경로용(난이도 3 · 슬롯 하나 — 가짜 생성기가 채울 수 있는 자리)
 _ROUND = "3"  # 일차부등식 회차 번호는 S58 재실행(2) 다음부터 잇는다(DECISIONS_AUTO S58)
@@ -67,17 +70,26 @@ def test_target_ids_reject_other_shapes(text: str, prefix: str | None) -> None:
 # ── 2·3. 회차 폴더 · 확정 파일 기본값 ────────────────────────────────────────
 
 
-def test_regen_run_dir_is_per_unit_and_keeps_the_phase2_path() -> None:
-    assert gen.regen_run_dir(1) == REPO_ROOT / "golden" / "content" / "regen" / "r1"
-    assert gen.regen_run_dir(1, "sys_eq") == gen.regen_run_dir(1)
+def test_regen_run_dir_is_one_rule_for_every_unit() -> None:
+    # S68R1: 연립도 단원 폴더 규칙 — 옛 2단계 경로 상수·단원 비교 분기는 없다
+    assert (
+        gen.regen_run_dir(1, "sys_eq")
+        == REPO_ROOT / "golden" / "content" / "sys_eq" / "regen" / "r1"
+    )
     assert gen.regen_run_dir(3, "linear_ineq") == (
         REPO_ROOT / "golden" / "content" / "linear_ineq" / "regen" / "r3"
     )
+    assert not hasattr(gen, "REGEN_DIR") and not hasattr(gen, "_PHASE2_UNIT")
+    assert not (REPO_ROOT / "golden" / "content" / "regen").exists()  # 2단계 r1 기록은 옮겼다
 
 
 def test_default_problems_file_follows_the_spec_unit() -> None:
-    assert gen.unit_problems_path("sys_eq") == gen.SYS_EQ_PROBLEMS_PATH
+    assert (
+        gen.unit_problems_path("sys_eq")
+        == REPO_ROOT / "src" / "backend" / "golden" / "units" / "sys_eq" / "problems.json"
+    )
     assert gen.unit_problems_path("linear_ineq") == _PROBLEMS
+    assert not hasattr(gen, "SYS_EQ_PROBLEMS_PATH")
 
 
 # ── 4. 결함 자리의 스펙 부분집합 ──────────────────────────────────────────────
@@ -269,12 +281,11 @@ def test_generate_default_out_is_the_unit_regen_folder(
     """`--out`을 안 주면 후보가 단원 회차 폴더에 쌓인다(연립 회차 폴더가 아니다 · 뿌리는 임시 폴더)."""
     monkeypatch.setenv("GOLDEN_FAKE_LLM", "1")
     monkeypatch.setattr(gen, "REPO_ROOT", tmp_path)
-    monkeypatch.setattr(gen, "REGEN_DIR", tmp_path / "phase2_regen")
     args = ["--spec", str(_SPEC_PATH), "--seat", "A", "--regenerate", _TARGET, "--round", _ROUND]
     assert gen.main([*args, "--problems", str(_PROBLEMS)]) == 0
     unit_run = tmp_path / "golden" / "content" / "linear_ineq" / "regen" / f"r{_ROUND}"
     assert (unit_run / "candidates.jsonl").is_file()
-    assert not (tmp_path / "phase2_regen").exists()
+    assert not (tmp_path / "golden" / "content" / "sys_eq").exists()  # 연립 회차 폴더가 아니다
 
 
 # ── 5. 실제 3회차 기록(S59 ⑫ · Kiki 머신 2026-12-05) ─────────────────────────
