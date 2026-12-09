@@ -62,9 +62,14 @@ def test_three_units_120_each_total_360(workflow: dict[str, Any]) -> None:
     # S59: 세 번째 단원(일차부등식)을 더해 360 = 120 × 3단원(3단계 공통 규칙 12)
     steps = _runner_steps(workflow)
     args = [_args(s) for s in steps]
-    assert [a["--unit"] for a in args] == ["linear_fn", "sys_eq", "linear_ineq"]
+    assert [a["--unit"] for a in args] == [
+        "linear_fn",
+        "sys_eq",
+        "linear_ineq",
+        "poly_muldiv",
+    ]  # S73
     assert all(int(a["--sessions"]) == run.SMOKE_SESSIONS for a in args)
-    assert sum(int(a["--sessions"]) for a in args) == 360
+    assert sum(int(a["--sessions"]) for a in args) == 480
     assert {a["--unit"] for a in args} == set(run.unit_choices()) - {"mixed"}
     # 1단계 스모크와 같은 페르소나 넷(120 = 30문항 × 4 × 1회)
     assert all(a["--personas"] == "P1,P2,P5,P7" for a in args)
@@ -73,15 +78,15 @@ def test_three_units_120_each_total_360(workflow: dict[str, Any]) -> None:
 
 def test_out_dirs_differ_per_unit(workflow: dict[str, Any]) -> None:
     dirs = [_args(s)["--out-dir"] for s in _runner_steps(workflow)]
-    assert len(set(dirs)) == len(dirs) == 3
-    units = ("linear_fn", "sys_eq", "linear_ineq")
+    assert len(set(dirs)) == len(dirs) == 4
+    units = ("linear_fn", "sys_eq", "linear_ineq", "poly_muldiv")
     assert all(d.endswith(u) for d, u in zip(dirs, units, strict=True))
 
 
 def test_later_units_run_even_if_an_earlier_one_fails(workflow: dict[str, Any]) -> None:
     # S59: 셋째 스텝도 앞 단원이 빨강이어도 돈다
     first, *later = _runner_steps(workflow)
-    assert "if" not in first and len(later) == 2
+    assert "if" not in first and len(later) == 3
     for step in later:
         assert re.fullmatch(r"\$\{\{\s*!cancelled\(\)\s*\}\}", str(step.get("if", "")))
 
@@ -97,7 +102,7 @@ def test_runner_steps_are_the_bare_runner_command(workflow: dict[str, Any]) -> N
 def test_steps_have_no_engine_flag_and_the_runner_rejects_it(workflow: dict[str, Any]) -> None:
     # S68: 옛 길을 지워 엔진은 core 하나다 — 스텝에 `--engine`이 남으면 러너가 argparse 오류로 죽는다
     args = [_args(s) for s in _runner_steps(workflow)]
-    assert len(args) == 3
+    assert len(args) == 4
     assert all("--engine" not in a for a in args)
     assert not hasattr(run, "ENGINE_CHOICES")  # 플래그 선택지 자체가 없다
     with pytest.raises(SystemExit) as exc:
@@ -109,7 +114,7 @@ def test_job_name_and_header_match_the_steps(workflow: dict[str, Any]) -> None:
     # S65 검토: 단원을 더할 때 잡 이름·머리 주석이 옛 숫자로 남지 않게 실제 스텝에서 낸 값과 대조한다
     args = [_args(s) for s in _runner_steps(workflow)]
     want = f"{sum(int(a['--sessions']) for a in args)} = 120 × {len(args)}단원"
-    assert want == "360 = 120 × 3단원"
+    assert want == "480 = 120 × 4단원"
     assert want in workflow["jobs"]["sim-smoke"]["name"]
     header = _WORKFLOW.read_text(encoding="utf-8").split("\nname:", 1)[0]
     assert want in header

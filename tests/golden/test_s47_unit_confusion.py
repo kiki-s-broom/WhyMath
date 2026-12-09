@@ -66,7 +66,7 @@ def test_glossary_comes_from_the_unit_folders() -> None:
     expected = {u: tuple(e["terms"]) for u, e in _OLD_GLOSSARY["units"].items()}
     assert not hasattr(metrics, "GLOSSARY_PATH") and not hasattr(metrics, "parse_glossary")
     assert not (_REPO / "golden" / "tutor_glossary.yaml").exists()
-    assert metrics.load_glossary() == expected
+    assert {u: t for u, t in metrics.load_glossary().items() if u in expected} == expected
     assert list(metrics.load_glossary()) == list(load_all())  # 단원 집합·순서 = 단원 폴더
 
 
@@ -114,11 +114,10 @@ def test_broken_glossary_stops_instead_of_counting_zero(
 
 def test_foreign_terms_are_the_other_units_words() -> None:
     # S59: 세 단원 — 다른 두 단원의 낱말을 합친 것(세 단원 사이에 겹치는 낱말은 없다)
-    lf, se, li = (set(_GLOSSARY[u]) for u in ("linear_fn", "sys_eq", "linear_ineq"))
-    assert not (lf & se) and not (lf & li) and not (se & li)
-    assert set(metrics.foreign_terms("sys_eq", _GLOSSARY)) == lf | li
-    assert set(metrics.foreign_terms("linear_fn", _GLOSSARY)) == se | li
-    assert set(metrics.foreign_terms("linear_ineq", _GLOSSARY)) == lf | se
+    # S73: 단원 수를 고정하지 않는다 — 단원마다 나머지 단원 낱말 전부(단원 사이에 겹치는 낱말은 없다)
+    for unit, words in _GLOSSARY.items():
+        others = {w for u, ws in _GLOSSARY.items() if u != unit for w in ws}
+        assert not set(words) & others and set(metrics.foreign_terms(unit, _GLOSSARY)) == others
     with pytest.raises(ValueError):
         metrics.foreign_terms("geometry", _GLOSSARY)
 
@@ -205,7 +204,7 @@ def test_confusion_does_not_change_blocking_metrics() -> None:
 def test_runner_unit_choices_and_mixed_bank() -> None:
     # S59: 세 번째 단원 · 혼합 은행 = 세 단원 30문항씩
     # S68: 단원은 폴더 이름 순(`load_all`) — 옛 표 순(linear_fn·sys_eq·linear_ineq)에서 순서만 바뀌었다
-    assert run.unit_choices() == ("linear_fn", "linear_ineq", "sys_eq", "mixed")
+    assert run.unit_choices() == (*load_all(), "mixed")  # S73: 폴더가 늘면 는다
     assert len(run.session_bank("mixed")) == 90
     assert set(run.session_bank("sys_eq")) == {p["id"] for p in problems.load_problems("sys_eq")}
 

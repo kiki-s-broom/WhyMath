@@ -70,7 +70,7 @@ def _add_unit(units: Path, unit_id: str, name_ko: str) -> None:
 def test_lists_three_units_from_the_unit_folders() -> None:
     body = _units()
     specs = loader.load_all()
-    assert len(body) == 3
+    assert len(body) == len(specs)
     assert [u["unit_id"] for u in body] == list(specs)  # 폴더 이름 순
     for row in body:
         assert set(row) == _FIELDS
@@ -93,10 +93,10 @@ def test_adding_a_unit_folder_adds_a_list_entry(
 ) -> None:
     units = _copy_units(tmp_path)
     monkeypatch.setenv(loader.UNITS_DIR_ENV, str(units))
-    assert len(_units()) == 3
+    before = len(_units())
     _add_unit(units, "zz_extra", "추가 단원")
     body = _units()
-    assert len(body) == 4
+    assert len(body) == before + 1
     extra = [u for u in body if u["unit_id"] == "zz_extra"]
     assert extra == [
         {"unit_id": "zz_extra", "name_ko": "추가 단원", "answer_types": extra[0]["answer_types"]}

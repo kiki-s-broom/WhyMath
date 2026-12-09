@@ -217,3 +217,10 @@ def test_cli_rejects_bad_arguments(argv: list[str]) -> None:
 def test_cli_rejects_unknown_problem() -> None:
     folder = sorted(load_all())[0]
     assert grade.main([folder, "NO-SUCH-ID", "1"]) == 2
+
+
+def test_every_unit_problem_grades_its_own_answer_correct() -> None:
+    # S73 코어 갭: 문자 x만 읽던 파서가 네 번째 단원 18문항(a·b·y·m·n)을 못 읽었다 — 폴더마다 전 문항을 본다
+    for spec in load_all().values():
+        for problem in read_problems(spec.root):
+            assert grade.is_correct(spec, problem, problem["answer"]), (spec.unit_id, problem["id"])

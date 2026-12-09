@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 
 # golden/api.py에 app이 생기기 전까지는 import 자체가 실패한다 — 그것이 S2의 의도된 빨간불
 from golden.api import app
+from golden.core.contract import read_problems
+from golden.core.loader import load_all
 
 client = TestClient(app)
 
@@ -15,10 +17,10 @@ client = TestClient(app)
 # 두 단원(S41) — 일차함수는 1단계 그대로 · 연립방정식은 S41에서 GP-5 빨강(채점기가 순서쌍을 몰랐다 =
 # 분기 B2의 증거)이었고 S42의 순서쌍 비교기로 초록이 됐다. 닉네임은 단원마다 따로(숙련도 섞임 방지 · B7 전)
 # S59: 세 번째 단원(일차부등식 · 답 유형 range)을 더해 e2e 3단원
+# S73: 단원 = 폴더(`load_all`)에서 자동 발견 — 폴더가 늘면 e2e가 는다. 접두는 첫 문항 ID(`LF-01` → `LF-`)
 UNITS = [
-    ("linear_fn", "LF-", "테스트학생"),
-    ("sys_eq", "SE-", "테스트학생-연립"),
-    ("linear_ineq", "LI-", "테스트학생-부등식"),
+    (u, read_problems(s.root)[0]["id"].split("-")[0] + "-", f"테스트학생-{u}")
+    for u, s in load_all().items()
 ]
 
 
