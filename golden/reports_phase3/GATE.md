@@ -1,20 +1,20 @@
 # 관문 ④ — 네 번째 단원 드라이런 diff 측정 (S73 · 게이트 본체)
 
-> **판정: 미통과 — no-go** (바뀐 156줄 전부 코어 갭 — 그중 코어 코드만 82줄 · 기준 20줄 초과 · 단원 갭 0줄 · 그 외 0줄). 4단계(파일럿)로 가지 않고 **S61~S73을 반복**한다(지시문 「판정」 줄: 첫 줄 "아니오" → S61~S73 반복, 코어 갭 20줄 이하일 때만 "조건부").
+> **판정: 미통과 — no-go** (바뀐 165줄 전부 코어 갭 — 그중 코어 코드만 91줄 · 기준 20줄 초과 · 단원 갭 0줄 · 그 외 0줄). 4단계(파일럿)로 가지 않고 **S61~S73을 반복**한다(지시문 「판정」 줄: 첫 줄 "아니오" → S61~S73 반복, 코어 갭 20줄 이하일 때만 "조건부").
 >
 > AI 회귀 720(④)은 Kiki 머신 실행 대기다. 그 결과가 무엇이어도 이 판정은 바뀌지 않는다 — 본체 줄은 diff 줄 수만 본다.
 
 - 판정일: 2026-12-09 · 판정 세션: S73(자동 실행)
 - 시작 커밋(S73 브랜치를 딴 main): `784475369`
-- 판정 기준 커밋: 작업 브랜치 `claude/dazzling-ramanujan-ypbouv`의 `6a167358c` (PR #2098 머지 전 · 미머지 근거임을 밝혀 둔다)
+- 판정 기준 커밋: 작업 브랜치 `claude/dazzling-ramanujan-ypbouv`의 `12dd2e09c` (PR #2098 머지 전 · 미머지 근거임을 밝혀 둔다)
 - 단원: `poly_muldiv`(다항식의 곱셈과 나눗셈 · 접두 `PM-` · 30문항). 지시문의 `poly_calc`·`PC-`와 같은 단원이다(봉인 판 `golden/PREREG.md` 1번 줄 · DECISIONS_AUTO S71).
 
 ## 1. diff 원문 (지시 ⑥)
 
-명령: `git diff --stat 784475369 6a167358c -- '*.py' '*.dart'`
+명령: `git diff --stat 784475369 12dd2e09c -- '*.py' '*.dart'`
 
->  src/backend/golden/core/grade.py            |  5 +-
->  src/backend/golden/core/sim/errors.py       | 74 +++++++++++++++++++++++++++++
+>  src/backend/golden/core/grade.py            | 18 +++++++-
+>  src/backend/golden/core/sim/errors.py       | 70 +++++++++++++++++++++++++++++
 >  src/mobile/lib/golden/golden_api.dart       |  3 +-
 >  tests/golden/test_api_units.py              |  6 +--
 >  tests/golden/test_app_pair_guide.py         |  6 +++
@@ -22,13 +22,13 @@
 >  tests/golden/test_engine.py                 |  3 +-
 >  tests/golden/test_golden_path.py            |  8 ++--
 >  tests/golden/test_mixed_session.py          |  3 +-
->  tests/golden/test_s47_unit_confusion.py     | 13 +++--
+>  tests/golden/test_s47_unit_confusion.py     | 13 +++---
 >  tests/golden/test_s68r1_characterization.py | 11 +++--
->  tests/golden/test_sim_nightly_workflow.py   | 15 +++---
+>  tests/golden/test_sim_nightly_workflow.py   | 15 ++++---
 >  tests/golden/test_unit_switch.py            |  2 +-
->  13 files changed, 126 insertions(+), 30 deletions(-)
+>  13 files changed, 135 insertions(+), 30 deletions(-)
 
-바뀐 줄(더한 줄 + 지운 줄) = **156줄**. 단원 폴더 5파일(`units/poly_muldiv/` — `unit.yaml`·`problems.json`·`misconceptions.json`·`error_rules.yaml`·`glossary.md`)과 출처 파일은 `.py`/`.dart`가 아니라 이 숫자에 들지 않는다.
+바뀐 줄(더한 줄 + 지운 줄) = **165줄**. 단원 폴더 5파일(`units/poly_muldiv/` — `unit.yaml`·`problems.json`·`misconceptions.json`·`error_rules.yaml`·`glossary.md`)과 출처 파일은 `.py`/`.dart`가 아니라 이 숫자에 들지 않는다.
 
 ## 2. 바뀐 줄마다 분류 (지시 ⑦)
 
@@ -37,9 +37,9 @@
 | # | 파일 · 위치 | 줄 | 무엇이 바뀌었나 | 분류 | 이유 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `core/grade.py` 104~106행 | 5 | 파싱 허용 문자 `x`만 → 영문 소문자 전부 | 코어 갭 | 30문항 중 17문항의 답에 `a`·`b`·`y`·`m`·`n`이 있어 정답도 오답으로 채점됐다(파서 가정) |
-| 2 | `core/sim/errors.py` 40~42행 | 3 | 안전 파서 import | 코어 갭 | 아래 3의 문항 식 파싱용(코딩 헌법 R22-03 단일 진입점) |
-| 3 | `core/sim/errors.py` 902~968행 | 67 | 다항식 식 구조 주입기 연산 3개(`pm_first_only`·`pm_negative`·`pm_exponent_product`) | 코어 갭 | 기존 연산은 일차식·연립·부등식 세 구조만 안다 — 규칙 언어(`error_rules.yaml`)로는 새 구조의 틀린 답을 만들 수 없다(DESIGN §5 예측 1) |
-| 4 | `core/sim/errors.py` 1032~1035행 | 4 | 연산 표 `OPERATIONS`에 3개 등록 | 코어 갭 | 3과 같음 |
+| 2 | `core/grade.py` 202~214행 | 13 | 공개 함수 `parse_unevaluated` — 문항 식을 계산하지 않은 구조로 읽기 | 코어 갭 | 아래 3이 식 모양(괄호)을 봐야 한다 · 주입기는 옛 모듈을 직접 import하지 못하므로(검사 `test_injector_imports_no_llm_loader_or_network`) 채점기를 거친다 |
+| 3 | `core/sim/errors.py` 899~964행 | 66 | 다항식 식 구조 주입기 연산 3개(`pm_first_only`·`pm_negative`·`pm_exponent_product`) | 코어 갭 | 기존 연산은 일차식·연립·부등식 세 구조만 안다 — 규칙 언어(`error_rules.yaml`)로는 새 구조의 틀린 답을 만들 수 없다(DESIGN §5 예측 1) |
+| 4 | `core/sim/errors.py` 1028~1031행 | 4 | 연산 표 `OPERATIONS`에 3개 등록 | 코어 갭 | 3과 같음 |
 | 5 | `src/mobile/lib/golden/golden_api.dart` 63~64행 | 3 | 식 입력 안내 「x를 쓴 식으로…」 → 「문제에 나온 문자를 써서…」 | 코어 갭 | 앱 화면 캡처로 발견 — x 아닌 문자의 17문항에서 틀린 안내(프롬프트·화면 가정) |
 | 6 | `tests/golden/test_golden_path.py` 11~23행 | 8 | e2e 단원 목록을 손으로 적은 3개 → 단원 폴더에서 자동 발견 | 코어 갭 | 지시 ③ 「4단원 자동 parametrize 확인 — 안 되면 첫 번째 코어 갭」 그대로 |
 | 7 | `tests/golden/test_api_units.py` 73·96·99행 | 6 | 「단원 3개」 단언 → 폴더 수 | 코어 갭 | 단원 수 고정(6과 같은 부류) |
@@ -54,12 +54,12 @@
 
 | 분류 | 줄 | 비고 |
 | --- | --- | --- |
-| **코어 갭** | **156** | 코어 코드 82줄(1~5) + 단원 수·목록을 고정한 테스트 61줄(6~13) + 새 갭 동결 테스트 13줄(14~15) |
+| **코어 갭** | **165** | 코어 코드 91줄(1~5) + 단원 수·목록을 고정한 테스트 61줄(6~13) + 새 갭 동결 테스트 13줄(14~15) |
 | 단원 갭 | 0 | `unit.yaml` 필드 부족으로 코드에 쓴 줄 없음(DESIGN §5 예측 2는 일어나지 않았다) |
 | 그 외 | 0 | |
 
-- 테스트 줄을 코어 갭으로 센 근거: 지시 ③이 「4단원 자동 parametrize가 안 되면 첫 번째 코어 갭」이라 적었다 — 단원이 늘 때 테스트가 따라 늘지 않는 것은 core 쪽(검사 틀)이 새 단원을 받지 못한 것이다. 보수적으로 셌고(DECISIONS_AUTO S73), **테스트 줄을 모두 빼도 코어 코드만 82줄이라 판정은 같다.**
-- 조건부(코어 갭 ≤ 20줄)가 될 여지: 없음. 가장 작게 세도(코어 코드 중 3·4의 연산 본체만) 70줄을 넘는다.
+- 테스트 줄을 코어 갭으로 센 근거: 지시 ③이 「4단원 자동 parametrize가 안 되면 첫 번째 코어 갭」이라 적었다 — 단원이 늘 때 테스트가 따라 늘지 않는 것은 core 쪽(검사 틀)이 새 단원을 받지 못한 것이다. 보수적으로 셌고(DECISIONS_AUTO S73), **테스트 줄을 모두 빼도 코어 코드만 91줄이라 판정은 같다.**
+- 조건부(코어 갭 ≤ 20줄)가 될 여지: 없음. 가장 작게 세도(코어 코드 중 3·4의 연산 본체만) 70줄이다.
 
 ## 3. `.py`/`.dart` 밖에서 함께 바뀐 것 (참고 · 계산 제외)
 
@@ -84,7 +84,7 @@
 
 | 줄 | 값 |
 | --- | --- |
-| ① 네 번째 단원 PR의 `.py`/`.dart` 변경 0줄 — **본체** | **아니오**(156줄 · 코어 갭 156 · 단원 갭 0) |
+| ① 네 번째 단원 PR의 `.py`/`.dart` 변경 0줄 — **본체** | **아니오**(165줄 · 코어 갭 165 · 단원 갭 0) |
 | ②~⑤·⑦ | S74·S75가 적는다 |
 | ⑥ 세 번째 단원 실학생 15건 완료율 70% | **미실시(Kiki 결정 2026-11-17 · AI 대체)** — 판정 셈에서는 "아니오" 하나(S75가 GATE 표에 옮긴다) |
 
