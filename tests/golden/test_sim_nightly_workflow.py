@@ -62,12 +62,8 @@ def test_three_units_120_each_total_360(workflow: dict[str, Any]) -> None:
     # S59: 세 번째 단원(일차부등식)을 더해 360 = 120 × 3단원(3단계 공통 규칙 12)
     steps = _runner_steps(workflow)
     args = [_args(s) for s in steps]
-    assert [a["--unit"] for a in args] == [
-        "linear_fn",
-        "sys_eq",
-        "linear_ineq",
-        "poly_muldiv",
-    ]  # S73
+    # S73: 네 번째 단원(다항식의 곱셈과 나눗셈)을 더해 480 = 120 × 4단원
+    assert [a["--unit"] for a in args] == ["linear_fn", "sys_eq", "linear_ineq", "poly_muldiv"]
     assert all(int(a["--sessions"]) == run.SMOKE_SESSIONS for a in args)
     assert sum(int(a["--sessions"]) for a in args) == 480
     assert {a["--unit"] for a in args} == set(run.unit_choices()) - {"mixed"}

@@ -88,9 +88,8 @@ def test_match_misconception_matches_snapshot(unit: str) -> None:
 
 def test_glossary_values_match_snapshot() -> None:
     got = metrics.load_glossary()  # S73: 스냅숏을 뜬 단원만 본다(그 뒤 폴더는 옛 길에 없었다)
-    assert {u: list(t) for u, t in got.items() if u in _GLOSSARY["glossary"]} == _GLOSSARY[
-        "glossary"
-    ]
+    want = _GLOSSARY["glossary"]
+    assert {u: list(t) for u, t in got.items() if u in want} == want
 
 
 def test_foreign_terms_match_snapshot() -> None:

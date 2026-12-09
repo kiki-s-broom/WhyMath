@@ -308,9 +308,8 @@ def test_known_session_units_match_legacy(
         # 주지 않으면 core는 폴더 이름 순(`load_all`), 옛 길은 옛 표 순이라 순서만 달랐다(S65부터) —
         # api는 들어 있는지만 본다(`body.unit not in …`)
         legacy = _ENGINE_SNAPSHOT["known_session_units"]
-        assert set(core) - set(legacy) <= set(load_all()) and set(legacy) <= set(
-            core
-        )  # S73: 새 폴더만 더
+        # S73: 스냅숏 뒤에 생긴 단원 폴더만 더해진다
+        assert set(legacy) <= set(core) and set(core) - set(legacy) <= set(load_all())
     else:
         assert core == _KNOWN_WITH_ENV[units_env]
 
