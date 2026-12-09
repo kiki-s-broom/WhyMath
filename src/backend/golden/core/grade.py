@@ -199,6 +199,19 @@ def parse(text: str) -> sympy.Expr:
     return expr
 
 
+def parse_unevaluated(text: str) -> sympy.Expr:
+    """문항 식 칸(전처리 전)을 계산하지 않은 SymPy 식으로 — 주입기가 식 모양을 본다(S73)."""
+    clean_text = normalize(text)
+    if len(clean_text) > MAX_INPUT_LEN or not _ALLOWED.match(clean_text):
+        raise ValueError("허용되지 않는 입력")
+    expr = safe_parse_expr(
+        clean_text.replace("^", "**"), transformations=_TRANSFORMS, evaluate=False
+    )
+    if not isinstance(expr, sympy.Expr):
+        raise ValueError("수식이 아님")
+    return expr
+
+
 # ──────────────────────────────────────────────────────────────────────
 # 비교기 4종 — 모두 (학생 입력, 정답 문자열) → bool. 읽지 못하면 ValueError
 # ──────────────────────────────────────────────────────────────────────

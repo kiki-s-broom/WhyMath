@@ -37,9 +37,6 @@ from golden.core import grade
 from golden.core.contract import UnitSpec, read_problems
 from golden.core.loader import load_all, units_dir
 
-# 문항 식 파싱은 옛 코드의 단일 안전 진입점으로만 한다(코딩 헌법 R22-03 · core/grade.py와 같음).
-from whymath_backend.l3.safe_parse import safe_parse_expr
-
 # 문항 한 개(문항 JSON의 객체 그대로 · 읽기만 한다)
 Problem = Mapping[str, Any]
 
@@ -903,8 +900,7 @@ def _ray_text(ray: _Ray) -> str:
 # SymPy 구조로 읽는다
 def _pm_info(problem: Problem) -> Any:
     """문항 `expression`을 계산하지 않은 채(괄호 구조를 남겨) 읽는다."""
-    text = grade.normalize(str(problem["expression"])).replace("^", "**")
-    return safe_parse_expr(text, transformations=grade._TRANSFORMS, evaluate=False)
+    return grade.parse_unevaluated(str(problem["expression"]))
 
 
 def _pm_spots(expr: Any, kind: str) -> list[tuple[Any, Any, tuple[Any, ...]]]:
