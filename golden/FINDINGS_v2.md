@@ -242,7 +242,7 @@ v1 「항목 번호」 표가 "본문에 절 없음(반복 회차 S35R 이후 FI
 
 | 번호 | 질문 | 답하는 숫자 | 판정 기준 | 정본 |
 | --- | --- | --- | --- | --- |
-| `F-Q1` | 두 단원(중2 일차함수 · 중2 연립일차방정식)이 같은 골든 패스 코드로 도는가 | `golden/CONTRACT.md`의 **코드 분기 수** · S41~S43 골든 코드 줄 수 · 세 번째 단원 추정 줄 수 | 0~3 예 · 4~6 조건부 · 7 이상 아니오 | `golden/CONTRACT.md` → `golden/VALIDATION_FINAL.md`(S54) |
+| `F-Q1` | 두 단원(중2 일차함수 · 중2 연립일차방정식)이 같은 골든 패스 코드로 도는가 | `src/backend/golden/core/HISTORY.md`(S70 이동 · 옛 `golden/CONTRACT.md`)의 **코드 분기 수** · S41~S43 골든 코드 줄 수 · 세 번째 단원 추정 줄 수 | 0~3 예 · 4~6 조건부 · 7 이상 아니오 | `src/backend/golden/core/HISTORY.md` → `golden/VALIDATION_FINAL.md`(S54) |
 | `F-Q2` | 저작권 가이드 안에서 AI가 새 단원 문항 30개를 만들 수 있는가 | 메트릭 8줄(수율 · 자동 통과율 · 불일치율 · 검토 시간 · 결함률 · 재생성 성공 · 정답률 분포 · 비용) | 수율·검토 시간·결함률 셋이 목표 안이면 예 · 하나 벗어나면 조건부 · 둘 이상 아니오 · 정답률 분포는 "측정 불가(개방 시점 보완)"로 판정에서 뺀다 | `golden/content/CONTENT_REPORT.md`(S48) → `golden/VALIDATION_FINAL.md`(S54) |
 
 ## 2단계 1차 판정 (S45)

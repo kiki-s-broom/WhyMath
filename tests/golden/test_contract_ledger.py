@@ -1,4 +1,4 @@
-"""분기 장부 `golden/CONTRACT.md` 모양(인용 F-Q1 · S42 PR 전 검토 반려 대책).
+"""분기 장부 `core/HISTORY.md` 모양(인용 F-Q1 · S42 PR 전 검토 반려 대책 · S70 이동 — 옛 `golden/CONTRACT.md`).
 
 S53이 「본문 (실제 분기)」 표의 줄로 코드 분기를 센다. 실제 분기 줄이 다른 표에 들어가면 세는 수가
 틀린다(2026-12-01 S41·S42가 B1·B2 실제 줄을 「예상」 표에 넣은 사고 — 삽입 앵커가 같은 ID의 예상 줄에
@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-_CONTRACT = Path(__file__).resolve().parents[2] / "golden" / "CONTRACT.md"
+# S70: 장부를 `golden/CONTRACT.md`에서 `src/backend/golden/core/HISTORY.md`로 옮겼다(내용 불변)
+_CONTRACT = Path(__file__).resolve().parents[2] / "src/backend/golden/core/HISTORY.md"
 
 
 def _section_rows(text: str, heading: str) -> list[list[str]]:
