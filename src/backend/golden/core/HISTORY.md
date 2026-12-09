@@ -1,3 +1,4 @@
+> 2단계 장부 · S70 이동(옛 경로 `golden/CONTRACT.md` → `src/backend/golden/core/HISTORY.md` · 아래 본문은 그대로 · 정식 Contract는 `core/CONTRACT.md`)
 # 분기 장부 — 두 단원이 같은 골든 패스 코드로 도는가 (`F-Q1`)
 
 > 2단계(S36~S55 · 하네스 `GOLD-45`)의 질문 1에 답하는 장부다. S36이 머리를 만들었고(2026-11-29), 본문은 S41~S53이 채운다.

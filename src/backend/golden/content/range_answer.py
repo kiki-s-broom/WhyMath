@@ -14,7 +14,7 @@
 - 부등호는 하나만 받는다(`1 < x < 3` 같은 두 겹 부등식은 범위 답 하나가 아니다).
 
 이 모듈은 content/의 검사 도구다. 골든 패스 채점(`golden.grade`)의 단원 분기가 아니다
-(`golden/CONTRACT.md` 장부 대상 아님).
+(분기 장부 `core/HISTORY.md` 대상 아님 · S70 이동 전 `golden/CONTRACT.md`).
 """
 
 from __future__ import annotations

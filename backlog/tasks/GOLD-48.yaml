@@ -43,6 +43,8 @@ artifacts:
   - "#2088 H4 중단 보고(계산기 WAIT_KIKI 해제)"
   - "#2089 S68 반복 회차 1(grep 14→11 · no-go 잠정)"
   - "S68R2 완료 기준 ① 교체(Kiki 결정) · go · PR #2090"
+  - "S70 Contract 정식화 작업분 · 초안 PR #2091 · Kiki 확인 대기(release-blocker 라벨 · S68R2 유예 만료 충돌)"
+  - "S70 완료 · PR #2091 · 만료 S70→S74(Kiki 결정)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -113,4 +115,8 @@ notes: |-
   [정정 2026-12-08] 진행 메모: S68 반복 회차 1 — T2 매칭표·지표 용어·콘텐츠 경로를 단원 폴더·core로 옮겨 진짜 단원 분기 3줄 삭제(#2089 · Kiki 확인 PR). 남은 11줄은 단원 분기 아님 — grep 기준 변경 여부 Kiki 결정 대기.
 
   [정정 2026-12-08] S68 반복 회차 2 — 검사 3종 초록 · 계산기 RUN S70
-updated: 2026-12-08
+
+  [정정 2026-12-09] S70 할 일 ①②③ 완료 · check.py PASS · 결과 줄 보류
+
+  [정정 2026-12-09] S70 결과 완료 · check.py PASS
+updated: 2026-12-09
