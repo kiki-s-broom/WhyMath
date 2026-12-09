@@ -896,6 +896,72 @@ def _ray_text(ray: _Ray) -> str:
     return f"x {ray[0]} {_num(ray[1])}"
 
 
+# 다항식 식 하나(`expression` · S73 코어 갭) — (단항식)×(다항식)·(다항식)÷(단항식) 자리를
+# SymPy 구조로 읽는다
+def _pm_info(problem: Problem) -> Any:
+    """문항 `expression`을 계산하지 않은 채(괄호 구조를 남겨) 읽는다."""
+    return grade.parse_unevaluated(str(problem["expression"]))
+
+
+def _pm_spots(expr: Any, kind: str) -> list[tuple[Any, Any, tuple[Any, ...]]]:
+    """(곱 전체 · 괄호 밖 인수 · 괄호 안 항들) — 괄호 하나인 곱만. 나눗셈 = 밖 인수의 음수 지수."""
+    spots = []
+    for node in sympy.preorder_traversal(expr):
+        is_mul = isinstance(node, sympy.Mul)
+        adds = [a for a in node.args if isinstance(a, sympy.Add)] if is_mul else []
+        if len(adds) == 1:
+            out = sympy.expand(sympy.Mul(*[a for a in node.args if a is not adds[0]]))
+            is_div = any(e.is_negative for e in out.as_powers_dict().values())
+            if kind == ("div" if is_div else "mul"):
+                spots.append((node, out, adds[0].args))
+    return spots
+
+
+def _pm_text(expr: Any, node: Any, wrong: Any) -> list[str]:
+    """그 자리만 틀리게 바꾼 식을 전개한 문자열(`^` 표기) 하나."""
+    return [str(sympy.expand(expr.xreplace({node: wrong}))).replace("**", "^")]
+
+
+def _pm_first_only(expr: Any, variant: str | None) -> list[str]:
+    """M0017·M0563 분배 누락 — 괄호 밖 인수를 첫 항에만 곱하거나(mul) 나눈다(div)."""
+    for node, out, terms in _pm_spots(expr, str(variant)):
+        return _pm_text(expr, node, out * terms[0] + sympy.Add(*terms[1:]))
+    return []
+
+
+def _pm_negative(expr: Any, _variant: str | None) -> list[str]:
+    """M0018 음수 분배 — 밖 계수가 음수일 때 둘째 항부터 원래 부호를 그대로 둔다."""
+    for node, out, terms in _pm_spots(expr, "mul"):
+        if out.as_coeff_Mul()[0] < 0:
+            return _pm_text(expr, node, out * terms[0] - out * sympy.Add(*terms[1:]))
+    return []
+
+
+def _pm_exponent_product(expr: Any, _variant: str | None) -> list[str]:
+    """M0561 지수법칙 — 같은 문자의 거듭제곱을 곱할 때 지수를 더하지 않고 곱한다.
+
+    한쪽에만 있는 문자는 지수 그대로(곱하면 0이 되므로 합을 쓴다).
+    """
+    for node, out, terms in _pm_spots(expr, "mul"):
+        powers, wrong = out.as_powers_dict(), sympy.Integer(0)
+        for term in sympy.Add.make_args(sympy.expand(sympy.Add(*terms))):
+            mine = term.as_powers_dict()
+            wrong += (
+                out.as_coeff_Mul()[0]
+                * term.as_coeff_Mul()[0]
+                * sympy.Mul(
+                    *[
+                        b
+                        ** (powers.get(b, 0) * mine.get(b, 0) or powers.get(b, 0) + mine.get(b, 0))
+                        for b in set(powers) | set(mine)
+                        if not b.is_number
+                    ]
+                )
+            )
+        return _pm_text(expr, node, wrong)
+    return []
+
+
 # ──────────────────────────────────────────────────────────────────────
 # 연산 모음 — 표의 연산 이름 → (문항을 읽는 함수, 후보 답을 만드는 함수)
 # ──────────────────────────────────────────────────────────────────────
@@ -959,6 +1025,10 @@ OPERATIONS: Mapping[str, _Operation] = {
     "li_transpose_sign": _Operation(_li_info, _ray_candidates(_li_transpose_sign)),
     "li_partial_multiply": _Operation(_li_info, _ray_candidates(_li_partial_multiply)),
     "li_not_applicable": _Operation(_li_info, _ray_candidates(_li_not_applicable)),
+    # 다항식 식 하나(`expression` · S73)
+    "pm_first_only": _Operation(_pm_info, _pm_first_only, ("mul", "div")),
+    "pm_negative": _Operation(_pm_info, _pm_negative),
+    "pm_exponent_product": _Operation(_pm_info, _pm_exponent_product),
 }
 
 

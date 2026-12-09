@@ -101,8 +101,9 @@ _RANGE_MAP = str.maketrans(
     }
 )
 
-# 파싱 대상에 허용하는 문자(숫자·x·연산자·괄호·소수점). 그 밖의 글자가 있으면 파싱하지 않는다
-_ALLOWED = re.compile(r"^[0-9x+\-*/^().]+$")
+# 파싱 대상에 허용하는 문자(숫자·영문 소문자·연산자·괄호·소수점). 그 밖은 파싱하지 않는다
+# (S73: x만 받던 것을 넓혔다 — 다항식 단원의 a·b·y·m·n)
+_ALLOWED = re.compile(r"^[0-9a-z+\-*/^().]+$")
 
 # 순서쌍 `x=3, y=1`·`x=3 y=1`(공백은 전처리에서 사라진다) 꼴
 _PAIR_XY = re.compile(r"^x=(?P<x>[^,=]+?),?y=(?P<y>[^,=]+)$")
@@ -192,6 +193,19 @@ def parse(text: str) -> sympy.Expr:
         local_dict={"x": _X},
         transformations=_TRANSFORMS,
         evaluate=True,
+    )
+    if not isinstance(expr, sympy.Expr):
+        raise ValueError("수식이 아님")
+    return expr
+
+
+def parse_unevaluated(text: str) -> sympy.Expr:
+    """문항 식 칸(전처리 전)을 계산하지 않은 SymPy 식으로 — 주입기가 식 모양을 본다(S73)."""
+    clean_text = normalize(text)
+    if len(clean_text) > MAX_INPUT_LEN or not _ALLOWED.match(clean_text):
+        raise ValueError("허용되지 않는 입력")
+    expr = safe_parse_expr(
+        clean_text.replace("^", "**"), transformations=_TRANSFORMS, evaluate=False
     )
     if not isinstance(expr, sympy.Expr):
         raise ValueError("수식이 아님")

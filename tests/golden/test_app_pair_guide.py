@@ -63,6 +63,12 @@ def test_range_and_new_guides_hold_no_digits() -> None:
         assert guide and not re.search(r"\d", guide.group(1)), name
 
 
+def test_expression_guide_names_no_letter() -> None:
+    """S73 코어 갭: 식 안내가 `x`를 적어 x 아닌 문자의 단원(다항식 17문항)에서 틀린 안내가 됐다."""
+    guide = re.search(r"const String kExpressionInputGuide = '([^']+)';", _API)
+    assert guide and not re.search(r"[A-Za-z]", guide.group(1))
+
+
 def test_app_does_not_grade_pairs() -> None:
     """판정은 서버(B2) — 앱 골든 코드에 순서쌍을 쪼개 비교하는 코드가 없다."""
     for path in _LIB.glob("*.dart"):

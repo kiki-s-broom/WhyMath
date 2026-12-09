@@ -87,12 +87,13 @@ def test_match_misconception_matches_snapshot(unit: str) -> None:
 
 
 def test_glossary_values_match_snapshot() -> None:
-    got = metrics.load_glossary()
-    assert {u: list(t) for u, t in got.items()} == _GLOSSARY["glossary"]
+    got = metrics.load_glossary()  # S73: 스냅숏을 뜬 단원만 본다(그 뒤 폴더는 옛 길에 없었다)
+    want = _GLOSSARY["glossary"]
+    assert {u: list(t) for u, t in got.items() if u in want} == want
 
 
 def test_foreign_terms_match_snapshot() -> None:
-    glossary = metrics.load_glossary()
+    glossary = {u: t for u, t in metrics.load_glossary().items() if u in _GLOSSARY["glossary"]}
     for unit, want in _GLOSSARY["foreign_terms"].items():
         # 순서는 설정 순서(단원 순서를 따른다) — 값(낱말 집합)과 개수를 본다
         got = metrics.foreign_terms(unit, glossary)
@@ -110,7 +111,9 @@ def test_unit_confusion_matches_snapshot() -> None:
     want = _GLOSSARY["unit_confusion"]
     assert want["sessions"] > 0 and want["checked_sessions"] > want["sessions"]  # 공허한 통과 금지
     got = metrics.unit_confusion(
-        _GLOSSARY["sessions"], _GLOSSARY["unit_by_problem"], metrics.load_glossary()
+        _GLOSSARY["sessions"],
+        _GLOSSARY["unit_by_problem"],
+        {u: t for u, t in metrics.load_glossary().items() if u in _GLOSSARY["glossary"]},
     )
     assert got == want
 

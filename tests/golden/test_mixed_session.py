@@ -118,7 +118,8 @@ def test_mixed_answer_accepts_both_units_problems_only() -> None:
 def test_mixed_needs_both_units_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     # S68: 순서는 단원 폴더 순(`load_all` · 폴더 이름 순)이다 — S66부터 기본이던 core 엔진의 순서와 같다
     # (옛 `UNIT_PROBLEM_FILES` 표 순서 linear_fn·sys_eq·linear_ineq는 옛 길과 함께 지웠다)
-    assert problems.known_session_units() == ("linear_fn", "linear_ineq", "sys_eq", "mixed")
+    # S73: 단원 폴더가 늘면 는다
+    assert problems.known_session_units() == (*problems.load_all(), "mixed")
     monkeypatch.setenv("GOLDEN_UNITS", "linear_fn")
     assert problems.known_session_units() == ("linear_fn",)
     # S59: 세 단원 중 하나라도 꺼져 있으면 mixed도 받지 않는다

@@ -51,6 +51,7 @@ artifacts:
   - "S72 생성 결과 업로드(golden/content/poly_muldiv · sha256 CRLF 일치) · S74 태그 legacy-archive-2027-03 → 0ff6621d 확인 · commit d932055f"
   - "S72 30문항 확정(golden/data/problems_poly_muldiv.json · PM-01~30 · 검토 44.0분 · 일부 완료) · commit 293588ba"
   - "S72 완료(Kiki 진술: 판정 30분 안 · 총 44.0분) · commit a9b2dd480"
+  - "S73 관문 ④ 판정 미통과(no-go) · golden/reports_phase3/GATE.md · PR #2098 · AI 회귀 720 Kiki 머신 대기"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -137,4 +138,11 @@ notes: |-
   [정정 2026-12-09] S72 확정 · Kiki 결정(검토 시간 처리) 대기
 
   [정정 2026-12-09] S72 Kiki 결정 반영 · 다음 S73
+
+  [정정 2026-12-09] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**'] → ['.github/workflows/golden-sim-nightly.yml']: S73 관문④: 네 번째 단원 poly_muldiv를 야간 가짜 스모크에 한 스텝 더함(단원 수×120 규칙 · 360→480)
+  paths 제거 5건: ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', 'src/mobile/test/golden/**']
+
+  [정정 2026-12-09] paths ['.github/workflows/golden-sim-nightly.yml'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**']: S73: 직전 amend가 --path 교체 동작으로 범위 5개를 지운 것을 원래 목록(6개)으로 되돌림 — 야간 워크플로 경로는 이미 목록에 있었다
+
+  [정정 2026-12-09] S73 클라우드 부분 완료 증적
 updated: 2026-12-09
