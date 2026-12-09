@@ -20,6 +20,19 @@
   정답 성분으로 본다(값 기준 · 부호 포함 — `-5`는 5와 다르다).
 - 2단계(연립 · pair) 동작은 그대로다(`--spec`을 주지 않으면 연립 스펙).
 
+[식 답 단원(S72 · `answer_type: expression` · 스펙 `id_prefix`가 접두)]
+- 식 칸은 `expression`(계산 전 원래 식 · 후보 글 그대로),
+  답은 후보 `answer` 글 그대로(앞뒤 공백만 걷음 ·
+  V2가 이미 「전개·동류항 정리를 마친 꼴」인지 봤다 — 고치지 않는다).
+- 중복은 `verify.combo_key(cand, "expression")`(주 연산·계산 결과),
+  힌트 검사는 답 전체 글이나 계수가 붙은
+  답의 항(`6x^2` 꼴)이 힌트에 그대로 있으면 정답 성분으로 본다
+  (`expression_answer.hint_mentions_answer`).
+- 성취기준 코드는 단원 고정값 표에 없으면 스펙 `standards`가 하나뿐일 때
+  그 코드를 쓴다(단원 ID를 코드에
+  적지 않는다 · `concept_for`). 확정 파일 경로는 `--out`·`--provenance`로 준다(S72 산출물은
+  `golden/data/` — 단원 폴더 `units/<unit>/`는 S73이 만든다).
+
 [S68R1 — 확정 파일 경로 규칙 하나]
 확정 문항·출처 사이드카는 어느 단원이든 단원 폴더(`units/<unit>/problems.json`·
 `problems_provenance.json` · core 로더의 `units_dir()`)에 쓴다. 옛 경로 사본
@@ -42,7 +55,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from golden.content import range_answer
+from golden.content import expression_answer, range_answer
 from golden.content.generate import (
     RegenTarget,
     load_regen_targets,
@@ -215,6 +228,14 @@ def canonical_range(answer: str) -> str:
     return f"x {op} {bound}"
 
 
+def canonical_expression(answer: str) -> str:
+    """확정 파일의 식 답 — 후보 글 그대로(앞뒤 공백만 걷음). 정리된 꼴이 아니면 ValueError."""
+    reasons = expression_answer.tidy_reasons(answer)
+    if reasons:
+        raise ValueError(f"식 답이 정리된 꼴이 아님: {reasons[0]}")
+    return answer.strip()
+
+
 def _answer_tokens(cand: dict[str, Any], answer_type: str = "pair") -> list[str]:
     """힌트 검사에 쓰는 정답 성분 — pair는 x·y 두 값, range는 경계값 하나."""
     if answer_type == "range":
@@ -234,6 +255,10 @@ def hint_leaks_answer(cand: dict[str, Any], answer_type: str = "pair") -> bool:
     "hint1에 정답 성분 미포함"을 느슨하게 하지 않는다.
     """
     hint = str(cand.get("hint1") or "")
+    if answer_type == "expression":
+        # 식 답 — 수 하나가 아니라 답 글·계수 붙은 항으로 본다
+        # (수 하나로 보면 거의 모든 힌트가 걸린다)
+        return expression_answer.hint_mentions_answer(hint, str(cand["answer"]))
     answers = {Fraction(t.replace(" ", "")) for t in _answer_tokens(cand, answer_type)}
     return any(Fraction(n) in answers for n in _HINT_NUMBER.findall(hint))
 
@@ -244,27 +269,51 @@ def concept_of(cand: dict[str, Any]) -> str:
 
 
 def concept_for(cand: dict[str, Any], spec: Spec) -> str:
-    """문항의 성취기준 코드 — 단원 고정값 표(`UNIT_FIXED_CONCEPTS`)에 있으면 그 값,
-    없으면 본문으로(`concept_of`)."""
-    return UNIT_FIXED_CONCEPTS.get(spec.unit) or concept_of(cand)
+    """문항의 성취기준 코드 — 단원 고정값 표(`UNIT_FIXED_CONCEPTS`)에 있으면 그 값, 없고 스펙
+    `standards`가 하나뿐이면 그 코드(S72 · 단원 ID를 코드에 더 적지 않으려고),
+    그 밖은 본문으로(`concept_of`).
+
+    연립(성취기준 둘)·일차부등식(표에 있음)은 이 규칙으로 바뀌지 않는다.
+    """
+    fixed = UNIT_FIXED_CONCEPTS.get(spec.unit)
+    if fixed:
+        return fixed
+    standards = list(spec.raw.get("standards") or [])
+    if len(standards) == 1 and isinstance(standards[0], dict) and standards[0].get("code"):
+        return str(standards[0]["code"])
+    return concept_of(cand)
 
 
 # 답 유형 → 문항의 식 칸 이름(후보 칸을 그대로 옮긴다)
-EXPR_FIELDS: dict[str, str] = {"pair": "equations", "range": "inequality"}
+EXPR_FIELDS: dict[str, str] = {
+    "pair": "equations",
+    "range": "inequality",
+    "expression": "expression",
+}
 
 
 def _answer_text(cand: dict[str, Any], answer_type: str) -> str:
-    """확정 파일의 `answer` 문자열 — pair `(x, y)` · range `x <op> <경계>`."""
+    """확정 파일의 `answer` 문자열.
+
+    pair `(x, y)` · range `x <op> <경계>` · expression 후보 글 그대로.
+    """
     if answer_type == "range":
         return canonical_range(str(cand["answer"]))
+    if answer_type == "expression":
+        return canonical_expression(str(cand["answer"]))
     x, y = _answer_tokens(cand)
     return f"({x}, {y})"
 
 
 def _expr_value(cand: dict[str, Any], answer_type: str) -> Any:
-    """확정 파일의 식 칸 값 — pair는 식 2개 목록, range는 부등식 문자열 1개."""
+    """확정 파일의 식 칸 값.
+
+    pair는 식 2개 목록, range는 부등식 문자열 1개, expression은 원래 식 1개.
+    """
     if answer_type == "range":
         return str(cand["inequality"])
+    if answer_type == "expression":
+        return str(cand["expression"])
     return list(cand["equations"])
 
 
@@ -398,8 +447,32 @@ def _range_row_reasons(p: dict[str, Any], spec: Spec) -> tuple[list[str], bool]:
     return out, True
 
 
+def _expression_row_reasons(p: dict[str, Any], spec: Spec) -> tuple[list[str], bool]:
+    """expression 문항 한 줄의 위반 사유 · 난이도를 셀지(S72).
+
+    `expression` 문자열 있음 · 답이 정리된 꼴(전개·동류항 · `expression_answer.tidy_reasons`) ·
+    `pipeline:` · 힌트에 정답 성분 없음 · V2(`expand(식 - 답) == 0` · 정수 계수 다항식).
+    """
+    pid = p.get("id")
+    out: list[str] = []
+    if not isinstance(p.get("expression"), str) or not p["expression"].strip():
+        return [f"{pid}: expression이 없음"], False
+    if not isinstance(p.get("answer"), str) or expression_answer.tidy_reasons(p["answer"]):
+        return [f"{pid}: answer가 정리된 식 꼴이 아님"], False
+    if not str(p.get("source", "")).startswith("pipeline:"):
+        out.append(f"{pid}: source가 pipeline:으로 시작하지 않음")
+    if hint_leaks_answer(p, "expression"):
+        out.append(f"{pid}: 힌트에 정답 성분")
+    out += [f"{pid}: 재검산 {r}" for r in v2_reasons(p, spec)]
+    return out, True
+
+
 # 답 유형 → 문항 한 줄 검사(데이터 표 — 단원 이름이 아니라 답 유형으로 고른다)
-_ROW_CHECKS = {"pair": _pair_row_reasons, "range": _range_row_reasons}
+_ROW_CHECKS = {
+    "pair": _pair_row_reasons,
+    "range": _range_row_reasons,
+    "expression": _expression_row_reasons,
+}
 
 
 def validate_problems(problems: Sequence[dict[str, Any]], spec: Spec) -> list[str]:
