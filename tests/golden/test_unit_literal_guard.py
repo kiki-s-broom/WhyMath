@@ -9,7 +9,7 @@
 2. **core/ 단원 이름 0줄** — 기존 `test_core_no_unit_strings.py`가 이미 동결한다(여기서 다시 하지 않는다).
 3. **단원 폴더 밖 단원 ID 문자열 = 허용 목록** — `units/` 밖 .py의 문자열 상수(독스트링 제외) 중 단원 ID를
    담은 것이 `golden/unit_literal_allowlist.json`과 (파일, 값, 개수)까지 정확히 같아야 한다. 늘어도 RED,
-   줄었는데 목록을 안 줄여도 RED(목록이 낡지 않게). 「임시」 항목은 S70 보고가 「완료」가 되면 RED(만료).
+   줄었는데 목록을 안 줄여도 RED(목록이 낡지 않게). 「임시」 항목은 S74 보고가 「완료」가 되면 RED(만료 · 2026-12-09 Kiki 결정으로 S70→S74).
 
 단원 ID는 손으로 적지 않고 `loader.load_all()`이 찾은 폴더 이름을 쓴다 — 네 번째 단원이 생기면 검사 대상도 는다.
 각 검사는 주입 테스트로 RED를 확인한다(정상 입력에서 초록인 것만으로는 보호의 증거가 아니다).
@@ -31,7 +31,7 @@ from golden.driver.next_task import DONE, read_status
 _REPO = Path(__file__).resolve().parents[2]
 _GOLDEN = _REPO / "src" / "backend" / "golden"
 _ALLOWLIST = _REPO / "golden" / "unit_literal_allowlist.json"
-_S70_REPORT = _REPO / "golden" / "reports_phase3" / "S70" / "보고.md"
+_EXPIRY_REPORT = _REPO / "golden" / "reports_phase3" / "S74" / "보고.md"
 
 _COMPARE_OPS = (ast.Eq, ast.NotEq, ast.In, ast.NotIn)
 
@@ -138,9 +138,9 @@ def allowed(entries: list[dict]) -> Counter[tuple[str, str]]:
     return counts
 
 
-def expired_temporaries(entries: list[dict], s70_report: Path) -> list[str]:
-    """S70 보고가 「완료」인데 남은 「임시」 항목 — 만료 없는 유예를 막는다."""
-    status, _ = read_status(s70_report)
+def expired_temporaries(entries: list[dict], expiry_report: Path) -> list[str]:
+    """S74 보고가 「완료」인데 남은 「임시」 항목 — 만료 없는 유예를 막는다."""
+    status, _ = read_status(expiry_report)
     if status != DONE:
         return []
     return [f"{e['path']}: {e['value']!r}" for e in entries if e["kind"] == "임시"]
@@ -167,7 +167,7 @@ def test_unit_literals_outside_unit_folders_match_allowlist() -> None:
 
 
 def test_temporary_allowlist_entries_not_expired() -> None:
-    assert expired_temporaries(_allowlist()["항목"], _S70_REPORT) == []
+    assert expired_temporaries(_allowlist()["항목"], _EXPIRY_REPORT) == []
 
 
 # ── 주입: 검사가 실제로 RED를 낸다 ─────────────────────────────
@@ -260,12 +260,12 @@ def test_docstring_mention_is_not_counted(golden_copy: Path) -> None:
         ("> **결과: 완료 · 판정: go**", True),
     ],
 )
-def test_temporary_entries_expire_when_s70_done(
+def test_temporary_entries_expire_when_s74_done(
     tmp_path: Path, report: str | None, expired: bool
 ) -> None:
     path = tmp_path / "보고.md"
     if report is not None:
-        path.write_text(f"# S70 보고\n\n{report}\n", encoding="utf-8")
+        path.write_text(f"# S74 보고\n\n{report}\n", encoding="utf-8")
     entries = _allowlist()["항목"]
     assert any(e["kind"] == "임시" for e in entries)  # 대조할 임시 항목이 실재한다
     assert bool(expired_temporaries(entries, path)) is expired
