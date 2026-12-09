@@ -48,6 +48,7 @@ artifacts:
   - "S71 완료 · PR #2092 · 네 번째 단원 poly_muldiv(봉인 판 이름)"
   - "S74 판정·삭제 목록·태그 런북 — PR #2093 (Kiki 확인 대기 · AUTONOMY 2절 1번)"
   - "S72 식 답 파이프라인·런북 — PR #2094 (Kiki 머신 대기)"
+  - "S72 생성 결과 업로드(golden/content/poly_muldiv · sha256 CRLF 일치) · S74 태그 legacy-archive-2027-03 → 0ff6621d 확인 · commit d932055f"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -128,4 +129,6 @@ notes: |-
   [정정 2026-12-09] S74 진행 메모
 
   [정정 2026-12-09] S72 진행 메모
+
+  [정정 2026-12-09] S72 Kiki 머신 블록 X 결과 수령 · Kiki 불일치 검토 대기
 updated: 2026-12-09
