@@ -1,0 +1,18 @@
+# 틀린 답 규칙 표(장부 B5 · S73 — 규칙 언어 데이터만)
+# 행 = 오개념 ID → 단계 목록. 단계 = (연산 이름 · 변형 · op_code). 조건문·식 없음(데이터).
+# 연산 모음(core/sim/errors.py OPERATIONS)에 다항식 곱셈·나눗셈 식 구조의 연산이 없어 지금은 모든 행이 빈 목록이다
+# (빈 목록 = 어떤 문항에서도 틀린 답 없음 · Contract 2-3). 분배 누락·부호·차수 결합 연산은 코어 갭(GATE.md).
+schema: golden.error_rules.v1
+rules:
+- id: M0561
+  steps: []
+- id: M0016
+  steps: []
+- id: M0017
+  steps: []
+- id: M0018
+  steps: []
+- id: M0562
+  steps: []
+- id: M0563
+  steps: []
