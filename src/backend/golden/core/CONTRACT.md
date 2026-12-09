@@ -79,7 +79,7 @@ rules:
 - id: M0021              # 오개념 ID 또는 OP 코드(단원 안 중복 금지)
   steps:                 # 앞 단계부터 해 본다 · 빈 목록 = 어떤 문항에서도 틀린 답 없음
   - op: se_transpose_sign  # 연산 모음의 이름(아래 목록 밖이면 읽기에서 멈춘다)
-    variant: null          # 부호 연산 op01만 mul_neg·sub_neg·sub_neg_neg·flip 중 하나, 나머지는 null
+    variant: null          # op01은 mul_neg·sub_neg·sub_neg_neg·flip 중 하나, pm_first_only는 mul·div 중 하나, 나머지는 null
     op_code: OP_00         # OP_ + 두 자리
 ```
 
@@ -91,6 +91,7 @@ rules:
   - 본문 일차식(`number`·`expression` 문항): `op01`~`op08`
   - `equations` 두 식(`pair` 문항): `se_lhs_only` · `se_one_equation` · `se_transpose_sign` · `se_partial_multiply` · `se_distribute_first_only` · `se_negative_distribute` · `se_not_applicable`
   - `inequality` 한 식(`range` 문항): `li_keep_direction` · `li_transpose_flips` · `li_transpose_sign` · `li_partial_multiply` · `li_not_applicable`
+  - `expression` 칸의 (단항식)×(다항식)·(다항식)÷(단항식) 식(`expression` 문항 · S73 코어 갭으로 더함): `pm_first_only`(변형 `mul`·`div`) · `pm_negative` · `pm_exponent_product`
 - 같은 오개념 ID가 단원마다 다른 연산을 가리킬 수 있다(예: `M0021` — 연립은 `se_transpose_sign`, 부등식은 `li_transpose_sign`).
 
 ### 2-4. `glossary.md`
@@ -119,5 +120,7 @@ rules:
 | --- | --- | --- |
 | **비교기 5종째** — 정답 형태가 `number`·`pair`·`range`·`expression` 밖 | `core/contract.ANSWER_TYPES` · `core/grade.COMPARATORS`(+특성화 케이스) · 앱 입력 안내 상수 · `core/ANSWER_TYPES.md` 조사표 | 코어 갭 |
 | **전처리 보강** — 답이 4종 안이어도 그 표기를 `core/grade.clean`·`normalize`(전처리)나 유출 정규화(`golden/eval/leak_guard.py`)가 받지 못함 | `core/grade.py` · `golden/eval/leak_guard.py` | 코어 갭 |
-| 문항의 식 구조가 셋(본문 일차식 · `equations` · `inequality`) 밖이라 주입기 연산이 없음 | `core/sim/errors.OPERATIONS` | 코어 갭 |
+| 문항의 식 구조가 넷(본문 일차식 · `equations` · `inequality` · 다항식 `expression` — 넷째는 S73) 밖이라 주입기 연산이 없음 | `core/sim/errors.OPERATIONS` | 코어 갭 |
+| 앱 입력 안내 문구가 한 단원의 표기(문자 `x` 등)를 적음 — 답 유형이 4종 안이어도 다른 단원에서 틀린 안내가 됨(S73 실측) | `src/mobile/lib/golden/golden_api.dart` 안내 상수 | 코어 갭 |
+| 테스트·CI가 단원 수나 단원 이름 목록을 고정함(S73 실측 — e2e 목록 · 「단원 3개」 단언 · 스냅숏 비교 · 야간 스모크 스텝) | `tests/golden/` · `.github/workflows/golden-sim-nightly.yml` | 코어 갭 |
 | 1절 끝의 상수(BKT · 되묻기 상한 · 혼합 참여)를 단원이 다른 값으로 요구함 | 그 상수를 `unit.yaml` 필드로 되돌린다(`contract.UNIT_FIELDS` · 이 문서 1절 표 · DESIGN 2절 표에 「다른 값을 가진 단원 2개」를 적을 수 있을 때만) | 단원 갭 |

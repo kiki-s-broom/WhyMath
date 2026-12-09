@@ -60,7 +60,8 @@ const String kPairInputGuide = 'x, y 순서로 쉼표로 구분해 입력';
 const String kRangeInputGuide = 'x > (수), x ≤ (수)처럼 부등호로 입력';
 
 /// 식 문항일 때 입력창 위에 보여 줄 안내 문구(S69). 예시 식을 넣지 않는다(정답 노출 방지).
-const String kExpressionInputGuide = 'x를 쓴 식으로 정리해서 입력';
+/// 특정 문자를 적지 않는다(S73 — 다항식 단원 30문항 중 17문항의 답에 x 아닌 문자가 있다).
+const String kExpressionInputGuide = '문제에 나온 문자를 써서 식으로 정리해 입력';
 
 /// 답 유형 → 입력 안내 문구(S69 · 분기 정리). 문제 화면은 `answer_kind`로 이 표만 찾는다 —
 /// 단원마다 조건을 늘리지 않는다. 표에 없는 값이면 안내 줄을 그리지 않는다.
