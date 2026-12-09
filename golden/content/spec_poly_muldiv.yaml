@@ -1,0 +1,66 @@
+# 3단계 문항 스펙 — 중2 단항식·다항식의 곱셈과 나눗셈 · 네 번째 단원 (S71 · 2026-12-09 · 하네스 GOLD-48 · 인용 F-Q3)
+# 2단계 형식(spec_sys_eq.yaml)과 세 번째 단원 선례(spec_linear_ineq.yaml · S56)를 그대로 따른다.
+# 생성기·검증기가 이 파일 하나를 함께 읽는다(S72). 문항 예시는 넣지 않는다(공통 규칙 9). 바꾸면 spec_version을 올린다.
+#
+# 단원 이름·ID·접두·성취기준은 golden/PREREG.md 1번 줄(봉인 커밋 6c93b1c8 · 봉인 판 sha256 3eeff265…)을 따른다:
+#   「네 번째 단원: 중2 단항식·다항식의 곱셈과 나눗셈([9수02-10] · 단원 ID poly_muldiv · 문항 ID 접두 PM-) · 답 유형 expression」
+# 지시문(S71 할 일 ②)은 이름을 poly_calc · 접두 PC-로 적었으나, 그 지시문은 봉인(S56) 전에 쓰였고 봉인 판이 단원을
+# 정한다(사전 등록). 그래서 파일 이름·unit·id_prefix·성취기준을 봉인 판 값으로 썼다(golden/DECISIONS_AUTO.md S71 줄).
+#
+# 새 키 둘(answer_form · operations)은 expression 답 유형 때문에 생겼다 — 로더(golden.content.spec)의 REQUIRED_KEYS에는
+# 없고 로더가 검사하지 않는다. 읽는 쪽 배선과 answer_type expression을 로더·생성기·검증기가 받게 하는 일은 S72의 일이다
+# (지금 로더의 ANSWER_TYPES는 pair·range 둘이라 이 파일을 load_spec으로 읽으면 「모르는 answer_type」으로 멈춘다).
+spec_version: 1
+unit: poly_muldiv
+unit_name_ko: 단항식·다항식의 곱셈과 나눗셈
+grade: 중2
+id_prefix: PM-               # 문항 ID 접두(PM-01~PM-30) — PREREG 1번 줄
+
+# 성취기준(2022 개정 · data/corpus/standards_v1/standards.json `2022_9수_02_10`에서 원문 확인 · S71)
+# PREREG가 이 단원을 [9수02-10] 하나로 정했다. 지수법칙 [9수02-08]·다항식의 덧셈과 뺄셈 [9수02-09]은 이 단원 풀이에서
+# 그대로 쓰이는 선행이라 오개념 파일에만 들어간다(세 번째 단원이 선행 일차방정식 오개념을 넣은 것과 같은 방식).
+standards:
+  - code: "[9수02-10]"
+    statement: "‘(단항식)×(다항식)’, ‘(다항식)÷(단항식)’과 같은 곱셈과 나눗셈의 원리를 이해하고, 그 계산을 할 수 있다."
+
+answer_type: expression      # 답은 문자를 포함한 식 — 조사표 src/backend/golden/core/ANSWER_TYPES.md #4
+count: 30
+difficulty:                  # 1 기본 · 2 표준 · 3 응용
+  1: 8
+  2: 14
+  3: 8
+solution_domain: integer_coefficient_polynomial   # 정답은 계수가 모두 정수인 다항식(나눗셈은 나누어떨어진다 · 분수 계수 없음)
+answer_form: expanded_simplified   # 정답 글은 전개하고 동류항을 모은 꼴 하나(공유 계약 비교기 표 expression — 정리 전 동치 답은 채점 쪽 일)
+# 문항의 주 연산 — 성취기준의 두 꼴이 고르게(합 30). 곱셈 결과끼리 더하거나 빼는 문항은 주 연산을 곱셈으로 센다.
+operations:
+  "(단항식)×(다항식)": 15
+  "(다항식)÷(단항식)": 15
+misconception_coverage: 1    # 문항당 연계 오개념 최소 1개(golden/data/misconceptions_poly_muldiv.json의 mis_id)
+misconceptions_path: golden/data/misconceptions_poly_muldiv.json
+
+style:
+  max_chars: 180             # 본문 길이 상한(V1)
+  situations: original_only  # 상황 설정을 쓰면 창작만
+  # 지시문 S71 할 일 ② — 상황문 없는 「정리하시오」 정형구 허용(값이 프롬프트에 그대로 들어가므로 글로 적는다)
+  plain_instruction: "상황문 없이 식과 「정리하시오」 꼴 정형 지시문만으로 된 문항을 허용한다"
+  numbers: randomized        # 계수·상수는 난수 — 기출·교재와 같은 조합을 피한다
+
+# 저작권 레일 — 2단계 spec_sys_eq.yaml의 다섯 줄 그대로(지시문 S71 할 일 ② 「forbidden 그대로」)
+# 「정리하시오」 정형구 허용은 둘째 줄의 「정형 지시문은 허용」에 들어 있고, style.plain_instruction에 한 번 더 적었다.
+forbidden:
+  - "실존 인물·학교·상표·지명 같은 고유명사를 쓰지 않는다"
+  - "검정 교과서·EBS·평가원 기출·학원/인강 교재의 예제 문장과 상황문을 재현하거나 변형하지 않는다(\"다음 연립방정식을 푸시오\" 같은 정형 지시문은 허용)"
+  - "특정 출판사 교재·문제은행의 계수·상수 조합을 쓰지 않는다"
+  - "그림·그래프가 있어야 풀리는 문항은 내지 않는다(텍스트와 LaTeX만)"
+  - "문항 하나에 소문항을 둘 이상 두지 않는다"
+
+# 재현 방지 대조군 — 다항식 사칙연산 은행 1,500건(자체생성 · WHYMATH_GENERATED · 고교 공통 [10공수1-01-01] 계열)은
+# V3 유사도 검사의 대조군으로만 쓴다(세 번째 단원이 연립일차부등식 은행을 대조군으로만 쓴 것과 같다).
+# 이 키가 없으면 지금 검증기는 일차부등식 은행을 기본 대조군으로 쓴다(verify.py INEQUALITY_BANK_PATH).
+similarity_reference: data/corpus/problem_bank_polynomial_arithmetic_v0
+
+# 출처 기록(옛 ContentProvenance 어휘)
+provenance:
+  license: WHYMATH_GENERATED
+  source_type: 자체생성
+  generation_type: FULLY_GENERATED
