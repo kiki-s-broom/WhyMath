@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import sympy
 import yaml
 from ollama import AsyncClient
 from ollama import ResponseError as OllamaResponseError
@@ -270,6 +271,15 @@ _SHAPE_BY_TYPE: dict[str, str] = {
         '- "answer": 해를 x의 범위로 쓴 문자열 한 개. x를 왼쪽에 두고 '
         "부등호(<, >, <=, >=) 하나와 정수 하나를 쓴다\n"
     ),
+    # 식 답(S72) — 출력 모양 두 줄만 다르다(range와 같은 방식). 문자는 소문자 한 글자씩이라고만 적고
+    # 어느 문자를 쓸지는 정하지 않는다(스펙이 정하지 않았다 · 조사표 예도 문자가 여럿인 식이다)
+    "expression": (
+        '- "expression": 문항이 계산하라고 하는 식(계산하기 전의 원래 식) 하나를 담은 문자열 한 '
+        "개. SymPy가 읽을 수 있는 꼴로 문자는 영어 소문자 한 글자씩, 곱셈은 *, 거듭제곱은 ^, "
+        "나눗셈은 /로 쓰고 나누는 식과 나뉘는 식은 각각 괄호로 묶는다\n"
+        '- "answer": 그 식을 계산해 전개하고 동류항을 모두 모은 식을 담은 문자열 한 개. '
+        "expression과 같은 꼴로 쓰되 괄호와 /는 쓰지 않으며 계수는 모두 정수다\n"
+    ),
 }
 _HEAD_TAIL = (
     '- "difficulty": 난이도 정수(1 기본 · 2 표준 · '
@@ -431,6 +441,7 @@ _ITEM_FIELDS: tuple[str, ...] = (
 _ITEM_FIELDS_BY_TYPE: dict[str, tuple[str, ...]] = {
     "pair": _ITEM_FIELDS,
     "range": tuple("inequality" if k == "equations" else k for k in _ITEM_FIELDS),
+    "expression": tuple("expression" if k == "equations" else k for k in _ITEM_FIELDS),
 }
 
 
@@ -612,8 +623,50 @@ def fake_call(spec: Spec, seat: str) -> tuple[CallFn, str]:
             "hint1": "x의 계수로 양변을 나눌 때 부등호의 방향은 어떻게 될까요?",
         }
 
+    # 식 답 가짜 문항 — (단항식)×(다항식)과 (다항식)÷(단항식)을 번갈아 낸다(스펙 operations 15·15).
+    # 문자는 x만 쓰는 문항과 x·y를 쓰는 문항이 섞인다(검사기가 문자 여럿을 읽는지 시험하려고)
+    xs, ys = sympy.Symbol("x"), sympy.Symbol("y")
+
+    def _text(expr: sympy.Expr) -> str:
+        return str(expr).replace("**", "^")
+
+    def _one_expression(level: int) -> dict[str, Any]:
+        k = rng.choice([-4, -3, -2, 2, 3, 4, 5])  # 단항식 계수(0·±1 아님)
+        p = rng.randint(1, 2)  # 단항식 x의 지수
+        mono = k * xs**p
+        second = ys if counter["n"] % 4 < 2 else sympy.Integer(1)
+        b1, b2 = rng.choice([-5, -3, -2, 2, 3, 5]), rng.choice([-6, -4, -1, 1, 4, 6])
+        poly = b1 * xs ** rng.randint(1, 2) + b2 * second
+        divide = counter["n"] % 2 == 1
+        counter["n"] += 1
+        product = sympy.expand(mono * poly)
+        if divide:
+            expression = f"({_text(product)})/({_text(mono)})"
+            divisor = sympy.latex(mono) if k > 0 else f"({sympy.latex(mono)})"
+            latex = f"({sympy.latex(product)}) \\div {divisor}"
+            answer = _text(sympy.expand(poly))
+            hint = "나뉘는 식의 각 항을 나누는 식으로 나눌 때 계수와 지수는 어떻게 될까요?"
+        else:
+            expression = f"{_text(mono)}*({_text(poly)})"
+            latex = f"{sympy.latex(mono)}({sympy.latex(poly)})"
+            answer = _text(product)
+            hint = "괄호 안의 각 항에 앞의 단항식을 곱할 때 지수는 어떻게 될까요?"
+        return {
+            "stem": f"다음 식을 계산하시오. ${latex}$",
+            "expression": expression,
+            "answer": answer,
+            "difficulty": level,
+            "misconception_ids": [mis_ids[counter["n"] % len(mis_ids)]],
+            "situation": "",
+            "hint1": hint,
+        }
+
     # 답 유형 → 가짜 문항 하나를 만드는 함수(모르는 답 유형이면 부르기 전에 멈춘다)
-    makers: dict[str, Callable[[int], dict[str, Any]]] = {"pair": _one, "range": _one_range}
+    makers: dict[str, Callable[[int], dict[str, Any]]] = {
+        "pair": _one,
+        "range": _one_range,
+        "expression": _one_expression,
+    }
     if spec.answer_type not in makers:
         raise ValueError(f"가짜 생성기가 모르는 answer_type {spec.answer_type!r}")
     make = makers[spec.answer_type]

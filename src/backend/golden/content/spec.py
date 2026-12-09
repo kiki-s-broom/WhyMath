@@ -1,7 +1,8 @@
 """문항 스펙 로더 — `golden/content/spec_sys_eq.yaml`(S36)·`spec_linear_ineq.yaml`(S56)을 읽는다.
 
 (S37 · 인용 F-Q2 · S57에서 range 답 유형의 선택 키 `id_prefix`·`boundary_domain`·
-`inequality_signs`·`similarity_reference`를 읽는 속성을 더했다 — 필수 키는 늘리지 않았다.)
+`inequality_signs`·`similarity_reference`를 읽는 속성을 더했다 — 필수 키는 늘리지 않았다.
+S72에서 답 유형 `expression`과 그 선택 키 `answer_form`·`operations`를 더했다 — 필수 키는 그대로다.)
 
 생성기(S37)와 검증기(S38)가 같은 파일을 읽는다. 스펙을 바꾸면 `spec_version`을 올린다.
 `spec_hash`는 파일 내용(yaml을 읽은 값)의 해시라, 같은 판 번호에서 내용만 바뀌어도
@@ -43,7 +44,11 @@ REQUIRED_KEYS: tuple[str, ...] = (
 # 생성기·검증기가 아는 답 유형(조사표 `golden/core/ANSWER_TYPES.md`) — 모르는 값이면 멈춘다
 #: pair  = 순서쌍 (x, y) · 연립일차방정식(2단계 S36)
 #: range = x 하나의 범위(일차부등식의 해) · 일차부등식(3단계 S56·S57)
-ANSWER_TYPES: tuple[str, ...] = ("pair", "range")
+#: expression = 문자를 포함한 식(계산해 정리한 다항식) · 네 번째 단원(3단계 S71 스펙 · S72)
+ANSWER_TYPES: tuple[str, ...] = ("pair", "range", "expression")
+
+# 식 답의 정답 글 형태(스펙 `answer_form`) — 검증기(`expression_answer.ANSWER_FORMS`)와 같은 값
+ANSWER_FORMS: frozenset[str] = frozenset({"expanded_simplified"})
 
 # 범위 답의 정답 부등호 라벨(스펙 `inequality_signs`의 키)
 INEQUALITY_SIGN_KEYS: frozenset[str] = frozenset({"<", ">", "≤", "≥"})
@@ -101,7 +106,10 @@ class Spec:
 
     @property
     def answer_type(self) -> str:
-        """답 유형(`pair`·`range`) — 생성 출력 모양·V1·V2·V3·검토 표시가 이 값으로 갈린다."""
+        """답 유형(`pair`·`range`·`expression`).
+
+        생성 출력 모양·V1·V2·V3·검토 표시가 이 값으로 갈린다.
+        """
         return str(self.raw["answer_type"])
 
     @property
@@ -120,6 +128,26 @@ class Spec:
     def inequality_signs(self) -> dict[str, int] | None:
         """정답 부등호 종류 → 목표 문항 수(범위 답 · 보고의 분포 대조용) — 없으면 None."""
         value = self.raw.get("inequality_signs")
+        if value is None:
+            return None
+        return {str(k): int(v) for k, v in dict(value).items()}
+
+    @property
+    def answer_form(self) -> str | None:
+        """식 답의 정답 글 형태(예: `expanded_simplified`).
+
+        없으면 None(정리 여부를 검사하지 않는다).
+        """
+        value = self.raw.get("answer_form")
+        return None if value is None else str(value)
+
+    @property
+    def operations(self) -> dict[str, int] | None:
+        """문항의 주 연산 → 목표 문항 수(식 답 · 보고의 분포 대조용).
+
+        강제하지 않는다 — 없으면 None.
+        """
+        value = self.raw.get("operations")
         if value is None:
             return None
         return {str(k): int(v) for k, v in dict(value).items()}
@@ -218,4 +246,12 @@ def load_spec(path: Path = SPEC_PATH) -> Spec:
             raise SpecError(f"inequality_signs에 모르는 부등호 {unknown}")
         if sum(signs.values()) != spec.count:
             raise SpecError(f"부등호 배분 합 {sum(signs.values())} ≠ count {spec.count}")
+    if "answer_form" in raw and spec.answer_form not in ANSWER_FORMS:
+        raise SpecError(f"모르는 answer_form {spec.answer_form!r} — 아는 값 {sorted(ANSWER_FORMS)}")
+    if "operations" in raw:
+        if not isinstance(raw["operations"], dict) or not raw["operations"]:
+            raise SpecError("operations는 주 연산 → 문항 수 표여야 한다")
+        ops = spec.operations or {}
+        if sum(ops.values()) != spec.count:
+            raise SpecError(f"주 연산 배분 합 {sum(ops.values())} ≠ count {spec.count}")
     return spec
