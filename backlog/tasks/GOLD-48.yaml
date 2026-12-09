@@ -44,6 +44,7 @@ artifacts:
   - "#2089 S68 반복 회차 1(grep 14→11 · no-go 잠정)"
   - "S68R2 완료 기준 ① 교체(Kiki 결정) · go · PR #2090"
   - "S70 Contract 정식화 작업분 · 초안 PR #2091 · Kiki 확인 대기(release-blocker 라벨 · S68R2 유예 만료 충돌)"
+  - "S70 완료 · PR #2091 · 만료 S70→S74(Kiki 결정)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -116,4 +117,6 @@ notes: |-
   [정정 2026-12-08] S68 반복 회차 2 — 검사 3종 초록 · 계산기 RUN S70
 
   [정정 2026-12-09] S70 할 일 ①②③ 완료 · check.py PASS · 결과 줄 보류
+
+  [정정 2026-12-09] S70 결과 완료 · check.py PASS
 updated: 2026-12-09
