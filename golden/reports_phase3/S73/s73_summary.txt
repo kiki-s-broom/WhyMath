@@ -1,0 +1,16 @@
+S73_HEAD e7220610eaf736f634f156b06d55c4155a1acc96
+S73_RUN_HEAD e7220610eaf736f634f156b06d55c4155a1acc96
+S73_CHECK ok=True mode=live planned=720 unit_note=True
+S73_RUN sessions=714 skipped=6 exit=1 blocking=M4,M5 degraded_tutor_turns=1 seed_copy_fallbacks=2 worst_persona=P3 slowest_problem=PM-26
+S73_M1 value=0.0 threshold=0% pass=True
+S73_M2 value=0.983 threshold=1.5~3.0 pass=False
+S73_M3 value=0.0075 threshold=<1% pass=True
+S73_M4 value=2 threshold=0 pass=False
+S73_M5 value=5 threshold=0 pass=False
+S73_SIM SIM_DONE mode=live engine=core server_engine=core sessions=714 M1=0.0 M2=0.983 M3=0.0075 M4=2 M5=5 skipped=6 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=0 degraded_tutor_turns=1 seed_copy_fallbacks=2 worst_persona=P3 slowest_problem=PM-26 confusion_sessions=16 confusion_turns=16 exit=1
+S73_RAW sessions.jsonl sha256=b0e7b2f1e7ebae16529d4404bdc97192e10b6104791163adbca6a434f1d63c2a lines=714 (이 PC에만 둔다 · 커밋 금지)
+S73_RAW errors.jsonl sha256=862a91e7dc93dfa89f81b2de2df20cd2ec413328f69f6c74433ba3efca7e3a9c lines=2 (이 PC에만 둔다 · 커밋 금지)
+S73_RAW sim.txt sha256=a45f01898bd7ccb58aa10a369bfe491c9f7f05d64a13bcb74aecb0bda5106d02 lines=123 (이 PC에만 둔다 · 커밋 금지)
+S73_FILE run_meta.json sha256=b3105873c955d587896ed225af5aad6cc2ac7a3828e0e406af77e375872e6496
+S73_FILE sim_report.json sha256=fb129cc9b02544e1f423cccd7a905bceffbd0fc6e83b195d12ce7aed653033a5
+S73_END
