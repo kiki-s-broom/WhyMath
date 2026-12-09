@@ -50,6 +50,7 @@ artifacts:
   - "S72 식 답 파이프라인·런북 — PR #2094 (Kiki 머신 대기)"
   - "S72 생성 결과 업로드(golden/content/poly_muldiv · sha256 CRLF 일치) · S74 태그 legacy-archive-2027-03 → 0ff6621d 확인 · commit d932055f"
   - "S72 30문항 확정(golden/data/problems_poly_muldiv.json · PM-01~30 · 검토 44.0분 · 일부 완료) · commit 293588ba"
+  - "S72 완료(Kiki 진술: 판정 30분 안 · 총 44.0분) · commit a9b2dd480"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -134,4 +135,6 @@ notes: |-
   [정정 2026-12-09] S72 Kiki 머신 블록 X 결과 수령 · Kiki 불일치 검토 대기
 
   [정정 2026-12-09] S72 확정 · Kiki 결정(검토 시간 처리) 대기
+
+  [정정 2026-12-09] S72 Kiki 결정 반영 · 다음 S73
 updated: 2026-12-09
