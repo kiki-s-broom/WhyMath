@@ -679,13 +679,13 @@ src/backend/whymath_backend/ops/weekly_metrics_report.py	whymath_backend.ops.wee
 src/backend/whymath_backend/ops/wh1_shadow_probe.py	whymath_backend.ops.wh1_shadow_probe	486	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
 src/backend/whymath_backend/privacy/__init__.py	whymath_backend.privacy	45	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
 src/backend/whymath_backend/privacy/audit.py	whymath_backend.privacy.audit	284	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
-src/backend/whymath_backend/privacy/authorize.py	whymath_backend.privacy.authorize	84	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
-src/backend/whymath_backend/privacy/dialogue_content_backfill.py	whymath_backend.privacy.dialogue_content_backfill	171	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/privacy/authorize.py	whymath_backend.privacy.authorize	84	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/privacy/dialogue_content_backfill.py	whymath_backend.privacy.dialogue_content_backfill	171	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
 src/backend/whymath_backend/privacy/erasure.py	whymath_backend.privacy.erasure	461	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
 src/backend/whymath_backend/privacy/export.py	whymath_backend.privacy.export	480	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
-src/backend/whymath_backend/privacy/retention.py	whymath_backend.privacy.retention	346	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
-src/backend/whymath_backend/privacy/retention_purge_cli.py	whymath_backend.privacy.retention_purge_cli	80	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
-src/backend/whymath_backend/privacy/student_work_backfill.py	whymath_backend.privacy.student_work_backfill	336	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/privacy/retention.py	whymath_backend.privacy.retention	346	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/privacy/retention_purge_cli.py	whymath_backend.privacy.retention_purge_cli	80	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/privacy/student_work_backfill.py	whymath_backend.privacy.student_work_backfill	336	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
 src/backend/whymath_backend/schema/analytics_event.py	whymath_backend.schema.analytics_event	132	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
 src/backend/whymath_backend/schema/answer_form.py	whymath_backend.schema.answer_form	128	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
 src/backend/whymath_backend/schema/assessment_evidence.py	whymath_backend.schema.assessment_evidence	378	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)

@@ -63,27 +63,23 @@ from golden.content.generate import (
     regen_id_prefix,
     regen_run_dir,
 )
-from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
+from golden.content.spec import DEFAULT_CONTENT_DIR, REPO_ROOT, SPEC_PATH, Spec, load_spec
 from golden.content.verify import combo_key, load_candidates, v2_reasons
 from golden.core.loader import units_dir
 
 CONTENT_ROOT = REPO_ROOT / "golden" / "content"
-CANDIDATES_PATH = CONTENT_ROOT / "candidates.jsonl"
-REPORT_PATH = CONTENT_ROOT / "verify_report.json"
-DECISIONS_PATH = CONTENT_ROOT / "review_decisions.txt"
+# 기본 스펙(연립) 단원의 검토 입력·출력 — 단원 폴더 안(S74에 content/ 바로 아래에서 옮김)
+CANDIDATES_PATH = DEFAULT_CONTENT_DIR / "candidates.jsonl"
+REPORT_PATH = DEFAULT_CONTENT_DIR / "verify_report.json"
+DECISIONS_PATH = DEFAULT_CONTENT_DIR / "review_decisions.txt"
 # 단원 폴더의 확정 파일 이름(문항 = Subject Contract 필수 파일 · 출처 사이드카는 공통 규칙 14)
 PROBLEMS_FILE = "problems.json"
 PROVENANCE_FILE = "problems_provenance.json"
 
-# 단원 → 후보·검증 보고·판정 파일이 사는 폴더(데이터 표). 2단계 연립은 content/ 바로 아래에 두었고
-# (S37~S39 · 옮기지 않는다) 3단계부터는 파이프라인(S57)이 단원 폴더 content/<unit>/에 쓴다.
-# 표에 없는 단원은 단원 폴더를 쓴다.
-UNIT_CONTENT_DIRS: dict[str, Path] = {"sys_eq": CONTENT_ROOT}
-
-# 단원 → 모든 문항에 붙이는 성취기준 코드(데이터 표).
-# 표에 없는 단원은 본문으로 고른다(`concept_of`).
-# 일차부등식 30문항은 모두 "일차부등식을 푸시오" 꼴이라 [9수02-12](풀이·활용)다(S58 결정).
-UNIT_FIXED_CONCEPTS: dict[str, str] = {"linear_ineq": "[9수02-12]"}
+# 후보·검증 보고·판정 파일은 어느 단원이든 단원 폴더 content/<unit>/에 산다. 2단계 연립은
+# content/ 바로 아래에 두었다가 S74에 단원 폴더로 옮겼다(단원별 폴더 표 `UNIT_CONTENT_DIRS` 삭제).
+# 성취기준 코드는 단원 표 없이 스펙·확정 문항에서 끌어낸다
+# (`concept_for` · S74 `UNIT_FIXED_CONCEPTS` 삭제).
 
 # 교체 전 문항 보관 폴더(S48 · 삭제 금지 — 교체된 문항은 여기로 옮겨 남는다)
 ARCHIVE_DIR = REPO_ROOT / "golden" / "content" / "replaced"
@@ -115,11 +111,11 @@ class UnitPaths:
 
 
 def unit_paths(spec: Spec) -> UnitPaths:
-    """스펙의 `unit`으로 경로를 정한다 — 연립(2단계)은 위 상수 그대로, 그 밖은 단원 폴더.
+    """스펙의 `unit`으로 경로를 정한다 — 어느 단원이든 단원 폴더(S74부터 연립도).
 
     확정 파일은 어느 단원이든 단원 폴더의 `problems.json`과 `problems_provenance.json`이다(S68R1).
     """
-    content = UNIT_CONTENT_DIRS.get(spec.unit, CONTENT_ROOT / spec.unit)
+    content = CONTENT_ROOT / spec.unit
     return UnitPaths(
         candidates=content / "candidates.jsonl",
         report=content / "verify_report.json",
@@ -268,20 +264,51 @@ def concept_of(cand: dict[str, Any]) -> str:
     return "[9수02-18]" if _GRAPH_WORDS.search(str(cand.get("stem") or "")) else "[9수02-13]"
 
 
-def concept_for(cand: dict[str, Any], spec: Spec) -> str:
-    """문항의 성취기준 코드 — 단원 고정값 표(`UNIT_FIXED_CONCEPTS`)에 있으면 그 값, 없고 스펙
-    `standards`가 하나뿐이면 그 코드(S72 · 단원 ID를 코드에 더 적지 않으려고),
-    그 밖은 본문으로(`concept_of`).
+def _spec_codes(spec: Spec) -> list[str]:
+    """스펙 `standards`의 성취기준 코드 목록(순서 그대로)."""
+    return [
+        str(s["code"])
+        for s in (spec.raw.get("standards") or [])
+        if isinstance(s, dict) and s.get("code")
+    ]
 
-    연립(성취기준 둘)·일차부등식(표에 있음)은 이 규칙으로 바뀌지 않는다.
+
+def _confirmed_single_code(spec: Spec) -> str | None:
+    """단원 확정 문항(`units/<unit>/problems.json`)의 성취기준이 모두 같으면 그 코드.
+
+    다르거나 파일이 없으면 None.
     """
-    fixed = UNIT_FIXED_CONCEPTS.get(spec.unit)
-    if fixed:
-        return fixed
-    standards = list(spec.raw.get("standards") or [])
-    if len(standards) == 1 and isinstance(standards[0], dict) and standards[0].get("code"):
-        return str(standards[0]["code"])
-    return concept_of(cand)
+    path = units_dir() / spec.unit / PROBLEMS_FILE
+    if not path.is_file():
+        return None
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    items = raw if isinstance(raw, list) else raw.get("problems", [])
+    codes = {str(p.get("concept")) for p in items if isinstance(p, dict) and p.get("concept")}
+    return codes.pop() if len(codes) == 1 else None
+
+
+def concept_for(cand: dict[str, Any], spec: Spec) -> str:
+    """문항의 성취기준 코드 — 단원 표 없이 스펙·확정 문항에서 끌어낸다(S74).
+
+    1. 스펙 `standards`가 하나뿐이면 그 코드(S72 · 다항식).
+    2. 본문 규칙(`concept_of` · 그래프·교점 → [9수02-18], 그 밖 [9수02-13])의 답이 스펙 코드 안에
+       있으면 그 값(연립 — 2단계 규칙 그대로).
+    3. 단원 확정 문항의 성취기준이 하나로 같고 스펙 코드 안이면 그 값(일차부등식 30문항 모두
+       [9수02-12] · S58 결정을 데이터에서 읽는다).
+    4. 셋 다 아니면 ValueError — 스펙에 없는 코드를 조용히 붙이지 않는다.
+    """
+    codes = _spec_codes(spec)
+    if len(codes) == 1:
+        return codes[0]
+    by_stem = concept_of(cand)
+    if by_stem in codes:
+        return by_stem
+    confirmed = _confirmed_single_code(spec)
+    if confirmed is not None and confirmed in codes:
+        return confirmed
+    raise ValueError(
+        f"성취기준을 정할 수 없다 — 스펙 코드 {codes} · 본문 규칙 {by_stem} · 확정 문항 {confirmed}"
+    )
 
 
 # 답 유형 → 문항의 식 칸 이름(후보 칸을 그대로 옮긴다)

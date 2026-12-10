@@ -5,8 +5,8 @@
 [무엇을 하나]
 - 기존 CLI 두 개(`golden.content.generate`·`golden.content.verify`)의 `main`을 **그 인자 그대로**
   순서대로 부르는 얇은 진입점이다. 생성·검증의 규칙은 한 글자도 여기 없다(두 모듈이 정본).
-- 산출물은 단원별 폴더(기본 `golden/content/<스펙 unit>/`)에 모은다 — 2단계가 `golden/content/`
-  최상위에 남긴 `candidates.jsonl`·`verify_report.json`·`review_queue.md`를 덮어쓰지 않는다.
+- 산출물은 단원별 폴더(기본 `golden/content/<스펙 unit>/`)에 모은다 — 2단계 연립 파일도 S74부터
+  같은 규칙(`golden/content/sys_eq/`)이라 이미 있는 폴더는 아래 「지키는 것」대로 덮어쓰지 않는다.
   폴더 안: `candidates.jsonl` · `generate_rejects.jsonl` · `gen_summary_A.json` ·
   `gen_summary_B.json` · `verify_report.json` · `review_queue.md` · `review_log.jsonl`.
 

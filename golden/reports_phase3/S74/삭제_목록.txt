@@ -1,7 +1,8 @@
 # S74 /legacy 삭제 후보 — 판정 기준 커밋 b9f30290 (main c00bbffe + S74 착수 기록 2커밋 · 판정 대상 경로 차이 0) · 2026-12-09
 # 원본: golden/LEGACY_MANIFEST.txt(측정 bb456fdf) ∖ 보존(세 질문 + 보존 폐포) · 판정표 = golden/reports_phase3/S74/판정표.md
-# 아직 지우지 않았다 — 삭제는 태그 legacy-archive-2027-03 뒤 삭제 PR에서(AUTONOMY 2절 1번 · Kiki 확인 대기)
-# [backend] 418모듈 · 181203줄
+# 아직 지우지 않았다 — 삭제는 태그 legacy-archive-2027-03(0ff6621d) 뒤 2027-01-15 이후 삭제 PR에서(Kiki 결정 2026-12-10 · 코드 동결 뒤)
+# Kiki 결정 3(2026-12-10): privacy 보존·파기 모듈 5개는 보존으로 돌렸다(법령 축 · 옛 서비스 꺼짐 확인 대신) — 492 → 487
+# [backend] 413모듈 · 180186줄
 src/backend/whymath_backend/api/_concept_orchestration.py
 src/backend/whymath_backend/api/_model_status.py
 src/backend/whymath_backend/api/_ocr_state.py
@@ -395,11 +396,6 @@ src/backend/whymath_backend/ops/role_grant_cli.py
 src/backend/whymath_backend/ops/validation_scorecard.py
 src/backend/whymath_backend/ops/weekly_metrics_report.py
 src/backend/whymath_backend/ops/wh1_shadow_probe.py
-src/backend/whymath_backend/privacy/authorize.py
-src/backend/whymath_backend/privacy/dialogue_content_backfill.py
-src/backend/whymath_backend/privacy/retention.py
-src/backend/whymath_backend/privacy/retention_purge_cli.py
-src/backend/whymath_backend/privacy/student_work_backfill.py
 src/backend/whymath_backend/schema/analytics_event.py
 src/backend/whymath_backend/schema/cms_access.py
 src/backend/whymath_backend/schema/concept_lifecycle.py

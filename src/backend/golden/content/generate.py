@@ -45,7 +45,14 @@ import yaml
 from ollama import AsyncClient
 from ollama import ResponseError as OllamaResponseError
 
-from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec, subset_spec
+from golden.content.spec import (
+    DEFAULT_CONTENT_DIR,
+    REPO_ROOT,
+    SPEC_PATH,
+    Spec,
+    load_spec,
+    subset_spec,
+)
 from golden.core.loader import units_dir
 from golden.llm.factory import build_cloud_provider
 from golden.llm.gate import guard_cloud_jurisdiction
@@ -85,8 +92,9 @@ LOCAL_NUM_PREDICT = 2048
 # 아무것도 못 쓰고 태웠다. 멈춘 사실은 요약 줄과 버림 기록에 남는다(조용히 끝내지 않는다).
 CONSECUTIVE_CALL_FAIL_LIMIT = 3
 
-CANDIDATES_PATH = REPO_ROOT / "golden" / "content" / "candidates.jsonl"
-REJECTS_PATH = REPO_ROOT / "golden" / "content" / "generate_rejects.jsonl"
+# 기본 스펙(연립) 단원의 후보·버림 기록 — 단원 폴더 안(S74에 content/ 바로 아래에서 옮김)
+CANDIDATES_PATH = DEFAULT_CONTENT_DIR / "candidates.jsonl"
+REJECTS_PATH = DEFAULT_CONTENT_DIR / "generate_rejects.jsonl"
 # 재생성(S48) — 확정 문항 파일(대상 자리의 난이도·오개념 슬롯을 읽는 곳)과 회차 폴더의 경로 규칙.
 # S68R1: 모든 단원이 같은 규칙 하나다 — 확정 문항은 단원 폴더(`units/<unit>/problems.json` · core
 # 로더의 `units_dir()`), 회차 폴더는 `golden/content/<unit>/regen/r<회차>`. 연립만 2단계 경로

@@ -23,6 +23,9 @@ import yaml
 # 저장소 뿌리(src/backend/golden/content/spec.py → parents[4])
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SPEC_PATH = REPO_ROOT / "golden" / "content" / "spec_sys_eq.yaml"
+# 기본 스펙 단원의 콘텐츠 폴더(`golden/content/<단원>/`) — 단원 ID를 코드에 다시 적지 않으려고
+# 기본 스펙 파일 이름(`spec_<단원>.yaml`)에서 끌어낸다(S74 · 연립 2단계 파일도 단원 폴더로 옮김).
+DEFAULT_CONTENT_DIR = REPO_ROOT / "golden" / "content" / SPEC_PATH.stem.removeprefix("spec_")
 
 # 스펙이 반드시 가진 키(공유 계약 스펙 표 · S36)
 REQUIRED_KEYS: tuple[str, ...] = (
