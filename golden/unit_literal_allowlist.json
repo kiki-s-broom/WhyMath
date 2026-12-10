@@ -11,8 +11,6 @@
     {"path": "store.py", "value": "ALTER TABLE golden.sessions ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'", "count": 1, "kind": "영구", "reason": "옛 표에 unit 칸을 붙이는 이주 SQL(멱등)"},
     {"path": "store.py", "value": "ALTER TABLE golden.mastery_shadow ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'", "count": 1, "kind": "영구", "reason": "옛 표에 unit 칸을 붙이는 이주 SQL(멱등)"},
     {"path": "sim/errors.py", "value": "단원 폴더 이름(기본 linear_fn)", "count": 1, "kind": "영구", "reason": "CLI --help 문장(기본값 안내)"},
-    {"path": "sim/run.py", "value": "세션 단원(S41 · 기본 linear_fn · 연립방정식 sys_eq · 혼합 세션 mixed — S47)", "count": 1, "kind": "영구", "reason": "CLI --help 문장(선택지 안내)"},
-    {"path": "content/review.py", "value": "sys_eq", "count": 1, "kind": "임시", "reason": "UNIT_CONTENT_DIRS — 단원별 콘텐츠 폴더 표가 단원 폴더 밖에 있다(LATER S68R2 줄)"},
-    {"path": "content/review.py", "value": "linear_ineq", "count": 1, "kind": "임시", "reason": "UNIT_FIXED_CONCEPTS — 단원별 고정 성취기준 표가 단원 폴더 밖에 있다(LATER S68R2 줄)"}
+    {"path": "sim/run.py", "value": "세션 단원(S41 · 기본 linear_fn · 연립방정식 sys_eq · 혼합 세션 mixed — S47)", "count": 1, "kind": "영구", "reason": "CLI --help 문장(선택지 안내)"}
   ]
 }

@@ -234,15 +234,14 @@ def test_extra_copy_of_allowed_literal_turns_red(golden_copy: Path) -> None:
 
 def test_removed_literal_with_stale_allowlist_turns_red(golden_copy: Path) -> None:
     # 문자열을 지웠는데 목록을 그대로 두면 RED — 목록이 낡지 않게
-    target = golden_copy / "content" / "review.py"
+    # (S74에 content/review.py의 단원 표가 없어져 대상을 problems.py의 기본 단원 상수로 바꿨다)
+    target = golden_copy / "problems.py"
     original = target.read_text(encoding="utf-8")
-    changed = original.replace('{"linear_ineq": "[9수02-12]"}', "{}")
+    changed = original.replace('DEFAULT_UNIT = "linear_fn"', 'DEFAULT_UNIT = "x"', 1)
     assert changed != original  # 치환 대상이 실재했다
     target.write_text(changed, encoding="utf-8")
     actual = unit_literals(golden_copy, _unit_ids())
-    assert (allowed(_allowlist()["항목"]) - actual) == Counter(
-        {("content/review.py", "linear_ineq"): 1}
-    )
+    assert (allowed(_allowlist()["항목"]) - actual) == Counter({("problems.py", "linear_fn"): 1})
 
 
 def test_docstring_mention_is_not_counted(golden_copy: Path) -> None:
@@ -266,6 +265,10 @@ def test_temporary_entries_expire_when_s74_done(
     path = tmp_path / "보고.md"
     if report is not None:
         path.write_text(f"# S74 보고\n\n{report}\n", encoding="utf-8")
-    entries = _allowlist()["항목"]
-    assert any(e["kind"] == "임시" for e in entries)  # 대조할 임시 항목이 실재한다
+    # S74에 실제 「임시」 항목이 0이 되어 만료 장치는 합성 항목 하나로 대조한다(장치는 그대로 둔다 —
+    # 다음에 「임시」가 생기면 같은 만료가 걸린다)
+    entries = [
+        *_allowlist()["항목"],
+        {"path": "x.py", "value": "sys_eq", "count": 1, "kind": "임시", "reason": "합성"},
+    ]
     assert bool(expired_temporaries(entries, path)) is expired

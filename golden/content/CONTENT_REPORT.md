@@ -4,7 +4,7 @@
 
 - 판정 기준: main `04df4ba8`(S39 준비 #2036 머지) + 이 PR의 확정 파일
 - 확정 파일: `golden/data/problems_sys_eq.json`(30개 · `SE-01`~`SE-30`) · 사이드카 `golden/data/problems_sys_eq_provenance.json`
-- 근거 파일: `golden/content/candidates.jsonl`(S37) · `golden/content/verify_report.json`·`review_queue.md`(S38) · `golden/content/review_decisions.txt`(S39 Kiki 판정)
+- 근거 파일: `golden/content/candidates.jsonl`(S37) · `golden/content/verify_report.json`·`review_queue.md`(S38) · `golden/content/review_decisions.txt`(S39 Kiki 판정) — S74(2026-12-10)에 다섯 파일 모두 `golden/content/sys_eq/`로 옮겼다(내용 무변경 · 단원 폴더 규칙 통일)
 
 ## 1. 메트릭 (1회차)
 

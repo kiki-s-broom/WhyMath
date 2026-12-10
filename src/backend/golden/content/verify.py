@@ -66,7 +66,7 @@ from golden.content.generate import (
     usable_misconceptions,
 )
 from golden.content.legacy_checks import scan_latex_issue
-from golden.content.spec import REPO_ROOT, SPEC_PATH, Spec, load_spec
+from golden.content.spec import DEFAULT_CONTENT_DIR, REPO_ROOT, SPEC_PATH, Spec, load_spec
 from golden.llm.factory import build_cloud_provider
 from golden.llm.gate import guard_cloud_jurisdiction
 from golden.sim.ollama_client import FixedModelOllamaProvider
@@ -86,8 +86,9 @@ CONSENSUS_SCORE = 5  # 둘 다 5/5 → 합의 통과
 REJECT_MAX_SCORE = 3  # 둘 다 3 이하 → 탈락
 TARGET_COUNT = 30  # 확정 문항 수(수율의 분자 상한)
 
-CANDIDATES_PATH = REPO_ROOT / "golden" / "content" / "candidates.jsonl"
-OUT_DIR = REPO_ROOT / "golden" / "content"
+# 기본 스펙(연립) 단원의 입력·출력 폴더 — 단원 폴더 안(S74에 content/ 바로 아래에서 옮김)
+CANDIDATES_PATH = DEFAULT_CONTENT_DIR / "candidates.jsonl"
+OUT_DIR = DEFAULT_CONTENT_DIR
 INEQUALITY_BANK_PATH = (
     REPO_ROOT / "data" / "corpus" / "problem_bank_linear_inequality_system_v0" / "problems.jsonl"
 )
@@ -95,7 +96,8 @@ INEQUALITY_BANK_PATH = (
 # 검토 좌석(golden/content/MODELS.md · 생성기와 다른 모델)
 REVIEW_SEAT_ENV: dict[str, str] = {"A": "GOLDEN_REVIEW_MODEL_A", "B": "GOLDEN_REVIEW_MODEL_B"}
 # 검토 B는 S57에서 qwen2.5:7b → qwen3:32b로 바꿨다(Kiki 결정 2026-12-03 ① · 파이프라인 부분 재설계).
-# 2단계 실측(golden/content/verify_report.json)에서 qwen2.5:7b가 생성 A 후보에 5/5를 97.7%(42/43)
+# 2단계 실측(golden/content/sys_eq/verify_report.json · S74에 단원 폴더로 옮김)에서
+# qwen2.5:7b가 생성 A 후보에 5/5를 97.7%(42/43)
 # 주어 불일치율 79.4%의 뿌리가 됐다(검토 A deepseek-v4-pro는 27.9%). qwen3:32b는 S37 Kiki 머신
 # 진단에서 22.5초·후보 1 정상이고 학생 모델(qwen2.5:7b) 계열과 다르다. 합의 규칙·임계값·검토
 # 프롬프트는 그대로다(S38 하지 말 것 · 기준 낮추기 금지) — 바뀐 것은 좌석(모델) 하나뿐이다.

@@ -163,10 +163,16 @@ def test_regen_and_review_paths_match_snapshot(unit: str) -> None:
     moved = {
         "problems": f"{_UNITS_REL}/{unit}/problems.json",
         "provenance": f"{_UNITS_REL}/{unit}/problems_provenance.json",
+        # S74: 연립의 후보·검증 보고·판정도 content/ 바로 아래 → 단원 폴더(내용 그대로 · git mv)
+        "candidates": f"golden/content/{unit}/candidates.jsonl",
+        "report": f"golden/content/{unit}/verify_report.json",
+        "decisions": f"golden/content/{unit}/review_decisions.txt",
     }
     for key, old in snap["review_paths"].items():
-        # 후보·검증 보고·판정 경로는 그대로 · 확정 파일 둘만 단원 폴더로
-        assert _rel(getattr(paths, key)) == moved.get(key, old), key
+        # 확정 파일 둘은 S68R1에, 후보·검증 보고·판정은 S74에 단원 폴더로 — 옛 자리에는 없다
+        assert _rel(getattr(paths, key)) == moved[key], key
+        if moved[key] != old:
+            assert not (REPO_ROOT / old).exists(), old
     assert _sha(paths.provenance) == snap["review_provenance_sha256"]
 
 

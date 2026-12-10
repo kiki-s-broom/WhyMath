@@ -309,11 +309,49 @@ def test_poly_spec_pipeline_and_review_dry_run(
 def test_concept_uses_single_spec_standard_without_unit_table() -> None:
     spec = _expr_spec()
     assert rev.concept_for(_ecand(stem="그래프 없이 계산하시오"), spec) == "[9수02-10]"
-    # 연립(성취기준 둘)은 본문 규칙 그대로, 일차부등식은 고정값 표 그대로
+    # 연립(성취기준 둘)은 본문 규칙 그대로, 일차부등식은 확정 문항의 단일 코드 그대로
     pair_spec = load_spec(SPEC_PATH)
     assert rev.concept_for({"stem": "두 그래프의 교점"}, pair_spec) == "[9수02-18]"
     assert rev.concept_for({"stem": "연립방정식을 푸시오"}, pair_spec) == "[9수02-13]"
     assert rev.concept_for({"stem": "부등식"}, load_spec(RANGE_SPEC_PATH)) == "[9수02-12]"
+    # S74: 단원 표가 없다 — 일차부등식의 [9수02-12]는 확정 문항 데이터에서 온다
+    assert not hasattr(rev, "UNIT_FIXED_CONCEPTS") and not hasattr(rev, "UNIT_CONTENT_DIRS")
+
+
+def _write_unit_problems(root: Path, unit: str, codes: list[str]) -> None:
+    folder = root / unit
+    folder.mkdir(parents=True)
+    items = [{"id": f"X-{i:02d}", "concept": c} for i, c in enumerate(codes, 1)]
+    (folder / rev.PROBLEMS_FILE).write_text(json.dumps(items), encoding="utf-8")
+
+
+def test_concept_follows_confirmed_problems_when_spec_has_two_codes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 스펙 코드 둘([9수02-11]·[9수02-12]) · 본문 규칙 답([9수02-13])은 스펙 밖 → 확정 문항을 따른다
+    spec = load_spec(RANGE_SPEC_PATH)
+    monkeypatch.setattr(rev, "units_dir", lambda: tmp_path)
+    _write_unit_problems(tmp_path, spec.unit, ["[9수02-11]"] * 3)
+    assert rev.concept_for({"stem": "부등식"}, spec) == "[9수02-11]"
+
+
+@pytest.mark.parametrize(
+    "codes",
+    [
+        None,  # 확정 문항 파일 없음
+        ["[9수02-11]", "[9수02-12]"],  # 하나로 같지 않다
+        ["[9수02-99]"] * 2,  # 하나로 같지만 스펙 밖
+    ],
+)
+def test_concept_refuses_to_guess(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, codes: list[str] | None
+) -> None:
+    spec = load_spec(RANGE_SPEC_PATH)
+    monkeypatch.setattr(rev, "units_dir", lambda: tmp_path)
+    if codes is not None:
+        _write_unit_problems(tmp_path, spec.unit, codes)
+    with pytest.raises(ValueError, match="성취기준을 정할 수 없다"):
+        rev.concept_for({"stem": "부등식"}, spec)
 
 
 @pytest.mark.parametrize(
