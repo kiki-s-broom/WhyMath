@@ -59,6 +59,8 @@ paths:
   - "src/mobile/lib/golden/**"
   - ".github/workflows/golden-sim-nightly.yml"
   - "src/mobile/test/golden/**"
+  - ".claude/hooks/golden_session_register.py"
+  - tests/infra/test_golden_session_register.py
 session: claude/dazzling-ramanujan-ypbouv
 notes: |-
   Kiki 결정 2026-12-03 ①: 3단계 시작 조건(질문 1·2 모두 예)은 질문 2 아니오로 미충족 — S56은 진행하고 문항 파이프라인 부분 재설계는 S57 전에 한다.
@@ -145,4 +147,6 @@ notes: |-
   [정정 2026-12-09] paths ['.github/workflows/golden-sim-nightly.yml'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**']: S73: 직전 amend가 --path 교체 동작으로 범위 5개를 지운 것을 원래 목록(6개)으로 되돌림 — 야간 워크플로 경로는 이미 목록에 있었다
 
   [정정 2026-12-09] S73 클라우드 부분 완료 증적
-updated: 2026-12-09
+
+  [정정 2026-12-10] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**', '.claude/hooks/golden_session_register.py', 'tests/infra/test_golden_session_register.py']: 3단계 반복 회차 지시문 묶음(접두 CR)의 세션 이름을 등록 훅이 읽게 한다 — GOLD-42 DR 선례(2026-11-26)와 같은 예외 · 정규식·묶음 표·테스트 픽스처에 CR 한 줄씩
+updated: 2026-12-10
