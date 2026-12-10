@@ -46,6 +46,8 @@ PACKS: tuple[tuple[str, str, str], ...] = (
     ("1단계 반복", "golden/prompts_phase1r", "golden/reports_phase1r"),
     ("2단계", "golden/prompts_phase2", "golden/reports_phase2"),
     ("3단계", "golden/prompts_phase3", "golden/reports_phase3"),
+    # 3단계 관문 ④·⑤ no-go의 반복 회차(GOLD-48 · Kiki 지시 2026-12-10) — 4단계 앞에 끼운다
+    ("3단계 반복", "golden/prompts_phase3r", "golden/reports_phase3r"),
     ("4단계", "golden/prompts_phase4", "golden/reports_phase4"),
 )
 
