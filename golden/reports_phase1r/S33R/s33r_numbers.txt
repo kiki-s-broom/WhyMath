@@ -1,0 +1,16 @@
+# S33R 숫자 파일 — Kiki PC 블록 X 출력(2026-11-29 · 추출기 extract_s33r.txt · 작업 폴더 main a56d3241 · GOLDEN_FROM=…WhyMath-cal…)
+# 숫자 줄만 옮겼다. sessions.jsonl과 15건 글 전체는 Kiki PC에만 있다(C:\Users\kiki\Desktop\__AI\sim-s33r\s33r_summary.txt · s33r_15.txt).
+# 실행 창(블록 R 출력): f0 2026-11-28T12:15:05Z~14:20:43Z(DB whymath_s33r_f0_202611281215 · SIM_EXIT=1 · leak_undecidable=210) · f1 2026-11-28T14:20:44Z~16:38:03Z(DB whymath_s33r_f1_202611281420 · SIM_EXIT=1 · leak_undecidable=219)
+S33R_CHECK ok=True picked15=15 masked=0
+S33R_RUN f0 flag=0 mode=live sessions=659 skipped=61 M1=0.0137 M2=0.918 M3=0.0047 M4=3 M5=2 degraded_tutor_turns=1 seed_copy_fallbacks=20 tutor_turns=1593 db_tutor=1593 db_t3r=0
+S33R_LEAK f0 leak_sessions=9 src_a=0 src_b=3 src_c=6 src_unknown=0
+S33R_GUARD f0 fixed_sentence_turns=0
+S33R_M2 f0 P2=1.66(n=50) P4=2.433(n=30) P5=0.0(n=90)
+S33R_FINAL f0 P1=0 P2=50 P3=1 P4=30 P5=90 P6=21 P7=0 P8=0 total=192
+S33R_BREAK1 f0 P1=90 P2=40 P3=60 P4=60 P5=0 P6=34 P7=90 P8=90 total=464
+S33R_RUN f1 flag=1 mode=live sessions=692 skipped=28 M1=0.0202 M2=0.857 M3=0.0047 M4=1 M5=3 degraded_tutor_turns=2 seed_copy_fallbacks=18 tutor_turns=1670 db_tutor=1670 db_t3r=1670
+S33R_LEAK f1 leak_sessions=14 src_a=0 src_b=8 src_c=6 src_unknown=0
+S33R_GUARD f1 pass=1668 skipped_degraded=2 fixed_sentence_turns=0 axis None=1659 glyph=8 value=3
+S33R_M2 f1 P2=1.714(n=56) P4=2.182(n=22) P5=0.0(n=90)
+S33R_FINAL f1 P1=0 P2=56 P3=1 P4=22 P5=90 P6=36 P7=0 P8=0 total=205
+S33R_BREAK1 f1 P1=90 P2=34 P3=60 P4=68 P5=0 P6=54 P7=90 P8=90 total=486

@@ -1,0 +1,19 @@
+{
+  "seat": "A",
+  "gen_model": "deepseek/deepseek-v4.1-flash",
+  "generation_method": "llm",
+  "spec_version": 1,
+  "spec_hash": "427704894aef",
+  "requested": 2,
+  "written": 2,
+  "calls": 1,
+  "rejected_batches": 0,
+  "extra_items_dropped": 0,
+  "non_object_items": 0,
+  "input_tokens": 1338,
+  "output_tokens": 4349,
+  "tokens_unknown_calls": 0,
+  "elapsed_s": 24.719000000040978,
+  "reject_reasons": [],
+  "stopped_early": ""
+}

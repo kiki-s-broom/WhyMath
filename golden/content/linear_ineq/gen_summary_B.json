@@ -1,0 +1,32 @@
+{
+  "seat": "B",
+  "gen_model": "qwen3-coder:30b",
+  "generation_method": "llm",
+  "spec_version": 1,
+  "spec_hash": "572a472da2af",
+  "requested": 45,
+  "written": 15,
+  "calls": 17,
+  "rejected_batches": 12,
+  "extra_items_dropped": 0,
+  "non_object_items": 0,
+  "input_tokens": 31934,
+  "output_tokens": 7469,
+  "tokens_unknown_calls": 0,
+  "elapsed_s": 114.65600000001723,
+  "reject_reasons": [
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)",
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)"
+  ],
+  "stopped_early": ""
+}

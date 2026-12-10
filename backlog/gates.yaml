@@ -716,6 +716,18 @@ gates:
     corrections:
       - "[2026-11-01] remind_after_days: 95 → 98 · notes +30자 — D13 Kiki 결정"
     no_inputs_reason: "방침 만료 지점(2026-12-31 내부 완성 판정 이후) — 외부 작업 재개는 대장의 단일 태스크가 아니라 Kiki 판정이며 먼저 끝나야 할 태스크가 없다(G-student-work-after-internal-completion과 동형)"
+  - id: G-golden-period-end
+    title: "골든 기간 종료 확인 — CLAUDE.md 맨 위 「골든 패스 규칙」 블록이 해제됐는가(Kiki 판단). 해제되면 이 게이트를 닫아 golden 밖 후속(OPS-165 graphify 점검 스크립트 · OPS-166 graphify 그래프 개선)을 연다"
+    kind: decision
+    assignee: kiki
+    status: pending
+    requested: 2026-11-30
+    remind_after_days: null
+    evidence: null
+    cleared_by: null
+    notes: ""
+    corrections: []
+    no_inputs_reason: "Kiki 결정 사안 — 골든 기간 종료 시점은 Kiki가 정한다(날짜 대신 CLAUDE.md 골든 패스 규칙 블록 해제로 판단) · Kiki 지시 2026-11-30 '골든 기간 끝나고 진행해줘'"
   - id: G-harn121-constitution-token-measure
     title: "헌법 토큰 실측 (HARN-121 ①) — Phaiakes9에서 실 Anthropic 키로 CLAUDE.md·AGENTS.md·SessionStart 브리핑의 count_tokens 측정. 런북 = docs/ops/harn121_constitution_token_measurement_runbook.md. 회신 = 블록 3 출력 전문(표 + 합계 줄, 미측정 사유 포함). 산출물 = metrics/constitution_tokens.json. 이 수치가 3분리(②)의 전후 비교 기준선이며, 목표 \"코어 ≤ 1.5만 토큰\"의 분모다. 문자 수 대체 금지 — 스크립트가 키 없으면 exit 2로 거부한다."
     kind: human
@@ -1670,6 +1682,20 @@ gates:
     cleared_by: claude
     notes: "[판정기준 없음 2026-09-14] GitHub 룰셋 API 조회 결과라 커밋 기반 판정 근거가 없다. 증적은 Kiki 머신 gh 응답(bypass_actors=[])이며 저장소 몫의 기록은 PR #1161이 담는다."
     corrections: []
+  - id: G-s20a-router-path-transitive-budget
+    title: "S20A 전이 의존 예산 — 라우터 경유 LLM 경로 유지 여부 결정"
+    kind: decision
+    assignee: kiki
+    status: pending
+    requested: 2026-11-16
+    remind_after_days: null
+    evidence: null
+    cleared_by: null
+    notes: ""
+    corrections:
+      - "[2026-11-17] verdict PASS · inputs: GOLD-18 · evidence: Kiki 결정 2026-11-17(S20A 세션 질문 응답) 선택지 B 집행 완료 — OpenRouter 경로 golden/llm/ 복사·Router.route 유지 · 전이 28 ≤ 30 · 직접 6 ≤ 10(measure_unreferenced --budget exit 0) · PR #1923 · 판정 기준 main cd560e32 — done GOLD-18 인계"
+    depends_on:
+      - GOLD-18
   - id: G-s302-free-use-remeasure
     title: "S3-02 자유사용 대표측정 (S3-01 파일럿 착수 트리거 ③ — 마지막 하나) — 실기기에서 대본 없이 15~30분 자연 사용 후 수확 리포트 전문 회신. 실행 절차 = docs/ops/s3_02_free_use_remeasurement_runbook.md (6항목 브리핑 + A~F 블록). 판정 기준은 2026-07-28 사전등록분 그대로(s3_pilot_briefing.md) — 사후 이동 금지: 유효성 전제 V1 parsed>=1 · V2 판정 모집단 n>=10(권장 15~20) · V3 등호 전이>=1 턴 >=5건 / 합격 P1 unverifiable<=50%(모집단 분모) + P2 Wilson 단측 95% 상한표(n=10→7·15→11·20→15·25→19·30→23) 둘 다 / 즉시 환류 F1 거짓 incorrect>=1건(Kiki 관찰로만 들어온다·기계 미검출) · F2 unverifiable>50%. 판정·기록은 서기(claude)가 한다 — 수확 도구는 판정선을 내지 않는다. 선행 조건: S3-51이 main에 머지된 뒤 실행한다(런북 [A] 자가검증이 --since 인자 유무로 그것을 판별한다 — 옛 판으로 돌리면 2026-07 합성 60제출이 분모에 섞여 거짓 통과가 난다). 합격 시 동반 결정 1건: 파일럿 동의서 변호사 검토를 '외부 작업 출시 전 연기'(2026-07-27 지시)의 예외로 앞당길지 — 법령 유래 절차라 기계 대체 불가."
     kind: human

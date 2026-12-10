@@ -1,0 +1,82 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: GOLD-42
+title: "GOLD-P1R 1단계 반복 회차 — 새 슬롯 T2R(F-02)·T3R(F-07) · S26R~S35R"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: done
+priority: 1
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① 반복 회차 지시문 묶음(golden/prompts_phase1r/ S26R~S35R · 원본 golden/prompts_src/spec_phase1r.md·config_phase1r.json)이 main에 있고 다음 작업 계산기가 \"1단계 반복\" 단계로 읽는다 ② 슬롯 T2R(F-02 채점 앞말·꼬리)·T3R(F-07 튜터 정답 유출)을 다섯 걸음으로 시도하고 S30R·S34R가 효과 있음/없음을 판정한다 ③ S35R가 게이트 여섯 줄을 다시 판정한다(③ = 1회차 T1 + T2R + T3R · 반복은 한 번만 — ③ 아니오면 1단계 중단) ④ 모든 판정에 \"잠정 · AI 대체\""
+artifacts:
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2005"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2006"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2006#s27r"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2007 (S27R 병합)"
+  - "PR #2009 (S28R 결과 중단)"
+  - "PR #2010 (S29R 런북)"
+  - S29R 결과 보고 커밋 22304ae8
+  - "PR #2012 (S30R T2R 판정)"
+  - "PR #2013 (S31R 런북)"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2014"
+  - "commit fb72bc24 (S32R 구현 · 브랜치 claude/dazzling-ramanujan-ypbouv)"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2015"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2016"
+  - "S33R 결과 PR #2017 (golden/reports_phase1r/S33R/보고.md)"
+  - "S33R 보강 PR #2018"
+  - "S34R 판정 PR #2019 (golden/reports_phase1r/S34R/보고.md)"
+  - "PR #2020 (S35R 자리 잡기·판정)"
+  - "PR #2020 — S35R 반복 회차 게이트 판정 중단(③ 1/3) · S26R~S34R #2006~#2019"
+paths:
+  - "golden/**"
+  - "src/backend/golden/**"
+  - "tests/golden/**"
+  - ".claude/hooks/golden_session_register.py"
+  - tests/infra/test_golden_session_register.py
+session: null
+notes: |-
+  1단계 S35 판정 반복(GOLD-19 · PR #2004)의 후속 · Kiki 지시 2026-11-26 "반복 회차 계획 추천안으로 진행"
+
+  [정정 2026-11-26] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', '.claude/hooks/golden_session_register.py', 'tests/infra/test_golden_session_register.py']: 반복 회차 지시문 묶음(접두 DR)의 세션 이름을 등록 훅이 읽게 한다 — 공통 규칙 3의 예외(지시문 묶음 자체의 장치) · 정규식·묶음 표·테스트 픽스처에 DR 한 줄씩
+
+  [정정 2026-11-26] 반복 회차 계획 PR — 지시문 S26R~S35R·계산기 배선 · 다음 정시 실행부터 S26R
+
+  [정정 2026-11-26] S26R 완료 — 고정 입력 43행 · 옛 자산 없음 · 특성화 45
+
+  [정정 2026-11-26] S27R 완료 — T2R 연결(플래그 GOLDEN_T2R_GRADE · 기본 0) · 맞는 입력 11/11 · 뒤집힘 0 · PR #2006에 S26R과 함께
+
+  [정정 2026-11-26] S28R 런북·추출기 — Kiki 머신 720 × 플래그 0·1 대기
+
+  [정정 2026-11-27] S28R 결과 중단(M3 0.24%→0.71% · 완료 기준 ② 미달) · PR #2009 · 다음 S29R
+
+  [정정 2026-11-27] S29R 런북·추출기 · PR #2010 · Kiki PC 15건 추출 대기
+
+  [정정 2026-11-27] S29R 결과 완료(맞는 식 든 오답 입력 0 · GP-5 끊김 0) · 다음 S30R
+
+  [정정 2026-11-27] S30R T2R 효과 없음(S28R M3 조건 미달) · 연결 되돌림 · PR #2012 · 다음 S31R
+
+  [정정 2026-11-27] S31R 유출 추출 런북·HARVEST 경계 · PR #2013 · Kiki PC 추출 대기
+
+  [정정 2026-11-28] S31R 완료 — 유출 출처 표 ⓐ0·ⓑ9·ⓒ12(실제 1,285세션 · 21세션 29턴) · HARVEST 경계 확정 · 특성화 테스트 32 · PR #2014 자동 머지 켬 · Kiki 확인: 실제 ⓐ 0이라 S34R 판정 숫자가 움직이기 어려움(보고 6절)
+
+  [정정 2026-11-28] S32R 구현 완료 — T3R 유출 검사 + 플래그 GOLDEN_T3R_LEAK_GUARD(기본 0) · tests/golden 1163 passed · check.py PASS · 가짜 스모크 120 플래그 0·1 M4 0 M5 0 · 검토·로컬 CI 미러 뒤 PR
+
+  [정정 2026-11-28] S32R 완료 — PR #2015 자동 머지 켬(SQUASH) · tests/golden 1168 · check.py PASS · 가짜 스모크 플래그 0·1 M4 0 M5 0 · Kiki 확인: S34R 판정 숫자(ⓐ 0)
+
+  [정정 2026-11-28] S33R 런북·추출기 PR #2016(자동 머지) · Kiki 머신 대기(720×2 실행) · Kiki 확인: S34R 판정 숫자(ⓐ 0)
+
+  [정정 2026-11-29] S33R 완료 — 720세션 전후 · T3R 발동 0회 · 15건 C3 34/34
+
+  [정정 2026-11-29] 진행 메모 — S33R 완료(#2017 머지 · 보강 #2018) · 남은 것 S34R(T3R 판정)·S35R(관문)
+
+  [정정 2026-11-29] S34R T3R 판정 효과 없음 · 연결 되돌림 · 남은 것 S35R
+
+  [정정 2026-11-29] S35R 게이트 재판정 진행 — 판정 중단(③ 1/3) · ⑤만 Kiki 머신 대기(golden/reports_phase1r/S35R/런북.md 블록 G) · 반복 회차 완료는 ⑤ 기입 뒤
+
+  [미러 면제 2026-11-29] 이 컨테이너에서 CI 미러 불가(pip·ssh-keygen) · check.py PASS·tests/golden 1111 passed(exit 0) · CI가 판정
+updated: 2026-11-29

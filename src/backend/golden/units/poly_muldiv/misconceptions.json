@@ -1,0 +1,121 @@
+{
+  "schema": "golden.misconceptions_poly_muldiv.v1",
+  "made_by": "S71 (2026-12-09 · 하네스 GOLD-48 · 인용 F-Q3)",
+  "fields_added": "세 번째 단원 misconceptions_linear_ineq.v1과 같은 칸 — wrong_answer_rule: 틀린 답(식)을 만드는 규칙 한 줄(문항이 아니라 오개념 규칙 · 숫자 예시 없음 · 주입기 규칙 표 error_rules.yaml은 S73의 일) · subunit: DB 소단원 · op_code: 6건 모두 [](1단계 주입기 규칙 중 식 답 문항에 맞는 것이 없다 · '빈 목록 = 맞는 규칙 없음')",
+  "selection": "DB 843건 중 school_level 중학교이고 subunit이 지수법칙·다항식·다항식의 덧셈·뺄셈·단항식×다항식, 다항식÷단항식인 6건(지시문 S71 할 일 ③의 사전 실측 6건과 같은 ID). 단원 본 성취기준 [9수02-10] 3건(M0017·M0018·M0563) + 이 단원 풀이에서 그대로 나는 선행 [9수02-08] 1건(M0561)·[9수02-09] 2건(M0016·M0562). 같은 [9수02-08]이지만 subunit이 '지수'인 7건(M0006·M0007·M0009·M0105·M0135·M0201·M0214 — 수의 거듭제곱 계산)과 중학교 [9수01-10] 근호 계산(M0553)·[9수02-19] 곱셈 공식·인수분해(M0572), 고등학교 다항식 항목은 뺐다",
+  "license_notice": "와이매스 자체 저작물(오개념 서술·distractor 규칙·wrong_answer_rule). statement·student_wrong_thinking·distractor_rule은 DB 원문 그대로. 성취기준·CCSS 코드는 구조 메타(공공·사실).",
+  "count": 6,
+  "note": "N=6(본 성취기준 [9수02-10] 3 + 선행 [9수02-08] 1 + [9수02-09] 2). 만들어 채우지 않았다. statement는 DB canonical_statement 원문이다. 조건부로만 걸리는 것은 wrong_answer_rule에 적었다(M0561 지수 합·곱이 같은 경우 · M0016 차수가 다른 항이 남지 않는 문항 · M0018 양수 계수 · M0562 식의 차가 없는 문항). M0017과 M0563은 두 항 다항식 곱셈에서 같은 꼴의 오답을 낸다(세 번째 단원 M0564·M0028과 같은 겹침). M0562의 '첫째 항에만 적용'과 M0018의 '뒤 항 부호 유지'는 DB 서술('전체에 분배하지 않는다'·DB 오답 꼴)을 식 답 문항에 옮긴 해석이다. M0563의 DB 출처 표시는 'AI생성-검수필요'다.",
+  "misconceptions": [
+    {
+      "mis_id": "M0561",
+      "statement": "a²·a³을 a⁶로 한다(실제 a⁵, 지수는 더함). (a²)³과 a²·a³을 헷갈린다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [],
+      "standard_code": "[9수02-08]",
+      "subunit": "지수법칙",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "같은 문자의 거듭제곱끼리 곱할 때 지수를 더하지 않고 곱한다",
+      "keywords": [
+        "지수",
+        "거듭제곱",
+        "지수법칙",
+        "지수를 곱"
+      ],
+      "wrong_answer_rule": "단항식끼리 곱하거나 단항식을 다항식의 각 항에 곱할 때 같은 문자의 거듭제곱의 지수를 더하지 않고 곱해 얻은 식 — 계수와 항의 개수는 정답과 같고 지수만 다르다 · 곱하는 두 지수의 합과 곱이 같은 경우(둘 다 이)와 한쪽에만 문자가 있는 항에서는 정답과 같아 걸리지 않는다 · DB 서술이 곱셈(과 거듭제곱의 거듭제곱 혼동)뿐이라 나눗셈의 지수 빼기에는 규칙을 두지 않는다"
+    },
+    {
+      "mis_id": "M0016",
+      "statement": "동류항",
+      "student_wrong_thinking": "2x+3x²=5x³ (차수 무시 결합)",
+      "distractor_rule": "정답 그대로 vs 5x³",
+      "op_code": [],
+      "standard_code": "[9수02-09]",
+      "subunit": "다항식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "차수가 다른 항을 동류항처럼 하나로 합친다",
+      "keywords": [
+        "동류항",
+        "차수",
+        "합쳐",
+        "같은 항"
+      ],
+      "wrong_answer_rule": "곱셈·나눗셈을 마친 뒤 항을 정리할 때 문자는 같고 차수가 다른 항을 계수끼리 더하고 차수도 더해 한 항으로 합친 식(DB 오답 꼴) — 정리할 식에 문자가 같고 차수가 다른 항이 둘 이상 남지 않는 문항에서는 걸리지 않는다 · 선행 [9수02-09]"
+    },
+    {
+      "mis_id": "M0017",
+      "statement": "분배법칙",
+      "student_wrong_thinking": "2(x+3)=2x+3 (뒷항 분배 누락)",
+      "distractor_rule": "정답 2x+6에 2x+3",
+      "op_code": [],
+      "standard_code": "[9수02-10]",
+      "subunit": "다항식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "단항식을 다항식에 곱할 때 첫째 항에만 곱하고 뒤의 항에는 곱하지 않는다",
+      "keywords": [
+        "분배",
+        "분배법칙",
+        "괄호",
+        "뒤의 항"
+      ],
+      "wrong_answer_rule": "(단항식)×(다항식)에서 단항식을 괄호 안 첫째 항에만 곱하고 둘째 항부터는 그대로 옮겨 적어 얻은 식 — 나눗셈 문항에서 일부 항만 나누는 실수는 이 규칙이 아니라 '분배 일부 누락' 오개념이 맡는다 · 다항식이 두 항이면 그 오개념의 곱셈 쪽과 같은 꼴의 오답이 된다"
+    },
+    {
+      "mis_id": "M0018",
+      "statement": "음수 분배",
+      "student_wrong_thinking": "-(x-3)=-x-3",
+      "distractor_rule": "정답 -x+3에 -x-3",
+      "op_code": [],
+      "standard_code": "[9수02-10]",
+      "subunit": "다항식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음수를 분배할 때 첫째 항만 부호를 바꾸고 뒤 항의 부호는 그대로 둔다",
+      "keywords": [
+        "음수",
+        "부호",
+        "분배",
+        "마이너스"
+      ],
+      "wrong_answer_rule": "계수가 음수인 단항식(또는 괄호 앞의 마이너스)을 다항식에 곱할 때 첫째 항은 부호를 바르게 바꾸고 둘째 항부터는 크기만 곱한 채 원래 항의 부호를 그대로 둔 식 — 곱하는 단항식의 계수가 양수인 문항에서는 걸리지 않는다 · DB 서술이 곱셈(괄호 풀기)뿐이라 음수 단항식으로 나누는 경우에는 규칙을 두지 않는다"
+    },
+    {
+      "mis_id": "M0562",
+      "statement": "차수가 다른 항을 합친다. 뺄셈에서 뒤 다항식 전체에 −를 분배하지 않는다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [],
+      "standard_code": "[9수02-09]",
+      "subunit": "다항식의 덧셈·뺄셈",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "다항식을 뺄 때 빼는 쪽 다항식 전체에 마이너스를 분배하지 않는다",
+      "keywords": [
+        "뺄셈",
+        "빼는",
+        "마이너스",
+        "괄호",
+        "부호"
+      ],
+      "wrong_answer_rule": "곱셈·나눗셈 결과끼리 빼는 문항에서 빼는 쪽 다항식 전체에 마이너스를 분배하지 않고 첫째 항에만 적용한 채 나머지 항의 부호를 그대로 두어 정리한 식 — 식의 차가 없는 문항(곱셈 하나나 나눗셈 하나만 있는 문항)에서는 걸리지 않는다 · DB 서술 앞 절반(차수가 다른 항을 합친다)은 M0016과 같은 꼴이라 여기서는 뺄셈 쪽만 규칙으로 둔다 · 선행 [9수02-09]"
+    },
+    {
+      "mis_id": "M0563",
+      "statement": "분배할 때 일부 항을 빠뜨린다",
+      "student_wrong_thinking": "분배할 때 일부 항을 빠뜨린다. 나눗셈에서 일부 항만 나눈다.",
+      "distractor_rule": "정답 대신, 학생이 '분배할 때 일부 항을 빠뜨린다'처럼 잘못 처리한 결과를 오답 보기로 배치",
+      "op_code": [],
+      "standard_code": "[9수02-10]",
+      "subunit": "단항식×다항식, 다항식÷단항식",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "다항식을 단항식으로 나눌 때 일부 항만 나누고 나머지 항은 그대로 둔다",
+      "keywords": [
+        "나눗셈",
+        "나누",
+        "일부 항",
+        "분배",
+        "빠뜨"
+      ],
+      "wrong_answer_rule": "(다항식)÷(단항식)에서 다항식의 일부 항만 단항식으로 나누고 나머지 항은 그대로 옮겨 적은 식, 또는 (단항식)×(다항식)에서 일부 항에 곱하지 않은 식 — 곱셈 쪽에서 빠뜨린 항이 뒤 항이면 '뒷항 분배 누락' 오개념과 같은 꼴의 오답이다"
+    }
+  ]
+}

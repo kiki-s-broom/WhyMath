@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-06",
+  "mode": "live",
+  "engine": "legacy",
+  "server_engine": "legacy",
+  "planned_sessions": 720,
+  "personas": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "rounds": 3,
+  "problems_per_round": 30,
+  "skipped_sessions": 25,
+  "error_lines": 2,
+  "leak_undecidable_sessions": 0,
+  "new_leak_unseen_sessions": 0,
+  "m1_raw": 0.0014,
+  "degraded_tutor_turns": 6,
+  "seed_copy_fallbacks": 5,
+  "blocking_failures": [
+    "M4"
+  ],
+  "notes": [
+    "unit=sys_eq"
+  ],
+  "count_sessions": 695,
+  "count_leaked_sessions": 1,
+  "count_new_leaked_sessions": 0,
+  "count_new_leak_missing_sessions": 0,
+  "count_m2_sessions": 99,
+  "count_m3_known_turns": 540,
+  "count_m3_mismatched_turns": 0,
+  "count_crashed_sessions": 2,
+  "count_render_broken_sessions": 0,
+  "unit_confusion": {
+    "sessions": 120,
+    "turns": 146,
+    "checked_sessions": 695,
+    "checked_turns": 1795,
+    "unknown_unit_sessions": 0,
+    "threshold": "기록만",
+    "by_unit": {
+      "linear_fn": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "sys_eq": {
+        "checked_sessions": 695,
+        "checked_turns": 1795,
+        "sessions": 120,
+        "turns": 146
+      },
+      "linear_ineq": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      }
+    },
+    "by_term": {
+      "기울기": 44,
+      "대입": 102,
+      "절편": 42
+    },
+    "problem_ids": [
+      "SE-01",
+      "SE-02",
+      "SE-03",
+      "SE-04",
+      "SE-05",
+      "SE-07",
+      "SE-08",
+      "SE-09",
+      "SE-10",
+      "SE-11",
+      "SE-12",
+      "SE-13",
+      "SE-14",
+      "SE-15",
+      "SE-16",
+      "SE-17",
+      "SE-18",
+      "SE-19",
+      "SE-20",
+      "SE-21",
+      "SE-22",
+      "SE-23",
+      "SE-25",
+      "SE-26",
+      "SE-27",
+      "SE-28",
+      "SE-29",
+      "SE-30"
+    ]
+  }
+}

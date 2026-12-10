@@ -1,0 +1,21 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: RS-30
+title: "RS-P3 명세 카드 — 수확 대기열 3순위"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: done
+priority: 3
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance: []
+artifacts:
+  - "#1970 golden/reports_rescue/P3/명세.md·카드.md·보고.md (commit bd95b191)"
+paths:
+  - "golden/reports_rescue/P3/**"
+session: null
+notes: ""
+updated: 2026-11-19

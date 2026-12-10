@@ -1,4 +1,5 @@
 // GP-5·GP-6 결과 화면 — 판정(맞음/틀림)·숙련도·피드백·튜터 턴 수 + "다음 문제" 버튼(S7).
+// (S46) 문항의 단원(서버 `unit` 값 그대로)도 보인다 — 혼합 세션에서 숙련도가 어느 단원 값인지 알 수 있게.
 //
 // 서버가 준 값만 보여준다. 숙련도 계산(+0.10/−0.05·잘라내기)은 서버 몫이고, 여기서 보여주는
 // "바뀐 양"은 판정 직전 서버 값과 판정 뒤 서버 값의 차이일 뿐이다.
@@ -38,6 +39,14 @@ class ResultScreen extends ConsumerWidget {
     final String label = result.correct ? '맞음' : '틀림';
     final double previous = s.previousMastery ?? s.mastery;
     final String problemId = s.problem?.id ?? '';
+    // (S46) 이 문항의 단원 — 서버가 준 값을 그대로 보인다(앱은 단원을 해석하지 않는다).
+    // (S69) 단원 목록(`GET /golden/units`)에 같은 ID가 있으면 그 이름을, 없으면 ID를 보인다.
+    final String unitId = s.problem?.unit ?? '';
+    final List<GoldenUnit> units = ref.watch(goldenUnitsProvider).value ?? const <GoldenUnit>[];
+    String unit = unitId;
+    for (final GoldenUnit u in units) {
+      if (u.unitId == unitId) unit = u.nameKo;
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('결과')),
@@ -56,6 +65,13 @@ class ResultScreen extends ConsumerWidget {
             ),
             if (problemId.isNotEmpty)
               Text(problemId, textAlign: TextAlign.center, style: text.labelMedium),
+            if (unit.isNotEmpty)
+              Text(
+                '단원 $unit',
+                key: const Key('golden_result_unit'),
+                textAlign: TextAlign.center,
+                style: text.labelMedium,
+              ),
             const SizedBox(height: 24),
             // 숙련도 — 서버 값(둘째 자리) + 직전 값에서 바뀐 양
             Text(

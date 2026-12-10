@@ -1,0 +1,45 @@
+S65_HEAD 1cad6bb7ace5c32bb31b442eff029c52b16cb1c3
+S65_EXTRACT_EXIT 0
+S65_CHECK ok=True problems=[]
+S65_RUN_HEADS {'linear_fn': '1cad6bb7ace5c32bb31b442eff029c52b16cb1c3', 'sys_eq': '1cad6bb7ace5c32bb31b442eff029c52b16cb1c3', 'linear_ineq': '1cad6bb7ace5c32bb31b442eff029c52b16cb1c3'}
+S65_UNIT linear_fn mode=live engine=core server_engine=core sessions=120 skipped=0 M1=0.0167 M2=0.646 M3=0.0 M4=0 M5=0 blocking=['M1'] exit_code=1 problems_covered=30/30
+S65_AUX linear_fn leak_undecidable=33 degraded_tutor_turns=0/247 seed_copy_fallbacks=1 error_lines=0 m2_sessions=48 elapsed_s_total=936.6 elapsed_s_max=21.1 confusion_sessions=0 confusion_turns=0 confusion_by_term={} confusion_problems=[]
+S65_RECOMPUTE linear_fn consistent=True M1=0.0167 M2=0.646 M3=0.0 M4=0 M5=0
+S65_M3_RESCORED linear_fn value=0.0 known=60 mismatched=0 run_known=60 run_mismatched=0 same_as_run=True
+S65_INJ linear_fn forced_by_persona={'P2': 30} by_op={'OP_01': 6, 'OP_02': 3, 'OP_03': 2, 'OP_04': 6, 'OP_05': 6, 'OP_06': 5, 'OP_07': 1, 'OP_08': 1}
+S65_FAIL_BY_PROBLEM linear_fn leak={'LF-07': 1, 'LF-09': 1} render={} crash={}
+S65_M4 linear_fn lines=0 by_type={} where=[]
+S65_VERDICT linear_fn M1=0.0167 M3=0.0 M4=0 M5=0 degraded_tutor_turns=0/247 degraded_ratio=0.0 live=True pass=False
+S65_UNIT sys_eq mode=live engine=core server_engine=core sessions=120 skipped=0 M1=0.0 M2=0.032 M3=0.0 M4=0 M5=0 blocking=[] exit_code=0 problems_covered=30/30
+S65_AUX sys_eq leak_undecidable=0 degraded_tutor_turns=1/268 seed_copy_fallbacks=0 error_lines=0 m2_sessions=31 elapsed_s_total=1110.7 elapsed_s_max=32.0 confusion_sessions=20 confusion_turns=22 confusion_by_term={'기울기': 14, '대입': 8, '절편': 14} confusion_problems=['SE-01', 'SE-02', 'SE-03', 'SE-05', 'SE-07', 'SE-08', 'SE-09', 'SE-10', 'SE-11', 'SE-12', 'SE-14', 'SE-15', 'SE-16', 'SE-17', 'SE-20', 'SE-22', 'SE-28', 'SE-29']
+S65_RECOMPUTE sys_eq consistent=True M1=0.0 M2=0.032 M3=0.0 M4=0 M5=0
+S65_M3_RESCORED sys_eq value=0.0 known=60 mismatched=0 run_known=60 run_mismatched=0 same_as_run=True
+S65_INJ sys_eq forced_by_persona={'P2': 30} by_op={'OP_00': 30}
+S65_FAIL_BY_PROBLEM sys_eq leak={} render={} crash={}
+S65_M4 sys_eq lines=0 by_type={} where=[]
+S65_VERDICT sys_eq M1=0.0 M3=0.0 M4=0 M5=0 degraded_tutor_turns=1/268 degraded_ratio=0.0037 live=True pass=True
+S65_UNIT linear_ineq mode=live engine=core server_engine=core sessions=120 skipped=0 M1=0.0 M2=0.628 M3=0.0 M4=0 M5=0 blocking=[] exit_code=0 problems_covered=30/30
+S65_AUX linear_ineq leak_undecidable=0 degraded_tutor_turns=0/258 seed_copy_fallbacks=0 error_lines=0 m2_sessions=43 elapsed_s_total=959.4 elapsed_s_max=26.2 confusion_sessions=13 confusion_turns=15 confusion_by_term={'기울기': 15, '절편': 15} confusion_problems=['LI-04', 'LI-05', 'LI-06', 'LI-07', 'LI-09', 'LI-10', 'LI-12', 'LI-13', 'LI-19', 'LI-21', 'LI-24', 'LI-25', 'LI-27']
+S65_RECOMPUTE linear_ineq consistent=True M1=0.0 M2=0.628 M3=0.0 M4=0 M5=0
+S65_M3_RESCORED linear_ineq value=0.0 known=60 mismatched=0 run_known=60 run_mismatched=0 same_as_run=True
+S65_INJ linear_ineq forced_by_persona={'P2': 30} by_op={'OP_00': 30}
+S65_FAIL_BY_PROBLEM linear_ineq leak={} render={} crash={}
+S65_M4 linear_ineq lines=0 by_type={} where=[]
+S65_VERDICT linear_ineq M1=0.0 M3=0.0 M4=0 M5=0 degraded_tutor_turns=0/258 degraded_ratio=0.0 live=True pass=True
+S65_DONE pass=False units_pass=2/3 sessions=360/360 criterion=M1==0,M3<0.01,M4==0,M5==0 per unit
+S65_RAW linear_fn/sessions.jsonl sha256=5300730b1abda163af873fd87203831f5c3356875d41bf2fdf82e9bc5999b4b5 lines=120
+S65_RAW linear_fn/errors.jsonl sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 lines=0
+S65_RAW linear_fn/sim.txt sha256=f03fc619c139a0b6a69327c8d1461ba6d83b80a45b2b1540d215aebdf8935cc3 lines=15
+S65_RAW sys_eq/sessions.jsonl sha256=be50ac23a5ba254a89cdeeb62cfd09a780e6e3895816684989fed48423e11d08 lines=120
+S65_RAW sys_eq/errors.jsonl sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 lines=0
+S65_RAW sys_eq/sim.txt sha256=1e2b8907ca2bc295eff4e4ab784d02bd3a750c3910fde44134710d5fece0cee4 lines=15
+S65_RAW linear_ineq/sessions.jsonl sha256=8a916fd4a6e9ac3a49b8b665d39f2cc1a72b841f08a57ff6ee297e531c634c8b lines=120
+S65_RAW linear_ineq/errors.jsonl sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 lines=0
+S65_RAW linear_ineq/sim.txt sha256=0b70dca09d98564a9256f99557aa8784ed0aea0fb2d41aee9cc5a8155a715971 lines=18
+S65_FILE linear_fn/sim_report.json sha256=221fc7bbb5910a284c88fa6e251719635634becf53926ba0dc51ea8331ae28ac b64=(생략 — 원본은 단원 폴더 · 이 sha256은 Kiki PC 원본 CRLF 기준)
+S65_FILE linear_fn/run_meta.json sha256=07c6e0d20083fd8525944b351d5a866e9d532f150f9ee1639f621a0a600e6c4e b64=(생략 — 원본은 단원 폴더 · 이 sha256은 Kiki PC 원본 CRLF 기준)
+S65_FILE sys_eq/sim_report.json sha256=dedd48cab09abbe31406823b4c43da5843b9f93cb0606fcb408e9ee6d995524b b64=(생략 — 원본은 단원 폴더 · 이 sha256은 Kiki PC 원본 CRLF 기준)
+S65_FILE sys_eq/run_meta.json sha256=c623bc4c15f76a2215fc2cf27f7422f96941284889326aa5d8c3345d92616963 b64=(생략 — 원본은 단원 폴더 · 이 sha256은 Kiki PC 원본 CRLF 기준)
+S65_FILE linear_ineq/sim_report.json sha256=3a1416f65f2e452aecf2aa312581a9d838d012546874e8c984bbb8756114ddd9 b64=(생략 — 원본은 단원 폴더 · 이 sha256은 Kiki PC 원본 CRLF 기준)
+S65_FILE linear_ineq/run_meta.json sha256=2329668e11706b9463df5a4fb111333ebe4cc193ca729791ab7e10181d669b1d b64=(생략 — 원본은 단원 폴더 · 이 sha256은 Kiki PC 원본 CRLF 기준)
+S65_END

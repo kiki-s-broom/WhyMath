@@ -1,0 +1,891 @@
+경로	모듈	줄 수	매니페스트 구간	판정	이유	근거
+src/backend/whymath_backend/api/__init__.py	whymath_backend.api	28	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_attempt_misconception_scan.py	whymath_backend.api._attempt_misconception_scan	243	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_auth.py	whymath_backend.api._auth	269	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_concept_graph_rules.py	whymath_backend.api._concept_graph_rules	183	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_concept_orchestration.py	whymath_backend.api._concept_orchestration	116	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/_concurrency.py	whymath_backend.api._concurrency	56	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_crypto.py	whymath_backend.api._crypto	524	S15	보존	②′	4단계 지시서 spec_phase4.md: S79(보호자 이메일 봉투 암호화 재사용 · spec_phase4 공통 규칙 9·S79 할 일 ①)
+src/backend/whymath_backend/api/_degradation.py	whymath_backend.api._degradation	173	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_device_metrics.py	whymath_backend.api._device_metrics	50	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_device_store.py	whymath_backend.api._device_store	1322	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_error_codes.py	whymath_backend.api._error_codes	112	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_growth_evidence_state.py	whymath_backend.api._growth_evidence_state	106	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_intent_shadow.py	whymath_backend.api._intent_shadow	613	S15	보존	②′	4단계 지시서 spec_phase4.md: S80(Laya 섀도 — 옛 모듈 import · spec_phase4 82행·110행)
+src/backend/whymath_backend/api/_isolated_call.py	whymath_backend.api._isolated_call	192	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_l3_state.py	whymath_backend.api._l3_state	48	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_l6_mode_reach_state.py	whymath_backend.api._l6_mode_reach_state	122	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_misconception_state.py	whymath_backend.api._misconception_state	93	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_model_status.py	whymath_backend.api._model_status	98	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/_next_problem_policy.py	whymath_backend.api._next_problem_policy	374	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_ocr_state.py	whymath_backend.api._ocr_state	235	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/_query_filters.py	whymath_backend.api._query_filters	88	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_rate_limit.py	whymath_backend.api._rate_limit	1415	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_segmentation_state.py	whymath_backend.api._segmentation_state	121	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/_subject_capability_state.py	whymath_backend.api._subject_capability_state	124	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/admin_bff.py	whymath_backend.api.admin_bff	996	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/admin_cms.py	whymath_backend.api.admin_cms	1552	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/admin_cms_graph.py	whymath_backend.api.admin_cms_graph	571	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/admin_cms_problem_versions.py	whymath_backend.api.admin_cms_problem_versions	476	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/admin_cms_resources.py	whymath_backend.api.admin_cms_resources	642	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/admin_menu.py	whymath_backend.api.admin_menu	123	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/admin_module_registry.py	whymath_backend.api.admin_module_registry	595	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/alignments.py	whymath_backend.api.alignments	163	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/auth.py	whymath_backend.api.auth	560	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/coach.py	whymath_backend.api.coach	4570	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/concepts.py	whymath_backend.api.concepts	560	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/curricula.py	whymath_backend.api.curricula	500	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/demo_auth.py	whymath_backend.api.demo_auth	74	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/devices.py	whymath_backend.api.devices	344	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/dsl.py	whymath_backend.api.dsl	289	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/gating.py	whymath_backend.api.gating	631	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/interactions.py	whymath_backend.api.interactions	89	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/me.py	whymath_backend.api.me	4088	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/oauth_providers.py	whymath_backend.api.oauth_providers	170	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/ocr.py	whymath_backend.api.ocr	182	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/ocr_handoff.py	whymath_backend.api.ocr_handoff	97	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/privacy.py	whymath_backend.api.privacy	61	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/problems.py	whymath_backend.api.problems	746	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/reports.py	whymath_backend.api.reports	77	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/rights.py	whymath_backend.api.rights	84	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/scene.py	whymath_backend.api.scene	217	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/solution_paths.py	whymath_backend.api.solution_paths	98	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/speech.py	whymath_backend.api.speech	57	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/study.py	whymath_backend.api.study	400	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/users.py	whymath_backend.api.users	467	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/api/verify.py	whymath_backend.api.verify	303	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/api/visualization.py	whymath_backend.api.visualization	237	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/app.py	whymath_backend.app	1668	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/composition.py	whymath_backend.composition	148	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/consent.py	whymath_backend.consent	61	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/consent_grant.py	whymath_backend.consent_grant	126	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/db/published_edit_guard.py	whymath_backend.db.published_edit_guard	93	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/db/schema_version.py	whymath_backend.db.schema_version	301	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/__init__.py	whymath_backend.harness	37	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t1_rubric.py
+src/backend/whymath_backend/harness/agreement_gate.py	whymath_backend.harness.agreement_gate	431	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/agreement_gate_cli.py	whymath_backend.harness.agreement_gate_cli	101	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/agreement_gate_semantic.py	whymath_backend.harness.agreement_gate_semantic	174	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/ai_quality_candidates.py	whymath_backend.harness.ai_quality_candidates	557	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/ai_quality_eval.py	whymath_backend.harness.ai_quality_eval	747	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/ai_quality_eval_set.py	whymath_backend.harness.ai_quality_eval_set	581	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/ai_quality_judges.py	whymath_backend.harness.ai_quality_judges	942	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/ai_quality_live_collect.py	whymath_backend.harness.ai_quality_live_collect	2190	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/ai_quality_live_seat.py	whymath_backend.harness.ai_quality_live_seat	85	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/ai_quality_registry.py	whymath_backend.harness.ai_quality_registry	351	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/analogy_fidelity_eval.py	whymath_backend.harness.analogy_fidelity_eval	393	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/anchor_detection_channel_eval.py	whymath_backend.harness.anchor_detection_channel_eval	455	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/anchor_round_ledger.py	whymath_backend.harness.anchor_round_ledger	1229	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/answer_distribution_battle.py	whymath_backend.harness.answer_distribution_battle	262	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/assessment_seat_reach_report.py	whymath_backend.harness.assessment_seat_reach_report	371	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/attempt_grading_shadow_report.py	whymath_backend.harness.attempt_grading_shadow_report	970	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/attempt_scan_shadow_harvest.py	whymath_backend.harness.attempt_scan_shadow_harvest	942	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/attempt_skill_event_reach_report.py	whymath_backend.harness.attempt_skill_event_reach_report	403	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/attempt_skill_reach_probe.py	whymath_backend.harness.attempt_skill_reach_probe	533	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/authoring_round.py	whymath_backend.harness.authoring_round	1790	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/authoring_round_config.py	whymath_backend.harness.authoring_round_config	430	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/authoring_round_ports.py	whymath_backend.harness.authoring_round_ports	295	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/authoring_round_probe.py	whymath_backend.harness.authoring_round_probe	207	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/banned_words_pii_eval.py	whymath_backend.harness.banned_words_pii_eval	583	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/batch_safety.py	whymath_backend.harness.batch_safety	361	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/binomial_distribution_batch.py	whymath_backend.harness.binomial_distribution_batch	149	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/calculus1_integral_batch.py	whymath_backend.harness.calculus1_integral_batch	171	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/calculus2_trig_integral_batch.py	whymath_backend.harness.calculus2_trig_integral_batch	194	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/canary_slice.py	whymath_backend.harness.canary_slice	654	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/coach_prose_leak_eval.py	whymath_backend.harness.coach_prose_leak_eval	355	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/combination_binomial_batch.py	whymath_backend.harness.combination_binomial_batch	178	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/complex_number_arithmetic_batch.py	whymath_backend.harness.complex_number_arithmetic_batch	162	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/concept_assessment_index.py	whymath_backend.harness.concept_assessment_index	837	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/concept_content_audit.py	whymath_backend.harness.concept_content_audit	331	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/concept_content_link_context.py	whymath_backend.harness.concept_content_link_context	29	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/concept_content_review_apply.py	whymath_backend.harness.concept_content_review_apply	340	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/concept_content_review_batch.py	whymath_backend.harness.concept_content_review_batch	946	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/concept_reach_report.py	whymath_backend.harness.concept_reach_report	498	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/conceptual_count_mc_batch.py	whymath_backend.harness.conceptual_count_mc_batch	242	S15	보존	③	데이터: 개념형 오개념 15밴드 → 문항 생성 표(리터럴 47%)
+src/backend/whymath_backend/harness/conic_section_focus_batch.py	whymath_backend.harness.conic_section_focus_batch	151	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/coordinate_geometry_batch.py	whymath_backend.harness.coordinate_geometry_batch	164	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/corpus_audit_eval.py	whymath_backend.harness.corpus_audit_eval	262	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/corpus_reverify.py	whymath_backend.harness.corpus_reverify	398	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/cross_school_connectivity_report.py	whymath_backend.harness.cross_school_connectivity_report	550	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/crosslink_demotion_eval.py	whymath_backend.harness.crosslink_demotion_eval	270	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/cu_hint_pass.py	whymath_backend.harness.cu_hint_pass	68	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/curriculum_notation_gate_cli.py	whymath_backend.harness.curriculum_notation_gate_cli	134	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/curriculum_revision_crosswalk_report.py	whymath_backend.harness.curriculum_revision_crosswalk_report	818	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/deepseek_live_probe.py	whymath_backend.harness.deepseek_live_probe	180	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/defect_detection_eval.py	whymath_backend.harness.defect_detection_eval	317	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/discrete_ev_batch.py	whymath_backend.harness.discrete_ev_batch	133	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/distractor_signal_dormancy_report.py	whymath_backend.harness.distractor_signal_dormancy_report	464	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/elementary_addsub_batch.py	whymath_backend.harness.elementary_addsub_batch	159	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/elementary_area_measure_batch.py	whymath_backend.harness.elementary_area_measure_batch	179	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/elementary_division_remainder_batch.py	whymath_backend.harness.elementary_division_remainder_batch	146	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/elementary_gcd_lcm_batch.py	whymath_backend.harness.elementary_gcd_lcm_batch	164	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/elementary_rounding_batch.py	whymath_backend.harness.elementary_rounding_batch	146	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/elementary_volume_measure_batch.py	whymath_backend.harness.elementary_volume_measure_batch	198	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/eos_unit_structure_observation_report.py	whymath_backend.harness.eos_unit_structure_observation_report	737	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/explanation_f7_eval.py	whymath_backend.harness.explanation_f7_eval	347	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/explicit_correction_gap_eval.py	whymath_backend.harness.explicit_correction_gap_eval	470	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/finite_probability_batch.py	whymath_backend.harness.finite_probability_batch	147	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/formula_reach_report.py	whymath_backend.harness.formula_reach_report	618	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/generation_seed_adoption_report.py	whymath_backend.harness.generation_seed_adoption_report	394	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/generation_seed_replay_probe.py	whymath_backend.harness.generation_seed_replay_probe	441	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/generator_space_overlap_audit.py	whymath_backend.harness.generator_space_overlap_audit	458	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/golden_benchmark.py	whymath_backend.harness.golden_benchmark	1159	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/golden_inputs.py	whymath_backend.harness.golden_inputs	357	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/golden_promotion_gate.py	whymath_backend.harness.golden_promotion_gate	980	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/growth_evidence_exposure.py	whymath_backend.harness.growth_evidence_exposure	202	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/highschool_quotient_rule_batch.py	whymath_backend.harness.highschool_quotient_rule_batch	132	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/hint_verdict_gui.py	whymath_backend.harness.hint_verdict_gui	1180	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/hint_verdict_session.py	whymath_backend.harness.hint_verdict_session	694	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/intent_shadow_harvest.py	whymath_backend.harness.intent_shadow_harvest	465	S15	보존	②′	4단계 지시서 spec_phase4.md: S80/S82(섀도 수집 CLI · spec_phase4 82행)
+src/backend/whymath_backend/harness/item_calibration_reach_report.py	whymath_backend.harness.item_calibration_reach_report	388	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/learning_metrics_rollup_cli.py	whymath_backend.harness.learning_metrics_rollup_cli	196	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/learning_path_orderability_report.py	whymath_backend.harness.learning_path_orderability_report	603	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/linear_inequality_system_batch.py	whymath_backend.harness.linear_inequality_system_batch	164	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/local_thinking_probe.py	whymath_backend.harness.local_thinking_probe	315	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/matrix_ops_batch.py	whymath_backend.harness.matrix_ops_batch	147	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/measurement_unit_conversion_batch.py	whymath_backend.harness.measurement_unit_conversion_batch	170	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/middle_function_batch.py	whymath_backend.harness.middle_function_batch	133	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/misconception_false_positive_eval.py	whymath_backend.harness.misconception_false_positive_eval	329	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/misconception_mc_batch.py	whymath_backend.harness.misconception_mc_batch	500	S15	보존	③	데이터: 오개념 45밴드 → 문항 생성 표(리터럴 62%)
+src/backend/whymath_backend/harness/needs_review_worklist.py	whymath_backend.harness.needs_review_worklist	445	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/objective_coverage.py	whymath_backend.harness.objective_coverage	797	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/openrouter_endpoints_probe.py	whymath_backend.harness.openrouter_endpoints_probe	182	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/p3_audit_qualification.py	whymath_backend.harness.p3_audit_qualification	1139	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/p3_calculus1_diff_batch.py	whymath_backend.harness.p3_calculus1_diff_batch	474	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/p3_differentiability_reach_batch.py	whymath_backend.harness.p3_differentiability_reach_batch	195	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/p3_fill_batch.py	whymath_backend.harness.p3_fill_batch	235	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/pedagogical_rubric.py	whymath_backend.harness.pedagogical_rubric	152	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t1_rubric.py, tests/golden/test_sim_metrics.py
+src/backend/whymath_backend/harness/pedagogy_pack_fidelity_eval.py	whymath_backend.harness.pedagogy_pack_fidelity_eval	296	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/pedagogy_policy_eval.py	whymath_backend.harness.pedagogy_policy_eval	235	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/permutation_combination_batch.py	whymath_backend.harness.permutation_combination_batch	178	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/pilot_kpi_baseline.py	whymath_backend.harness.pilot_kpi_baseline	925	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/polynomial_arithmetic_batch.py	whymath_backend.harness.polynomial_arithmetic_batch	185	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/polynomial_factoring_batch.py	whymath_backend.harness.polynomial_factoring_batch	170	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/probability_law_batch.py	whymath_backend.harness.probability_law_batch	201	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_bank_coverage.py	whymath_backend.harness.problem_bank_coverage	1098	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/problem_corpus_accumulate.py	whymath_backend.harness.problem_corpus_accumulate	1699	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_author_backfill.py	whymath_backend.harness.problem_corpus_author_backfill	391	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_batch.py	whymath_backend.harness.problem_corpus_batch	989	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/problem_corpus_lineage_links.py	whymath_backend.harness.problem_corpus_lineage_links	471	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_persona_fit_backfill.py	whymath_backend.harness.problem_corpus_persona_fit_backfill	318	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_rephrase.py	whymath_backend.harness.problem_corpus_rephrase	192	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_rephrase_diagnose.py	whymath_backend.harness.problem_corpus_rephrase_diagnose	319	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_rephrase_sweep.py	whymath_backend.harness.problem_corpus_rephrase_sweep	246	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_review_status_backfill.py	whymath_backend.harness.problem_corpus_review_status_backfill	472	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_round_reply.py	whymath_backend.harness.problem_corpus_round_reply	429	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_tag.py	whymath_backend.harness.problem_corpus_tag	166	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_corpus_variants.py	whymath_backend.harness.problem_corpus_variants	356	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_duplication_audit.py	whymath_backend.harness.problem_duplication_audit	1367	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_slot_backfill.py	whymath_backend.harness.problem_slot_backfill	238	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_type_backfill.py	whymath_backend.harness.problem_type_backfill	355	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/problem_type_mapping.py	whymath_backend.harness.problem_type_mapping	790	S15	보존	③	데이터: 생성기 → 문항 유형 매핑표 정본(리터럴 47%)
+src/backend/whymath_backend/harness/prompt_asset_audit.py	whymath_backend.harness.prompt_asset_audit	588	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/provider_accuracy_battle.py	whymath_backend.harness.provider_accuracy_battle	814	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/published_problem_drift_report.py	whymath_backend.harness.published_problem_drift_report	423	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/qa_item_verdicts.py	whymath_backend.harness.qa_item_verdicts	447	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/qa_pipeline.py	whymath_backend.harness.qa_pipeline	1072	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/quad_ineq_batch.py	whymath_backend.harness.quad_ineq_batch	141	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/quality_tier_moe_accuracy_battle.py	whymath_backend.harness.quality_tier_moe_accuracy_battle	1216	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/question_rederive.py	whymath_backend.harness.question_rederive	2625	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/radian_conversion_batch.py	whymath_backend.harness.radian_conversion_batch	158	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/recommendation_outcome_report.py	whymath_backend.harness.recommendation_outcome_report	161	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/rephrased_corpus_hygiene.py	whymath_backend.harness.rephrased_corpus_hygiene	155	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/residue_cross_verify_eval.py	whymath_backend.harness.residue_cross_verify_eval	509	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/residue_cross_verify_eval_v2.py	whymath_backend.harness.residue_cross_verify_eval_v2	789	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/residue_gate_demotion_battle.py	whymath_backend.harness.residue_gate_demotion_battle	1522	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/review_session.py	whymath_backend.harness.review_session	763	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/review_session_gui.py	whymath_backend.harness.review_session_gui	1315	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/review_status_domains.py	whymath_backend.harness.review_status_domains	183	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/review_status_verdict_bridge.py	whymath_backend.harness.review_status_verdict_bridge	744	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/review_timer.py	whymath_backend.harness.review_timer	211	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/reviewer_sample_package.py	whymath_backend.harness.reviewer_sample_package	576	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/root_aggregate_batch.py	whymath_backend.harness.root_aggregate_batch	132	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/sample_mean_distribution_batch.py	whymath_backend.harness.sample_mean_distribution_batch	148	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/selective_grading_demotion_eval.py	whymath_backend.harness.selective_grading_demotion_eval	732	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/sequence_sigma_batch.py	whymath_backend.harness.sequence_sigma_batch	186	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/solution_qa.py	whymath_backend.harness.solution_qa	879	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/standard_attainment_report.py	whymath_backend.harness.standard_attainment_report	642	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/surrogate_baseline_report.py	whymath_backend.harness.surrogate_baseline_report	371	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/tier1_rejection_classifier.py	whymath_backend.harness.tier1_rejection_classifier	662	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/traversal_load_probe.py	whymath_backend.harness.traversal_load_probe	706	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/university_calc1_batch.py	whymath_backend.harness.university_calc1_batch	140	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/university_calc1_chain_quotient_batch.py	whymath_backend.harness.university_calc1_chain_quotient_batch	165	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/vector_operations_batch.py	whymath_backend.harness.vector_operations_batch	161	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/visualization_reach_report.py	whymath_backend.harness.visualization_reach_report	533	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/wh1_evaluation.py	whymath_backend.harness.wh1_evaluation	1981	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_llm_policy.py	whymath_backend.harness.wh1_llm_policy	806	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_llm_seam.py	whymath_backend.harness.wh1_llm_seam	114	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_loop.py	whymath_backend.harness.wh1_loop	703	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_primary.py	whymath_backend.harness.wh1_primary	647	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_probe_supply.py	whymath_backend.harness.wh1_probe_supply	207	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_prose.py	whymath_backend.harness.wh1_prose	327	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_session.py	whymath_backend.harness.wh1_session	103	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/wh1_shadow.py	whymath_backend.harness.wh1_shadow	594	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_shadow_harvest.py	whymath_backend.harness.wh1_shadow_harvest	997	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/harness/wh1_tutor_context.py	whymath_backend.harness.wh1_tutor_context	793	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wh1_tutor_output.py	whymath_backend.harness.wh1_tutor_output	542	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/harness/wilson.py	whymath_backend.harness.wilson	61	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/__init__.py	whymath_backend.l1.atom_graph	86	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/atom_backend_concept.py	whymath_backend.l1.atom_graph.atom_backend_concept	298	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/atom_backend_edge.py	whymath_backend.l1.atom_graph.atom_backend_edge	412	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/atom_edge_retire.py	whymath_backend.l1.atom_graph.atom_edge_retire	209	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/atom_node_projection.py	whymath_backend.l1.atom_graph.atom_node_projection	347	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/axis.py	whymath_backend.l1.atom_graph.axis	118	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/dedup_candidates.py	whymath_backend.l1.atom_graph.dedup_candidates	319	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/atom_graph/embedding.py	whymath_backend.l1.atom_graph.embedding	340	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/populate.py	whymath_backend.l1.atom_graph.populate	440	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_graph/retrieval.py	whymath_backend.l1.atom_graph.retrieval	209	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/atom_probe/__init__.py	whymath_backend.l1.atom_probe	8	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/atom_probe/populate.py	whymath_backend.l1.atom_probe.populate	68	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/atom_probe/projection.py	whymath_backend.l1.atom_probe.projection	266	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_atom_crosswalk/__init__.py	whymath_backend.l1.concept_atom_crosswalk	9	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_atom_crosswalk/content_link.py	whymath_backend.l1.concept_atom_crosswalk.content_link	116	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_atom_crosswalk/populate.py	whymath_backend.l1.concept_atom_crosswalk.populate	134	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_atom_crosswalk/transfer.py	whymath_backend.l1.concept_atom_crosswalk.transfer	403	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_content/__init__.py	whymath_backend.l1.concept_content	17	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_content/lifecycle.py	whymath_backend.l1.concept_content.lifecycle	280	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_content/populate.py	whymath_backend.l1.concept_content.populate	96	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_content/projection.py	whymath_backend.l1.concept_content.projection	320	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_content/resolve.py	whymath_backend.l1.concept_content.resolve	54	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_content/review_gate.py	whymath_backend.l1.concept_content.review_gate	145	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_graph/__init__.py	whymath_backend.l1.concept_graph	71	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_graph/backend_concept.py	whymath_backend.l1.concept_graph.backend_concept	396	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_graph/backend_edge.py	whymath_backend.l1.concept_graph.backend_edge	340	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_graph/embedding.py	whymath_backend.l1.concept_graph.embedding	375	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_graph/locale.py	whymath_backend.l1.concept_graph.locale	54	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_graph/node_projection.py	whymath_backend.l1.concept_graph.node_projection	334	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_graph/populate.py	whymath_backend.l1.concept_graph.populate	148	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/concept_graph/prerequisite_guard.py	whymath_backend.l1.concept_graph.prerequisite_guard	84	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_graph/retrieval.py	whymath_backend.l1.concept_graph.retrieval	207	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_visual_style/__init__.py	whymath_backend.l1.concept_visual_style	22	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_visual_style/overlay.py	whymath_backend.l1.concept_visual_style.overlay	138	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_visualization/__init__.py	whymath_backend.l1.concept_visualization	21	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/concept_visualization/overlay.py	whymath_backend.l1.concept_visualization.overlay	127	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/curriculum/__init__.py	whymath_backend.l1.curriculum	38	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/curriculum/curriculum_loader.py	whymath_backend.l1.curriculum.curriculum_loader	606	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/curriculum/curriculum_resolve.py	whymath_backend.l1.curriculum.curriculum_resolve	120	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/curriculum/populate.py	whymath_backend.l1.curriculum.populate	120	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/embedding_primitives.py	whymath_backend.l1.embedding_primitives	237	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/embedding_provider.py	whymath_backend.l1.embedding_provider	362	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/fk_precheck.py	whymath_backend.l1.fk_precheck	110	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/formula_graph/__init__.py	whymath_backend.l1.formula_graph	22	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/formula_graph/formula_node_projection.py	whymath_backend.l1.formula_graph.formula_node_projection	236	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/formula_graph/populate.py	whymath_backend.l1.formula_graph.populate	66	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/misconception/__init__.py	whymath_backend.l1.misconception	49	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t2_misconception.py
+src/backend/whymath_backend/l1/misconception/atom_catalog.py	whymath_backend.l1.misconception.atom_catalog	157	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/misconception/catalog_loader.py	whymath_backend.l1.misconception.catalog_loader	233	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t2_misconception.py
+src/backend/whymath_backend/l1/misconception/crosslink_gate.py	whymath_backend.l1.misconception.crosslink_gate	167	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/misconception/crosslink_loader.py	whymath_backend.l1.misconception.crosslink_loader	293	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/misconception/crosslink_resolve.py	whymath_backend.l1.misconception.crosslink_resolve	328	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/misconception/populate.py	whymath_backend.l1.misconception.populate	73	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/misconception/populate_atom.py	whymath_backend.l1.misconception.populate_atom	72	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/misconception/resolve.py	whymath_backend.l1.misconception.resolve	259	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/misconception/wrong_answer_signature_table.py	whymath_backend.l1.misconception.wrong_answer_signature_table	106	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/pedagogy/__init__.py	whymath_backend.l1.pedagogy	0	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/pedagogy/compile.py	whymath_backend.l1.pedagogy.compile	143	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/pedagogy/pack_loader.py	whymath_backend.l1.pedagogy.pack_loader	239	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/pedagogy/populate.py	whymath_backend.l1.pedagogy.populate	62	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/pedagogy/unit_compiler.py	whymath_backend.l1.pedagogy.unit_compiler	367	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/problem_bank/__init__.py	whymath_backend.l1.problem_bank	42	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/problem_bank/answer_distribution.py	whymath_backend.l1.problem_bank.answer_distribution	112	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/problem_bank/derived_form_rules.py	whymath_backend.l1.problem_bank.derived_form_rules	208	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/problem_bank/embedding.py	whymath_backend.l1.problem_bank.embedding	349	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/problem_bank/persona_fit_rules.py	whymath_backend.l1.problem_bank.persona_fit_rules	313	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/problem_bank/populate.py	whymath_backend.l1.problem_bank.populate	1098	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/problem_bank/probe_candidates.py	whymath_backend.l1.problem_bank.probe_candidates	251	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/problem_bank/provenance_gate.py	whymath_backend.l1.problem_bank.provenance_gate	142	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/problem_bank/signature_tagger.py	whymath_backend.l1.problem_bank.signature_tagger	91	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/problem_type_graph/__init__.py	whymath_backend.l1.problem_type_graph	22	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/problem_type_graph/populate.py	whymath_backend.l1.problem_type_graph.populate	66	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/problem_type_graph/problem_type_node_projection.py	whymath_backend.l1.problem_type_graph.problem_type_node_projection	208	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/rights/attribution.py	whymath_backend.l1.rights.attribution	179	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/rights/gateway.py	whymath_backend.l1.rights.gateway	181	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/rights/integration.py	whymath_backend.l1.rights.integration	98	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/rights/policy_engine.py	whymath_backend.l1.rights.policy_engine	265	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/skill_graph/__init__.py	whymath_backend.l1.skill_graph	22	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/skill_graph/populate.py	whymath_backend.l1.skill_graph.populate	66	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/skill_graph/resolve.py	whymath_backend.l1.skill_graph.resolve	40	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/skill_graph/skill_node_projection.py	whymath_backend.l1.skill_graph.skill_node_projection	212	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/__init__.py	whymath_backend.l1.standards	39	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/standards/alignment_query.py	whymath_backend.l1.standards.alignment_query	657	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/standards/anchor_registry.py	whymath_backend.l1.standards.anchor_registry	344	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/criteria_loader.py	whymath_backend.l1.standards.criteria_loader	453	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/learning_map.py	whymath_backend.l1.standards.learning_map	382	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/phase3_coverage.py	whymath_backend.l1.standards.phase3_coverage	1806	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/phase3_remediation_spec.py	whymath_backend.l1.standards.phase3_remediation_spec	179	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/phase3_scope.py	whymath_backend.l1.standards.phase3_scope	872	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/phase3_slot_rules.py	whymath_backend.l1.standards.phase3_slot_rules	256	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/phase3_stem_fold.py	whymath_backend.l1.standards.phase3_stem_fold	77	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/standards/populate.py	whymath_backend.l1.standards.populate	97	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/standards/standard_loader.py	whymath_backend.l1.standards.standard_loader	499	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l1/strategy_graph/__init__.py	whymath_backend.l1.strategy_graph	23	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/strategy_graph/populate.py	whymath_backend.l1.strategy_graph.populate	76	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l1/strategy_graph/strategy_node_projection.py	whymath_backend.l1.strategy_graph.strategy_node_projection	213	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l2/__init__.py	whymath_backend.l2	151	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t3_bkt.py
+src/backend/whymath_backend/l2/ability_estimation.py	whymath_backend.l2.ability_estimation	170	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/ability_snapshot_capture.py	whymath_backend.l2.ability_snapshot_capture	141	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/ability_tracking.py	whymath_backend.l2.ability_tracking	106	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/assessment_evidence.py	whymath_backend.l2.assessment_evidence	119	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/attempt_skill_event.py	whymath_backend.l2.attempt_skill_event	179	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/attempt_version_pin.py	whymath_backend.l2.attempt_version_pin	130	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/axis_exclusions.py	whymath_backend.l2.axis_exclusions	62	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/bkt.py	whymath_backend.l2.bkt	179	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t3_bkt.py
+src/backend/whymath_backend/l2/calibrate_items.py	whymath_backend.l2.calibrate_items	294	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l2/concept_diagnosis.py	whymath_backend.l2.concept_diagnosis	195	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/concept_exposure.py	whymath_backend.l2.concept_exposure	79	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l2/evidence_event_store.py	whymath_backend.l2.evidence_event_store	124	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l2/irt.py	whymath_backend.l2.irt	667	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/item_calibration.py	whymath_backend.l2.item_calibration	334	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learner_state.py	whymath_backend.l2.learner_state	682	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learner_state_store.py	whymath_backend.l2.learner_state_store	233	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_event_trace.py	whymath_backend.l2.learning_event_trace	1250	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_metrics_rollup.py	whymath_backend.l2.learning_metrics_rollup	914	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_path.py	whymath_backend.l2.learning_path	320	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_session_writer.py	whymath_backend.l2.learning_session_writer	366	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_state_evidence.py	whymath_backend.l2.learning_state_evidence	185	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_state_machine.py	whymath_backend.l2.learning_state_machine	492	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_state_policy.py	whymath_backend.l2.learning_state_policy	273	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/learning_state_recommendation.py	whymath_backend.l2.learning_state_recommendation	788	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/mastery_contract.py	whymath_backend.l2.mastery_contract	391	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/mastery_estimators.py	whymath_backend.l2.mastery_estimators	155	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/mastery_tracking.py	whymath_backend.l2.mastery_tracking	404	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/next_problem_selection.py	whymath_backend.l2.next_problem_selection	754	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/pedagogy_evidence.py	whymath_backend.l2.pedagogy_evidence	264	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/prerequisite_recommendation.py	whymath_backend.l2.prerequisite_recommendation	527	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/recommendation_contract.py	whymath_backend.l2.recommendation_contract	576	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/recommendation_evidence.py	whymath_backend.l2.recommendation_evidence	370	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/recommendation_policy.py	whymath_backend.l2.recommendation_policy	1118	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/recommendation_reason.py	whymath_backend.l2.recommendation_reason	87	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/remediation_policy.py	whymath_backend.l2.remediation_policy	211	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/review_queue.py	whymath_backend.l2.review_queue	176	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/skill_mastery_tracking.py	whymath_backend.l2.skill_mastery_tracking	336	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/strong_concept_recommendation.py	whymath_backend.l2.strong_concept_recommendation	163	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/target_progress.py	whymath_backend.l2.target_progress	222	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l2/weak_concept_recommendation.py	whymath_backend.l2.weak_concept_recommendation	283	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/cache/__init__.py	whymath_backend.l3.cache	22	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/cache/redis_cache.py	whymath_backend.l3.cache.redis_cache	415	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/cross_verify.py	whymath_backend.l3.cross_verify	1186	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/curriculum_notation_gate.py	whymath_backend.l3.curriculum_notation_gate	682	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/data_grade_defaults.py	whymath_backend.l3.data_grade_defaults	82	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/dsl/__init__.py	whymath_backend.l3.dsl	44	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/dsl/compiler.py	whymath_backend.l3.dsl.compiler	148	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/dsl/math_verifier.py	whymath_backend.l3.dsl.math_verifier	196	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/dsl/models.py	whymath_backend.l3.dsl.models	344	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/dsl/quality_gate.py	whymath_backend.l3.dsl.quality_gate	57	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/dsl/repair.py	whymath_backend.l3.dsl.repair	115	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/dsl/validators.py	whymath_backend.l3.dsl.validators	231	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/dsl/variable_engine.py	whymath_backend.l3.dsl.variable_engine	167	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/__init__.py	whymath_backend.l3.equivalent	44	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/acceptance.py	whymath_backend.l3.equivalent.acceptance	640	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/authoring_guard.py	whymath_backend.l3.equivalent.authoring_guard	720	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/binomial_distribution_skeleton_generator.py	whymath_backend.l3.equivalent.binomial_distribution_skeleton_generator	240	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/calculus1_integral_skeleton_generator.py	whymath_backend.l3.equivalent.calculus1_integral_skeleton_generator	381	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/calculus2_trig_integral_skeleton_generator.py	whymath_backend.l3.equivalent.calculus2_trig_integral_skeleton_generator	313	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/calculus_chain_quotient_rule_skeleton_generator.py	whymath_backend.l3.equivalent.calculus_chain_quotient_rule_skeleton_generator	441	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/calculus_product_rule_skeleton_generator.py	whymath_backend.l3.equivalent.calculus_product_rule_skeleton_generator	284	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/calculus_skeleton_generator.py	whymath_backend.l3.equivalent.calculus_skeleton_generator	1218	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/canonicalize.py	whymath_backend.l3.equivalent.canonicalize	137	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/combination_binomial_skeleton_generator.py	whymath_backend.l3.equivalent.combination_binomial_skeleton_generator	376	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/complex_number_arithmetic_skeleton_generator.py	whymath_backend.l3.equivalent.complex_number_arithmetic_skeleton_generator	292	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/conceptual_count_mc_generator.py	whymath_backend.l3.equivalent.conceptual_count_mc_generator	895	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/conic_section_focus_skeleton_generator.py	whymath_backend.l3.equivalent.conic_section_focus_skeleton_generator	314	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/coordinate_geometry_skeleton_generator.py	whymath_backend.l3.equivalent.coordinate_geometry_skeleton_generator	467	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/counterexample_fuzz.py	whymath_backend.l3.equivalent.counterexample_fuzz	473	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/defect_seeder.py	whymath_backend.l3.equivalent.defect_seeder	329	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/difficulty.py	whymath_backend.l3.equivalent.difficulty	138	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/discrete_expected_value_skeleton_generator.py	whymath_backend.l3.equivalent.discrete_expected_value_skeleton_generator	238	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/elementary_addsub_skeleton_generator.py	whymath_backend.l3.equivalent.elementary_addsub_skeleton_generator	266	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/elementary_area_measure_skeleton_generator.py	whymath_backend.l3.equivalent.elementary_area_measure_skeleton_generator	421	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/elementary_division_remainder_skeleton_generator.py	whymath_backend.l3.equivalent.elementary_division_remainder_skeleton_generator	234	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/elementary_gcd_lcm_skeleton_generator.py	whymath_backend.l3.equivalent.elementary_gcd_lcm_skeleton_generator	230	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/elementary_rounding_skeleton_generator.py	whymath_backend.l3.equivalent.elementary_rounding_skeleton_generator	270	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/elementary_volume_measure_skeleton_generator.py	whymath_backend.l3.equivalent.elementary_volume_measure_skeleton_generator	535	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/exp_log_skeleton_generator.py	whymath_backend.l3.equivalent.exp_log_skeleton_generator	452	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/finite_probability_skeleton_generator.py	whymath_backend.l3.equivalent.finite_probability_skeleton_generator	301	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/generator.py	whymath_backend.l3.equivalent.generator	192	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/highschool_quotient_rule_skeleton_generator.py	whymath_backend.l3.equivalent.highschool_quotient_rule_skeleton_generator	276	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/inductive_sequence_skeleton_generator.py	whymath_backend.l3.equivalent.inductive_sequence_skeleton_generator	353	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/latex_gate.py	whymath_backend.l3.equivalent.latex_gate	88	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_v1_legacy.py
+src/backend/whymath_backend/l3/equivalent/linear_function_value_skeleton_generator.py	whymath_backend.l3.equivalent.linear_function_value_skeleton_generator	239	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/linear_inequality_system_skeleton_generator.py	whymath_backend.l3.equivalent.linear_inequality_system_skeleton_generator	298	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/llm_generator.py	whymath_backend.l3.equivalent.llm_generator	1339	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/matrix_ops_skeleton_generator.py	whymath_backend.l3.equivalent.matrix_ops_skeleton_generator	322	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/measurement_unit_conversion_skeleton_generator.py	whymath_backend.l3.equivalent.measurement_unit_conversion_skeleton_generator	254	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/misconception_eval_mc_generator.py	whymath_backend.l3.equivalent.misconception_eval_mc_generator	2310	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/orchestrator.py	whymath_backend.l3.equivalent.orchestrator	520	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/p3_diff_defect_seeder.py	whymath_backend.l3.equivalent.p3_diff_defect_seeder	1689	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_differentiability_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_differentiability_skeleton_generator	1538	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_differential_coefficient_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_differential_coefficient_skeleton_generator	629	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_equation_application_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_equation_application_skeleton_generator	1654	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_expr.py	whymath_backend.l3.equivalent.p3_diff_expr	328	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_graph_shape_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_graph_shape_skeleton_generator	1763	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_mean_value_theorem_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_mean_value_theorem_skeleton_generator	1720	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_monotonicity_extremum_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_monotonicity_extremum_skeleton_generator	315	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_motion_word_problem_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_motion_word_problem_skeleton_generator	417	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_polynomial_rules_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_polynomial_rules_skeleton_generator	1271	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_power_derivative_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_power_derivative_skeleton_generator	1015	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_power_pattern_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_power_pattern_skeleton_generator	303	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_shortcut_guard.py	whymath_backend.l3.equivalent.p3_diff_shortcut_guard	4031	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_skeleton_base.py	whymath_backend.l3.equivalent.p3_diff_skeleton_base	749	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_solution_steps.py	whymath_backend.l3.equivalent.p3_diff_solution_steps	714	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_tangent_line_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_tangent_line_skeleton_generator	1916	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_text_scanner.py	whymath_backend.l3.equivalent.p3_diff_text_scanner	381	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/p3_diff_velocity_acceleration_skeleton_generator.py	whymath_backend.l3.equivalent.p3_diff_velocity_acceleration_skeleton_generator	1475	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/permutation_combination_skeleton_generator.py	whymath_backend.l3.equivalent.permutation_combination_skeleton_generator	371	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/polynomial_arithmetic_skeleton_generator.py	whymath_backend.l3.equivalent.polynomial_arithmetic_skeleton_generator	325	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/polynomial_factoring_skeleton_generator.py	whymath_backend.l3.equivalent.polynomial_factoring_skeleton_generator	292	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/probability_law_skeleton_generator.py	whymath_backend.l3.equivalent.probability_law_skeleton_generator	505	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/quadratic_inequality_boundary_skeleton_generator.py	whymath_backend.l3.equivalent.quadratic_inequality_boundary_skeleton_generator	267	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/radian_conversion_skeleton_generator.py	whymath_backend.l3.equivalent.radian_conversion_skeleton_generator	253	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/rephrase.py	whymath_backend.l3.equivalent.rephrase	446	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/rephrase_hygiene.py	whymath_backend.l3.equivalent.rephrase_hygiene	255	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/retag.py	whymath_backend.l3.equivalent.retag	133	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/root_aggregate_skeleton_generator.py	whymath_backend.l3.equivalent.root_aggregate_skeleton_generator	301	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/sample_mean_distribution_skeleton_generator.py	whymath_backend.l3.equivalent.sample_mean_distribution_skeleton_generator	232	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/sequence_sigma_skeleton_generator.py	whymath_backend.l3.equivalent.sequence_sigma_skeleton_generator	466	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/sequence_skeleton_generator.py	whymath_backend.l3.equivalent.sequence_skeleton_generator	436	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/sequence_sum_skeleton_generator.py	whymath_backend.l3.equivalent.sequence_sum_skeleton_generator	428	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/skeleton_generator.py	whymath_backend.l3.equivalent.skeleton_generator	813	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/structural_dedup.py	whymath_backend.l3.equivalent.structural_dedup	312	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/trig_equation_skeleton_generator.py	whymath_backend.l3.equivalent.trig_equation_skeleton_generator	287	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/trig_skeleton_generator.py	whymath_backend.l3.equivalent.trig_skeleton_generator	291	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/equivalent/variants.py	whymath_backend.l3.equivalent.variants	624	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/vector_operations_skeleton_generator.py	whymath_backend.l3.equivalent.vector_operations_skeleton_generator	451	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/equivalent/verify_bypass.py	whymath_backend.l3.equivalent.verify_bypass	303	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/escalation_defaults.py	whymath_backend.l3.escalation_defaults	43	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/exact_value.py	whymath_backend.l3.exact_value	110	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/finite_probability.py	whymath_backend.l3.finite_probability	590	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/generation_seed.py	whymath_backend.l3.generation_seed	160	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/isolated_call.py	whymath_backend.l3.isolated_call	486	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/multi_solution.py	whymath_backend.l3.multi_solution	1329	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/notation_coverage.py	whymath_backend.l3.notation_coverage	827	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/__init__.py	whymath_backend.l3.pedagogy	14	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/pedagogy/analogy_checker.py	whymath_backend.l3.pedagogy.analogy_checker	240	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t3r_leak.py
+src/backend/whymath_backend/l3/pedagogy/analogy_demand.py	whymath_backend.l3.pedagogy.analogy_demand	311	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/analogy_generator.py	whymath_backend.l3.pedagogy.analogy_generator	563	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/diag_item_projector.py	whymath_backend.l3.pedagogy.diag_item_projector	368	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/example_generator.py	whymath_backend.l3.pedagogy.example_generator	288	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/explanation_checker.py	whymath_backend.l3.pedagogy.explanation_checker	95	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/explanation_generator.py	whymath_backend.l3.pedagogy.explanation_generator	396	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/prescreen.py	whymath_backend.l3.pedagogy.prescreen	133	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/review.py	whymath_backend.l3.pedagogy.review	192	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pedagogy/slot_generator.py	whymath_backend.l3.pedagogy.slot_generator	264	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pipeline.py	whymath_backend.l3.pipeline	432	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/pregenerate/__init__.py	whymath_backend.l3.pregenerate	56	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/pregenerate/__main__.py	whymath_backend.l3.pregenerate.__main__	188	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/pregenerate/models.py	whymath_backend.l3.pregenerate.models	140	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/pregenerate/prewarmer.py	whymath_backend.l3.pregenerate.prewarmer	359	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/pregenerate/provenance_bridge.py	whymath_backend.l3.pregenerate.provenance_bridge	288	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/pregenerate/validator.py	whymath_backend.l3.pregenerate.validator	896	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/problem_metadata_evidence.py	whymath_backend.l3.problem_metadata_evidence	164	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/problem_publish_gate.py	whymath_backend.l3.problem_publish_gate	935	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/prompt_assets.py	whymath_backend.l3.prompt_assets	236	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/publish_gate.py	whymath_backend.l3.publish_gate	991	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/queue/__init__.py	whymath_backend.l3.queue	19	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/queue/celery_app.py	whymath_backend.l3.queue.celery_app	113	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/queue/celery_job_queue.py	whymath_backend.l3.queue.celery_job_queue	249	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/queue/tasks.py	whymath_backend.l3.queue.tasks	213	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/render/__init__.py	whymath_backend.l3.render	70	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/render/adapter.py	whymath_backend.l3.render.adapter	152	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/render/adapters.py	whymath_backend.l3.render.adapters	345	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/render/assessment_bank.py	whymath_backend.l3.render.assessment_bank	173	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/render/dsl.py	whymath_backend.l3.render.dsl	183	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/render/registry.py	whymath_backend.l3.render.registry	78	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/sequence_induction.py	whymath_backend.l3.sequence_induction	613	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/solution_path.py	whymath_backend.l3.solution_path	267	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l3/solution_path_store.py	whymath_backend.l3.solution_path_store	121	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/solution_set.py	whymath_backend.l3.solution_set	457	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/speech.py	whymath_backend.l3.speech	490	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/speech_parse.py	whymath_backend.l3.speech_parse	449	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/statistical_claim.py	whymath_backend.l3.statistical_claim	664	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/symbolic_equivalence.py	whymath_backend.l3.symbolic_equivalence	433	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_final_answer.py
+src/backend/whymath_backend/l3/trace/__init__.py	whymath_backend.l3.trace	13	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/trace/langfuse_sink.py	whymath_backend.l3.trace.langfuse_sink	306	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/verification_tier.py	whymath_backend.l3.verification_tier	129	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/verifier.py	whymath_backend.l3.verifier	587	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/verify_answer.py	whymath_backend.l3.verify_answer	3471	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/verify_answer_form.py	whymath_backend.l3.verify_answer_form	145	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/verify_final_answer.py	whymath_backend.l3.verify_final_answer	320	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_final_answer.py, tests/golden/characterization/test_t2r_grade.py
+src/backend/whymath_backend/l3/verify_solution.py	whymath_backend.l3.verify_solution	939	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_t3r_leak.py, tests/golden/test_t3r_guard.py
+src/backend/whymath_backend/l3/verify_step.py	whymath_backend.l3.verify_step	491	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/visualization.py	whymath_backend.l3.visualization	338	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l3/viz_eval.py	whymath_backend.l3.viz_eval	400	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/__init__.py	whymath_backend.l4	111	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/calibration_coaching.py	whymath_backend.l4.calibration_coaching	75	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/completion.py	whymath_backend.l4.completion	265	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/content_supply.py	whymath_backend.l4.content_supply	681	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/hint_content/__init__.py	whymath_backend.l4.hint_content	14	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/hint_content/cu_hint_pass.py	whymath_backend.l4.hint_content.cu_hint_pass	1559	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/hint_content/cu_hint_prompts.py	whymath_backend.l4.hint_content.cu_hint_prompts	166	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/hint_content/gates.py	whymath_backend.l4.hint_content.gates	321	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/hint_content/generator.py	whymath_backend.l4.hint_content.generator	279	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/hint_content/models.py	whymath_backend.l4.hint_content.models	208	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/hint_content/populate.py	whymath_backend.l4.hint_content.populate	268	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/hint_content/store.py	whymath_backend.l4.hint_content.store	533	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/hint_deferral.py	whymath_backend.l4.hint_deferral	257	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/learning_scene.py	whymath_backend.l4.learning_scene	374	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/lthc/__init__.py	whymath_backend.l4.lthc	12	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/lthc/adapt.py	whymath_backend.l4.lthc.adapt	143	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/lthc/models.py	whymath_backend.l4.lthc.models	54	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/metacognitive_trigger.py	whymath_backend.l4.metacognitive_trigger	350	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/__init__.py	whymath_backend.l4.misconception	98	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/anchor_seat_gap.py	whymath_backend.l4.misconception.anchor_seat_gap	268	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/answer_signature.py	whymath_backend.l4.misconception.answer_signature	373	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/attempt_hypothesis_policy.py	whymath_backend.l4.misconception.attempt_hypothesis_policy	114	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/audit.py	whymath_backend.l4.misconception.audit	240	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/catalog.py	whymath_backend.l4.misconception.catalog	1158	S15	보존	③	데이터: 오개념 카탈로그(리터럴 85%)
+src/backend/whymath_backend/l4/misconception/combined.py	whymath_backend.l4.misconception.combined	130	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/crosslink_candidates.py	whymath_backend.l4.misconception.crosslink_candidates	170	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_coverage.py	whymath_backend.l4.misconception.crosslink_coverage	316	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_demotion_seeder.py	whymath_backend.l4.misconception.crosslink_demotion_seeder	95	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_machine_reject.py	whymath_backend.l4.misconception.crosslink_machine_reject	160	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_review.py	whymath_backend.l4.misconception.crosslink_review	279	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_review_aid.py	whymath_backend.l4.misconception.crosslink_review_aid	482	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_shadow.py	whymath_backend.l4.misconception.crosslink_shadow	181	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/crosslink_shadow_harvest.py	whymath_backend.l4.misconception.crosslink_shadow_harvest	236	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_standard_signal.py	whymath_backend.l4.misconception.crosslink_standard_signal	107	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/crosslink_triage.py	whymath_backend.l4.misconception.crosslink_triage	360	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/derivative_signature.py	whymath_backend.l4.misconception.derivative_signature	765	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/diagnose.py	whymath_backend.l4.misconception.diagnose	496	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_misconception_engine.py
+src/backend/whymath_backend/l4/misconception/distractor.py	whymath_backend.l4.misconception.distractor	170	S15	보존	③	데이터: 오개념 op-code 카탈로그(리터럴 56%)
+src/backend/whymath_backend/l4/misconception/distractor_link.py	whymath_backend.l4.misconception.distractor_link	172	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/evidence_store.py	whymath_backend.l4.misconception.evidence_store	281	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/hypothesis.py	whymath_backend.l4.misconception.hypothesis	315	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_misconception_engine.py, tests/golden/characterization/test_rs_polya_socratic.py
+src/backend/whymath_backend/l4/misconception/hypothesis_store.py	whymath_backend.l4.misconception.hypothesis_store	355	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/intervene.py	whymath_backend.l4.misconception.intervene	135	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_misconception_engine.py
+src/backend/whymath_backend/l4/misconception/judge.py	whymath_backend.l4.misconception.judge	270	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/judge_prompts.py	whymath_backend.l4.misconception.judge_prompts	92	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/judge_seam.py	whymath_backend.l4.misconception.judge_seam	118	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/judge_shadow_harvest.py	whymath_backend.l4.misconception.judge_shadow_harvest	186	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/match_gate.py	whymath_backend.l4.misconception.match_gate	172	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/models.py	whymath_backend.l4.misconception.models	271	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/probe_selection.py	whymath_backend.l4.misconception.probe_selection	251	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/probes.py	whymath_backend.l4.misconception.probes	162	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/remediation_strategy.py	whymath_backend.l4.misconception.remediation_strategy	298	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/semantic/__init__.py	whymath_backend.l4.misconception.semantic	65	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/semantic/index.py	whymath_backend.l4.misconception.semantic.index	138	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/semantic/matcher.py	whymath_backend.l4.misconception.semantic.matcher	256	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/semantic/pgvector_index.py	whymath_backend.l4.misconception.semantic.pgvector_index	275	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/semantic/populate.py	whymath_backend.l4.misconception.semantic.populate	43	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/semantic/provider.py	whymath_backend.l4.misconception.semantic.provider	28	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/semantic_eval.py	whymath_backend.l4.misconception.semantic_eval	1111	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/semantic_shadow_harvest.py	whymath_backend.l4.misconception.semantic_shadow_harvest	184	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception/shadow.py	whymath_backend.l4.misconception.shadow	249	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/validate.py	whymath_backend.l4.misconception.validate	99	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/visualize.py	whymath_backend.l4.misconception.visualize	86	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/warmstart.py	whymath_backend.l4.misconception.warmstart	267	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/wrong_form_match.py	whymath_backend.l4.misconception.wrong_form_match	179	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/misconception/wrong_form_shadow_harvest.py	whymath_backend.l4.misconception.wrong_form_shadow_harvest	181	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/misconception_review_coaching.py	whymath_backend.l4.misconception_review_coaching	109	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/models.py	whymath_backend.l4.models	228	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_polya_socratic.py
+src/backend/whymath_backend/l4/pedagogy/__init__.py	whymath_backend.l4.pedagogy	21	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/pedagogy/adaptive/__init__.py	whymath_backend.l4.pedagogy.adaptive	41	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/pedagogy/adaptive/effectiveness.py	whymath_backend.l4.pedagogy.adaptive.effectiveness	215	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/pedagogy/adaptive/policy.py	whymath_backend.l4.pedagogy.adaptive.policy	156	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/pedagogy/age_band_explanation.py	whymath_backend.l4.pedagogy.age_band_explanation	127	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/pedagogy/k_type_resolver.py	whymath_backend.l4.pedagogy.k_type_resolver	91	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/pedagogy/mode_guard.py	whymath_backend.l4.pedagogy.mode_guard	205	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/pedagogy/pack_registry.py	whymath_backend.l4.pedagogy.pack_registry	85	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/pedagogy/prompt_assembler.py	whymath_backend.l4.pedagogy.prompt_assembler	201	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/pedagogy/runtime_selector.py	whymath_backend.l4.pedagogy.runtime_selector	530	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/pedagogy/strategy_registry.py	whymath_backend.l4.pedagogy.strategy_registry	104	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/polya/__init__.py	whymath_backend.l4.polya	25	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_polya_socratic.py
+src/backend/whymath_backend/l4/polya/engine.py	whymath_backend.l4.polya.engine	155	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/polya/prompts.py	whymath_backend.l4.polya.prompts	158	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/polya/transitions.py	whymath_backend.l4.polya.transitions	124	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/prerequisite_coaching.py	whymath_backend.l4.prerequisite_coaching	84	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/scene_generation.py	whymath_backend.l4.scene_generation	435	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/session_recall.py	whymath_backend.l4.session_recall	88	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/socratic/__init__.py	whymath_backend.l4.socratic	21	S15	보존	①′	tests/golden이 직접 import: tests/golden/characterization/test_rs_polya_socratic.py
+src/backend/whymath_backend/l4/socratic/categories.py	whymath_backend.l4.socratic.categories	58	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/socratic/select.py	whymath_backend.l4.socratic.select	156	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/solution_coaching.py	whymath_backend.l4.solution_coaching	353	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/speech/__init__.py	whymath_backend.l4.speech	31	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/speech/profiles.py	whymath_backend.l4.speech.profiles	71	S15	보존	③	데이터: 학년별 낭독 프로파일 값(리터럴 77%)
+src/backend/whymath_backend/l4/speech/symbols.py	whymath_backend.l4.speech.symbols	205	S15	보존	③	데이터: 기호→한국어 낭독 사전(리터럴 84%)
+src/backend/whymath_backend/l4/step_shadow.py	whymath_backend.l4.step_shadow	142	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/step_shadow_eval.py	whymath_backend.l4.step_shadow_eval	332	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/step_shadow_harvest.py	whymath_backend.l4.step_shadow_harvest	132	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l4/subject_adapter_math.py	whymath_backend.l4.subject_adapter_math	367	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/tone_filter.py	whymath_backend.l4.tone_filter	41	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l4/turn_meta.py	whymath_backend.l4.turn_meta	356	S15	보존	②′	4단계 지시서 spec_phase4.md: S80(규칙 분류기 classify_student_intent와 섀도 나란히 기록 · spec_phase4 65행·82행)
+src/backend/whymath_backend/l4/visualization_policy.py	whymath_backend.l4.visualization_policy	76	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/__init__.py	whymath_backend.l5	18	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/__init__.py	whymath_backend.l5.ocr	92	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/assemble.py	whymath_backend.l5.ocr.assemble	139	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/detect.py	whymath_backend.l5.ocr.detect	251	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/factory.py	whymath_backend.l5.ocr.factory	146	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/pipeline.py	whymath_backend.l5.ocr.pipeline	107	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/recognize.py	whymath_backend.l5.ocr.recognize	428	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/router.py	whymath_backend.l5.ocr.router	237	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/text_segmentation.py	whymath_backend.l5.ocr.text_segmentation	95	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l5/ocr/verify.py	whymath_backend.l5.ocr.verify	121	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/l6/__init__.py	whymath_backend.l6	142	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/_shared.py	whymath_backend.l6._shared	207	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/blueprint/__init__.py	whymath_backend.l6.blueprint	58	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/blueprint/assembly.py	whymath_backend.l6.blueprint.assembly	578	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/gifted/__init__.py	whymath_backend.l6.gifted	41	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/gifted/gating.py	whymath_backend.l6.gifted.gating	233	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/metacognition/__init__.py	whymath_backend.l6.metacognition	39	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/metacognition/gating.py	whymath_backend.l6.metacognition.gating	220	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/retake/__init__.py	whymath_backend.l6.retake	33	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/retake/gating.py	whymath_backend.l6.retake.gating	192	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/school_progress/__init__.py	whymath_backend.l6.school_progress	38	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/school_progress/gating.py	whymath_backend.l6.school_progress.gating	357	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/suneung/__init__.py	whymath_backend.l6.suneung	70	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/suneung/gating.py	whymath_backend.l6.suneung.gating	244	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/suneung/recommendation.py	whymath_backend.l6.suneung.recommendation	126	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/suneung/scope.py	whymath_backend.l6.suneung.scope	141	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/thinking/__init__.py	whymath_backend.l6.thinking	42	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/l6/thinking/gating.py	whymath_backend.l6.thinking.gating	258	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/lang/__init__.py	whymath_backend.lang	16	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/lang/josa.py	whymath_backend.lang.josa	259	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/ops/__init__.py	whymath_backend.ops	6	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/ops/account_bootstrap_cli.py	whymath_backend.ops.account_bootstrap_cli	261	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/admin_guard_audit.py	whymath_backend.ops.admin_guard_audit	102	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/alert_delivery.py	whymath_backend.ops.alert_delivery	187	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/ops/atom_graph_prod_parity.py	whymath_backend.ops.atom_graph_prod_parity	898	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/corpus_provenance_sidecar.py	whymath_backend.ops.corpus_provenance_sidecar	422	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/cost_probe.py	whymath_backend.ops.cost_probe	713	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/cost_report.py	whymath_backend.ops.cost_report	826	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/critical_defect_collector.py	whymath_backend.ops.critical_defect_collector	569	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/db_host_reachability.py	whymath_backend.ops.db_host_reachability	434	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/declared_unwired_audit.py	whymath_backend.ops.declared_unwired_audit	2321	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/dialogue_encryption_preflight.py	whymath_backend.ops.dialogue_encryption_preflight	367	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/g3_content_measures.py	whymath_backend.ops.g3_content_measures	1517	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/generation_recall.py	whymath_backend.ops.generation_recall	552	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/hint_human_verdicts.py	whymath_backend.ops.hint_human_verdicts	754	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/hit_cu_metrics.py	whymath_backend.ops.hit_cu_metrics	1384	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/integrity_violations_gate.py	whymath_backend.ops.integrity_violations_gate	593	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/live_preflight.py	whymath_backend.ops.live_preflight	684	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/log_scrubber.py	whymath_backend.ops.log_scrubber	253	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/ops/loop_kpi_gate.py	whymath_backend.ops.loop_kpi_gate	1743	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/loop_kpi_sample_load.py	whymath_backend.ops.loop_kpi_sample_load	487	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/ngram_overlap_report.py	whymath_backend.ops.ngram_overlap_report	461	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/observation_report_runner.py	whymath_backend.ops.observation_report_runner	389	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/operator_token_cli.py	whymath_backend.ops.operator_token_cli	425	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/pedagogy_content_slot_reach_report.py	whymath_backend.ops.pedagogy_content_slot_reach_report	222	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/phase1_structure_report.py	whymath_backend.ops.phase1_structure_report	365	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/phase3_metrics.py	whymath_backend.ops.phase3_metrics	2149	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/phase3_remediation.py	whymath_backend.ops.phase3_remediation	735	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/provenance_audit.py	whymath_backend.ops.provenance_audit	628	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/qa_confusion_matrix.py	whymath_backend.ops.qa_confusion_matrix	1070	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/recommendation_reach_report.py	whymath_backend.ops.recommendation_reach_report	1056	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/repeat_recommendation_report.py	whymath_backend.ops.repeat_recommendation_report	766	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/role_grant_cli.py	whymath_backend.ops.role_grant_cli	379	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/service_health.py	whymath_backend.ops.service_health	528	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/ops/uptime_probe.py	whymath_backend.ops.uptime_probe	478	S15	보존	②′	4단계 지시서 spec_phase4.md: S78(기존 프로브는 보조로 둔다 · spec_phase4 84행)
+src/backend/whymath_backend/ops/validation_scorecard.py	whymath_backend.ops.validation_scorecard	1139	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/weekly_metrics_report.py	whymath_backend.ops.weekly_metrics_report	1269	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/ops/wh1_shadow_probe.py	whymath_backend.ops.wh1_shadow_probe	486	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/privacy/__init__.py	whymath_backend.privacy	45	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/privacy/audit.py	whymath_backend.privacy.audit	284	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/privacy/authorize.py	whymath_backend.privacy.authorize	84	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/privacy/dialogue_content_backfill.py	whymath_backend.privacy.dialogue_content_backfill	171	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/privacy/erasure.py	whymath_backend.privacy.erasure	461	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/privacy/export.py	whymath_backend.privacy.export	480	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/privacy/retention.py	whymath_backend.privacy.retention	346	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/privacy/retention_purge_cli.py	whymath_backend.privacy.retention_purge_cli	80	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/privacy/student_work_backfill.py	whymath_backend.privacy.student_work_backfill	336	S15	보존	Kiki 결정 3(2026-12-10)	미성년자 데이터 보존·파기 경로 — 옛 서비스 꺼짐을 확인하는 대신 보존(법령 축)
+src/backend/whymath_backend/schema/analytics_event.py	whymath_backend.schema.analytics_event	132	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/schema/answer_form.py	whymath_backend.schema.answer_form	128	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/assessment_evidence.py	whymath_backend.schema.assessment_evidence	378	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/auth.py	whymath_backend.schema.auth	81	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/cms_access.py	whymath_backend.schema.cms_access	127	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/schema/concept_lifecycle.py	whymath_backend.schema.concept_lifecycle	101	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/schema/corpus_provenance.py	whymath_backend.schema.corpus_provenance	64	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/schema/event_data_contract.py	whymath_backend.schema.event_data_contract	356	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/learning_loop_contract.py	whymath_backend.schema.learning_loop_contract	383	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/mastery_contract.py	whymath_backend.schema.mastery_contract	350	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/pedagogy_pack.py	whymath_backend.schema.pedagogy_pack	210	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/pedagogy_strategy.py	whymath_backend.schema.pedagogy_strategy	263	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/problem_metadata.py	whymath_backend.schema.problem_metadata	335	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/schema/review_transition.py	whymath_backend.schema.review_transition	303	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/speech.py	whymath_backend.schema.speech	233	S15	보존	③ 폐포	보존 모듈(③)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/subject_adapter.py	whymath_backend.schema.subject_adapter	341	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/unit_dsl.py	whymath_backend.schema.unit_dsl	157	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/schema/verification_capabilities.py	whymath_backend.schema.verification_capabilities	417	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/version_lifecycle.py	whymath_backend.schema.version_lifecycle	167	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/schema/wrong_answer_signature.py	whymath_backend.schema.wrong_answer_signature	136	S15	보존	①′ 폐포	보존 모듈(①′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/security.py	whymath_backend.security	159	S15	보존	②′ 폐포	보존 모듈(②′)이 import한다 — 지우면 보존 모듈이 깨진다(조상 패키지 __init__ 포함)
+src/backend/whymath_backend/whs/__init__.py	whymath_backend.whs	191	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/baseline.py	whymath_backend.whs.baseline	245	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/corpus_replay.py	whymath_backend.whs.corpus_replay	503	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/dead_end_store.py	whymath_backend.whs.dead_end_store	100	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/harness.py	whymath_backend.whs.harness	533	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/lemma_store.py	whymath_backend.whs.lemma_store	100	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/node_store.py	whymath_backend.whs.node_store	200	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/path_promotion.py	whymath_backend.whs.path_promotion	642	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/prm_builder.py	whymath_backend.whs.prm_builder	297	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/prm_builder_export_cli.py	whymath_backend.whs.prm_builder_export_cli	187	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/self_evolution.py	whymath_backend.whs.self_evolution	331	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/self_evolution_export_cli.py	whymath_backend.whs.self_evolution_export_cli	195	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/solution_bank.py	whymath_backend.whs.solution_bank	187	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/whs/verdict.py	whymath_backend.whs.verdict	143	S15	삭제후보	-	①아니오(S15·S35·S55·현재 측정 + golden 코드 이력 68커밋) · ②아니오(LATER.md 4·5단계 기재 0) · ③아니오
+src/backend/whymath_backend/db/__init__.py	whymath_backend.db	34	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/base.py	whymath_backend.db.base	42	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/cms_edit_marker.py	whymath_backend.db.cms_edit_marker	161	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/__init__.py	whymath_backend.db.models	358	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/_orm_enum.py	whymath_backend.db.models._orm_enum	47	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/_schema_seam.py	whymath_backend.db.models._schema_seam	96	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/achievement_level_unit.py	whymath_backend.db.models.achievement_level_unit	113	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/achievement_standard.py	whymath_backend.db.models.achievement_standard	176	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/activity.py	whymath_backend.db.models.activity	452	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/answer_submission.py	whymath_backend.db.models.answer_submission	193	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/assessment.py	whymath_backend.db.models.assessment	316	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/atom_embedding.py	whymath_backend.db.models.atom_embedding	100	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/atom_node.py	whymath_backend.db.models.atom_node	146	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/atom_probe.py	whymath_backend.db.models.atom_probe	108	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/audit.py	whymath_backend.db.models.audit	239	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept.py	whymath_backend.db.models.concept	376	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_content.py	whymath_backend.db.models.concept_content	176	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_embedding.py	whymath_backend.db.models.concept_embedding	102	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_lifecycle_log.py	whymath_backend.db.models.concept_lifecycle_log	142	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_node.py	whymath_backend.db.models.concept_node	119	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_standard_link.py	whymath_backend.db.models.concept_standard_link	112	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_version.py	whymath_backend.db.models.concept_version	155	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_visual_style.py	whymath_backend.db.models.concept_visual_style	54	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/concept_visualization.py	whymath_backend.db.models.concept_visualization	45	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/curriculum_entry.py	whymath_backend.db.models.curriculum_entry	164	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/curriculum_framework.py	whymath_backend.db.models.curriculum_framework	62	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/curriculum_version.py	whymath_backend.db.models.curriculum_version	75	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/dead_end_log.py	whymath_backend.db.models.dead_end_log	89	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/device.py	whymath_backend.db.models.device	91	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/dialogue.py	whymath_backend.db.models.dialogue	275	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/evidence_event.py	whymath_backend.db.models.evidence_event	123	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/evidence_link.py	whymath_backend.db.models.evidence_link	122	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/formula_node.py	whymath_backend.db.models.formula_node	92	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/hint.py	whymath_backend.db.models.hint	158	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/hint_usage.py	whymath_backend.db.models.hint_usage	132	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/job_ownership.py	whymath_backend.db.models.job_ownership	54	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/learner_state.py	whymath_backend.db.models.learner_state	103	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/learning_state_transition.py	whymath_backend.db.models.learning_state_transition	115	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/misconception_catalog.py	whymath_backend.db.models.misconception_catalog	146	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/misconception_crosslink.py	whymath_backend.db.models.misconception_crosslink	106	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/misconception_embedding.py	whymath_backend.db.models.misconception_embedding	87	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/misconception_hypothesis.py	whymath_backend.db.models.misconception_hypothesis	144	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/misconception_relation.py	whymath_backend.db.models.misconception_relation	105	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/parental_consent.py	whymath_backend.db.models.parental_consent	107	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/pedagogy_dsl.py	whymath_backend.db.models.pedagogy_dsl	305	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/problem.py	whymath_backend.db.models.problem	478	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/problem_embedding.py	whymath_backend.db.models.problem_embedding	103	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/problem_type_node.py	whymath_backend.db.models.problem_type_node	87	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/problem_version.py	whymath_backend.db.models.problem_version	142	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/provenance.py	whymath_backend.db.models.provenance	221	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/refresh_token_session.py	whymath_backend.db.models.refresh_token_session	82	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/review_timer_event.py	whymath_backend.db.models.review_timer_event	146	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/rights.py	whymath_backend.db.models.rights	337	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/skill_node.py	whymath_backend.db.models.skill_node	94	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/solution_node.py	whymath_backend.db.models.solution_node	144	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/solution_path.py	whymath_backend.db.models.solution_path	102	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/strategy_node.py	whymath_backend.db.models.strategy_node	82	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/student_solution_step.py	whymath_backend.db.models.student_solution_step	189	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/textbook_mapping.py	whymath_backend.db.models.textbook_mapping	212	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/timeseries.py	whymath_backend.db.models.timeseries	205	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/user.py	whymath_backend.db.models.user	362	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/verified_lemma.py	whymath_backend.db.models.verified_lemma	101	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/models/verified_solution.py	whymath_backend.db.models.verified_solution	115	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/db/session.py	whymath_backend.db.session	112	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/interfaces.py	whymath_backend.l3.interfaces	271	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/__init__.py	whymath_backend.l3.providers	41	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/_openai_compat.py	whymath_backend.l3.providers._openai_compat	305	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/_response_fields.py	whymath_backend.l3.providers._response_fields	40	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/anthropic.py	whymath_backend.l3.providers.anthropic	565	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/cloud_status.py	whymath_backend.l3.providers.cloud_status	43	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/composite.py	whymath_backend.l3.providers.composite	453	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/deepseek.py	whymath_backend.l3.providers.deepseek	270	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/factory.py	whymath_backend.l3.providers.factory	122	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/ollama.py	whymath_backend.l3.providers.ollama	505	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/openrouter.py	whymath_backend.l3.providers.openrouter	450	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/l3/providers/seat_failure.py	whymath_backend.l3.providers.seat_failure	274	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/answer_submission.py	whymath_backend.schema.answer_submission	166	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/audit.py	whymath_backend.schema.audit	171	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/concept_content.py	whymath_backend.schema.concept_content	48	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/concept_version.py	whymath_backend.schema.concept_version	165	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/curriculum_framework.py	whymath_backend.schema.curriculum_framework	81	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/curriculum_version.py	whymath_backend.schema.curriculum_version	80	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/evidence_link.py	whymath_backend.schema.evidence_link	47	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/hint_usage.py	whymath_backend.schema.hint_usage	95	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/learning_state.py	whymath_backend.schema.learning_state	370	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/misconception_catalog.py	whymath_backend.schema.misconception_catalog	123	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/misconception_crosslink.py	whymath_backend.schema.misconception_crosslink	80	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/misconception_hypothesis.py	whymath_backend.schema.misconception_hypothesis	43	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/misconception_relation.py	whymath_backend.schema.misconception_relation	61	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/parental_consent.py	whymath_backend.schema.parental_consent	191	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/problem_version.py	whymath_backend.schema.problem_version	221	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/review_timer.py	whymath_backend.schema.review_timer	369	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/student_solution_step.py	whymath_backend.schema.student_solution_step	121	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/backend/whymath_backend/schema/version_header.py	whymath_backend.schema.version_header	344	S35	보존	①	S15 측정(a9cff6ec)에서 golden이 import → S20A 복사로 끊겨 S35(bb456fdf) 목록에 추가
+src/mobile/lib/app.dart	-	30	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/core/api_client.dart	-	73	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/core/auth_interceptor.dart	-	192	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/core/router.dart	-	220	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/core/shell/app_shell.dart	-	59	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/core/token_refresh_api.dart	-	69	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/core/token_store.dart	-	215	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/application/account_security_controller.dart	-	102	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/application/account_security_state.dart	-	60	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/application/auth_controller.dart	-	133	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/application/auth_state.dart	-	20	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/data/auth_api.dart	-	56	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/data/auth_sessions_api.dart	-	98	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/data/oauth_code_requester.dart	-	48	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/presentation/account_security_screen.dart	-	304	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/auth/presentation/login_screen.dart	-	155	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/application/chat_controller.dart	-	384	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/application/chat_state.dart	-	32	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/application/completion_signal.dart	-	93	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/application/step_panel_controller.dart	-	64	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/application/step_panel_state.dart	-	26	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/coach_api.dart	-	113	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/coach_models.dart	-	476	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/dialogue_store.dart	-	50	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/interaction_logger.dart	-	71	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/scene_api.dart	-	41	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/scene_models.dart	-	196	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/solution_path_api.dart	-	48	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/data/solution_path_models.dart	-	51	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/domain/chat_message.dart	-	86	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/domain/latex_to_plain.dart	-	165	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/domain/solution_steps.dart	-	39	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/chat_screen.dart	-	1471	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/coach_emphasis_text.dart	-	139	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/coach_signal_card.dart	-	255	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/graphing_calculator_webview.dart	-	203	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/mathlive_input_screen.dart	-	139	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/mathlive_input_webview.dart	-	167	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/scene_renderer.dart	-	525	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/chat/presentation/webview_fallback.dart	-	88	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/explore/presentation/explore_screen.dart	-	51	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/home/presentation/home_screen.dart	-	81	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/ocr/application/ocr_controller.dart	-	98	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/ocr/application/ocr_state.dart	-	51	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/ocr/data/image_source_service.dart	-	83	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/ocr/data/ocr_api.dart	-	55	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/ocr/data/ocr_models.dart	-	144	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/ocr/presentation/ocr_capture_screen.dart	-	391	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/onboarding/application/onboarding_controller.dart	-	102	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/onboarding/application/onboarding_seen_controller.dart	-	50	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/onboarding/application/onboarding_state.dart	-	33	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/onboarding/data/onboarding_store.dart	-	44	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/onboarding/data/user_api.dart	-	40	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/onboarding/presentation/onboarding_screen.dart	-	407	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/problems/application/active_problem.dart	-	13	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/problems/application/diagnosis_controller.dart	-	87	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/problems/application/diagnosis_state.dart	-	29	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/problems/data/problem_models.dart	-	256	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/problems/data/problems_api.dart	-	93	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/problems/presentation/problem_screen.dart	-	219	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/profile/application/me_tab_controller.dart	-	170	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/profile/application/me_tab_state.dart	-	85	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/profile/data/growth_evidence_api.dart	-	48	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/profile/data/growth_evidence_models.dart	-	91	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/profile/presentation/me_screen.dart	-	543	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/reports/data/defect_report_api.dart	-	64	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/reports/presentation/defect_report_button.dart	-	119	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/features/verify/data/verify_api.dart	-	50	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/main.dart	-	33	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/shared/math/math_notation.dart	-	385	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/shared/widgets/math_text.dart	-	140	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/theme/app_theme.dart	-	49	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/theme/brand_colors.dart	-	21	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)
+src/mobile/lib/theme/spacing.dart	-	50	flutter	삭제후보	-	①아니오(골든 Flutter 이력 import = lib/core/env.dart 1개뿐 · 목록 밖) · ②아니오 · ③아니오(UI 코드)

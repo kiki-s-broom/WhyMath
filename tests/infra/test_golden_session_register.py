@@ -63,6 +63,18 @@ def _stdin(prompt: str, session_id: str = "session_01ABCDEFGHIJKLMNOP") -> bytes
             "세션 이름: LA-단계06-S124-제출전검증-CHECKLIST10줄",
             ("LA-단계06-S124-제출전검증-CHECKLIST10줄", "S124", "LA"),
         ),
+        (
+            "세션 이름: DR-단계01-S26R-T2R설계-채점앞말꼬리",
+            ("DR-단계01-S26R-T2R설계-채점앞말꼬리", "S26R", "DR"),
+        ),
+        (
+            "세션 이름: CR-단계01-S56R-봉인-PREREG_R",
+            ("CR-단계01-S56R-봉인-PREREG_R", "S56R", "CR"),
+        ),
+        (
+            "세션 이름: RS-단계02-D1-진단-백엔드대장-844모듈",
+            ("RS-단계02-D1-진단-백엔드대장-844모듈", "D1", "RS"),
+        ),
     ],
 )
 def test_parse_accepts_instruction_first_line(prompt: str, expected: tuple[str, str, str]) -> None:
@@ -76,6 +88,7 @@ def test_parse_accepts_instruction_first_line(prompt: str, expected: tuple[str, 
         "세션 이름: PED17-단계01-T0-결정기록",  # 다른 묶음 접두 — 이 훅의 대상이 아니다
         "세션 이름: DKX-단계01-S16-시드",  # 접두 변형 — 등록된 접두만 받는다
         "세션 이름: SCX-단계01-S56-사전등록",  # 접두 변형 — 등록된 접두만 받는다
+        "세션 이름: CRX-단계01-S56R-봉인",  # 접두 변형 — 등록된 접두만 받는다
         "세션 이름: PLX-단계01-S76-콘텐츠확장",  # 접두 변형 — 등록된 접두만 받는다
         "세션 이름: DK-단계01-S20AB-전이",  # 작업 번호 접미는 대문자 하나뿐
         "세션 이름: LAX-단계01-S106-범위",  # 접두 변형 — 등록된 접두만 받는다

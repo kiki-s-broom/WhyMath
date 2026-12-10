@@ -1,0 +1,25 @@
+{
+  "archived": "2026-12-02",
+  "round": 1,
+  "replaced_by": "R1A-001",
+  "regen_dir": "golden/content/regen/r1",
+  "problem": {
+    "id": "SE-06",
+    "stem": "두 수 x, y의 합은 6이고, 차는 2이다. 두 수를 구하시오.",
+    "answer": "(4, 2)",
+    "answer_kind": "pair",
+    "hint1": "두 식을 더하면 y가 소거되어 x를 구할 수 있습니다.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-022",
+    "unit": "sys_eq",
+    "equations": [
+      "x + y - 6",
+      "x - y - 2"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0029"
+    ],
+    "cand_id": "A-022"
+  }
+}

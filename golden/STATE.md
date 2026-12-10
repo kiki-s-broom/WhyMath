@@ -115,3 +115,9 @@
 - **`GOLD-01`** — "GOLD-01 골든 패스 스켈레톤 — 중2 일차함수 30문항 GP-1~GP-6 e2e" (S2가 2026-11-08 `backlog.py add`로 등재, 같은 날 `backlog.py start GOLD-01` claim, 기준 main `c99ee4a2`).
 - 이후 모든 세션(S3~S15)은 첫 행위로 `python3 scripts/harness/backlog.py start GOLD-01`을 실행한다.
 - 참고: 슬러그를 붙인 `GOLD-01-golden-path-skeleton`으로 개명하려 했으나 CLI가 같은 번호 충돌(HARN-10)로 거부했다. 대장 손편집으로 우회하지 않고 CLI가 등재한 `GOLD-01`을 쓴다.
+- **1단계: `GOLD-19`** — "GOLD-P1 1단계 두꺼게 — AI 시뮬레이터 + 슬롯 T1·T2·T3 · S16~S35" (S16이 2026-11-16 `backlog.py add`로 등재, 같은 날 `backlog.py start GOLD-19` claim, 기준 main `cd560e32`). CLI가 `GOLD-18`을 다른 세션의 원격 번호 예약으로 거부하고 `GOLD-19`를 제안해 그 번호를 썼다.
+- 1단계 세션(S17~S35·S20A)은 첫 행위로 `python3 scripts/harness/backlog.py start GOLD-19`를 실행한다. GOLD-19는 S35(PR #2004) 뒤 2026-11-26에 done 처리했다.
+- **1단계 반복 회차: `GOLD-42`** — "GOLD-P1R 1단계 반복 회차 — 새 슬롯 T2R(F-02)·T3R(F-07) · S26R~S35R" (2026-11-26 `backlog.py add`로 등재 · 같은 날 start · 기준 main `b7beb58e` · Kiki 지시 "반복 회차 계획 추천안으로 진행"). 반복 회차 세션(S26R~S35R)은 첫 행위로 `python3 scripts/harness/backlog.py start GOLD-42`를 실행한다.
+- **2단계: `GOLD-45`** — "GOLD-P2 2단계 두 번째 단원 — 연립일차방정식 파이프라인 + 단원 스위치 + 분기 장부 · S36~S55" (S36이 2026-11-29 `backlog.py add`로 등재 · 같은 날 `backlog.py start GOLD-45` · 기준 main `1e792050` · 반복 회차 판정 go+수정주(GOLD-44) 뒤). 2단계 세션(S37~S55)은 첫 행위로 `python3 scripts/harness/backlog.py start GOLD-45`를 실행한다.
+- **3단계: `GOLD-48`** — "GOLD-P3 3단계 세 번째 단원 + Subject Contract · S56~S75" (S56이 2026-12-03 `backlog.py add`로 등재 · 같은 날 `backlog.py start GOLD-48` · 기준 main `a17a2e20` · Kiki 결정 2026-12-03 ①로 시작). CLI가 `GOLD-46`을 이미 있는 번호로 거부해 비어 있는 `GOLD-48`을 썼다(`GOLD-46`·`GOLD-47`은 다른 태스크). 3단계 세션(S57~S75)은 첫 행위로 `python3 scripts/harness/backlog.py start GOLD-48`을 실행한다.
+- **3단계 반복 회차: `GOLD-48` · 시작 S56R** — 1회차 관문 ④·⑤ no-go(S73·S75)의 「S61~S73 반복」 · 지시서 `golden/prompts_phase3r/`(접두 `CR` · S56R~S75R) · S56R이 2026-12-10 드라이런 단원을 `golden/PREREG_R.md`에 봉인(S71R까지 열지 않음). 반복 회차 세션도 같은 `GOLD-48`로 추적한다(공유 계약 「반복 회차 결정」 ⑧).

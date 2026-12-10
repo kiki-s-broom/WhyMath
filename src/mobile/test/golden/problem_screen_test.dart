@@ -30,8 +30,12 @@ class _FakeGoldenApi implements GoldenApi {
     total: 30,
   );
 
+  // S69: 단원 목록 — 이 테스트는 목록이 비어 있는 경우(서버 기본 단원으로 시작)를 쓴다
   @override
-  Future<GoldenSession> createSession(String nickname) async {
+  Future<List<GoldenUnit>> listUnits() async => const <GoldenUnit>[];
+
+  @override
+  Future<GoldenSession> createSession(String nickname, {String? unit}) async {
     if (failSession) {
       throw const GoldenApiException(kServerUnreachableMessage);
     }

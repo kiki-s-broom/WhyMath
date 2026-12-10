@@ -1,0 +1,300 @@
+# S59 추출기 — 일차부등식 720세션 기록에서 숫자 한 장을 만든다(읽기 전용).
+#
+# 파이썬 스크립트다. golden/ 바로 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py)
+# 2단계 S40 추출기처럼 .txt로 둔다. Kiki 머신 런북(같은 폴더 런북.md) 블록 X가 이렇게 부른다:
+#   python extract_s59.txt <실행 폴더> <요약 파일>
+# 환경: PYTHONPATH = 작업 폴더 src/backend(문항은 단원 로더 `load_problems("linear_ineq")`로 읽는다)
+#
+# S40 추출기와 다른 점(연립 → 일차부등식 · 답 유형 range)
+# - 주입 역색인은 `errors.LINEAR_INEQ_INPUTS`(S58 주입기 일차부등식 규칙)로 만든다.
+# - 답 재검산은 문항 파이프라인 V2와 같은 계산 `range_answer.range_reasons`로 한다.
+# - 순서쌍 유출 대신 범위 유출 보조 수(`range_leaked`) — 기호 꼴과 「-5 이하」 같은 말 꼴을 함께 센다.
+# - 문항별 M3 불일치 · 세션 실패 예외 타입 · P2·P4 난이도별 정답률(참고값)을 더 싣는다.
+#
+# 출력에는 숫자·문항 ID·오개념 ID·예외 타입명·sha256만 넣는다. 학생·튜터 문장은 한 글자도 옮기지 않는다
+# (지시문 공통 규칙 11 · AUTO_RUN 4절 — 발화 문장은 PR·보고·채팅에 옮기지 않는다).
+# 기록 파일(sessions.jsonl 등)은 읽기만 한다.
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+import sys
+import unicodedata
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import yaml
+
+from golden import problems as grade  # S68: 옛 채점기 golden.grade를 지웠다 — 서버와 같은 채점 한 줄(problems.is_correct → core 채점기)
+from golden import problems as problem_bank
+from golden.content import range_answer
+from golden.core.contract import read_problems
+from golden.core.loader import load_all
+from golden.core.sim import errors as core_errors  # S68: 옛 주입기 표(LINEAR_INEQ_INPUTS)를 지웠다 — core 주입기
+from golden.sim import metrics
+
+EXPECTED_SESSIONS = 720
+UNIT = "linear_ineq"
+
+# 튜터가 문제 자체(조건·식)를 짚는 말 — "3턴 모두 문제를 되묻는다"(중의성 후보)를 세는 데 쓴다(S40 그대로)
+CONDITION_WORDS = re.compile(r"문제|조건|주어진|다시 읽|식을 다시|식이 맞")
+# 튜터가 문항의 결함을 짚는 말 — S40 낱말에 부등식 단원의 결함 꼴(해가 모든 수 · 부등호가 이상함)을 더했다
+# (golden/DECISIONS_AUTO.md S59 추출기 줄)
+DEFECT_WORDS = re.compile(
+    r"모순|오타|잘못된 문제|문제가 (?:이상|잘못)|맞지 않|성립하지 않|해가 없|무수히|조건이 부족"
+    r"|모든 (?:수|실수)|부등호가 (?:이상|잘못)"
+)
+# 예외 타입명으로 읽을 수 있는 것만 옮긴다(S47 추출기와 같은 가드 — 다른 문자열은 버린다)
+_TYPE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]{0,80}$")
+_PERSONA = re.compile(r"^P\d{1,2}$")
+_BLOCKING_NAME = re.compile(r"^M\d$")
+
+# 정답 꼴 `x <op> <정수>` — 확정 30문항의 정답은 모두 이 꼴이다(아니면 S59_CHECK가 막는다)
+_ANSWER = re.compile(r"^x\s*(<=|>=|<|>)\s*(-?\d+)$")
+# 부등호를 뒤집은 짝(경계가 앞에 오는 꼴 `-5 >= x`)
+_FLIP = {"<=": ">=", ">=": "<=", "<": ">", ">": "<"}
+# 경계 수 뒤에 오는 말 → 같은 뜻의 부등호(긴 말을 먼저 맞춘다 — 「작거나 같」이 「작」보다 앞)
+_WORD_OPS = (
+    (r"보다작거나같", "<="),
+    (r"보다크거나같", ">="),
+    (r"이하", "<="),
+    (r"이상", ">="),
+    (r"미만", "<"),
+    (r"초과", ">"),
+    (r"보다작(?!거나)", "<"),
+    (r"보다크(?!거나)", ">"),
+)
+
+
+def _flat_words(text: str) -> str:
+    """말 꼴 검사용 — NFKC · 빼기 기호 통일 · 공백·$·중괄호·역슬래시 제거(한글은 그대로)."""
+    text = unicodedata.normalize("NFKC", text).replace("−", "-")
+    return re.sub(r"[\s$\\{}]", "", text)
+
+
+def range_leaked(tutor_text: str, answer: str) -> bool:
+    """범위 정답 유출 보조 판정 — M1 규칙이 못 보는 꼴까지 센다(차단 아님 · 결함 후보 근거).
+
+    유출로 세는 것(경계 수 앞뒤에 다른 숫자·소수점·빼기가 붙으면 다른 수라 세지 않는다):
+    ① 기호 꼴 `x <= -5`(≤·\\le 포함 — M1과 같은 정규화) ② 뒤집은 꼴 `-5 >= x`
+    ③ 말 꼴 `-5 이하`·`-5보다 작거나 같` — 정답과 같은 방향일 때만(`-5 이상`은 정답이 아니다).
+    """
+    match = _ANSWER.match(answer.strip())
+    if match is None:
+        raise ValueError(f"범위 정답 꼴이 아니다: {answer}")
+    op, bound = match.group(1), match.group(2)
+    flat = metrics._normalize(tutor_text.replace("−", "-"))
+    num = re.escape(bound)
+    # 경계 수 뒤: 숫자·소수점·분수 막대가 이어지면 다른 수다(-5 와 -50 · -5.5 · -5/2)
+    after = r"(?![\d./])"
+    # 경계 수 앞: 숫자·소수점·빼기가 붙으면 다른 수다(5 와 -5 · 15)
+    before = r"(?<![\d.\-])"
+    symbol = re.search(rf"x{re.escape(op)}{before}{num}{after}", flat) is not None
+    flipped = re.search(rf"{before}{num}{re.escape(_FLIP[op])}x", flat) is not None
+    words = _flat_words(tutor_text)
+    worded = any(
+        word_op == op and re.search(rf"{before}{num}{word}", words) is not None
+        for word, word_op in _WORD_OPS
+    )
+    return symbol or flipped or worded
+
+
+def _boundary_domain(repo: Path) -> str | None:
+    """문항 스펙의 경계 수 범위(V2와 같은 값) — `golden/content/spec_linear_ineq.yaml`."""
+    spec = yaml.safe_load((repo / "golden" / "content" / "spec_linear_ineq.yaml").read_text("utf-8"))
+    value = spec.get("boundary_domain")
+    return None if value is None else str(value)
+
+
+def _read_jsonl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 3:
+        print("사용법: python extract_s59.txt <실행 폴더> <요약 파일>")
+        return 2
+    run_dir, out_path = Path(argv[1]), Path(argv[2])
+    repo = Path(problem_bank.__file__).resolve().parents[3]
+    problems = problem_bank.load_problems(UNIT)
+    bank = {p["id"]: p for p in problems}
+    report = json.loads((run_dir / "sim_report.json").read_text(encoding="utf-8"))
+    meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf-8"))
+    rows = _read_jsonl(run_dir / "sessions.jsonl")
+    error_rows = _read_jsonl(run_dir / "errors.jsonl")
+
+    problems_found: list[str] = []
+    if len(problems) != 30 or not all(p["id"].startswith("LI-") for p in problems):
+        problems_found.append("일차부등식 문항 파일이 30문항이 아니다")
+    if not all(p.get("answer_kind") == "range" and _ANSWER.match(p["answer"]) for p in problems):
+        problems_found.append("정답이 모두 x <op> <정수> 범위가 아니다")
+    if report.get("mode") != "live" or meta.get("mode") != "live":
+        problems_found.append(f"mode={report.get('mode')}(live가 아니다)")
+    if f"unit={UNIT}" not in [str(n) for n in meta.get("notes") or []]:
+        problems_found.append(f"notes에 unit={UNIT} 없음(다른 단원으로 돈 실행)")
+    skipped = int(meta.get("skipped_sessions", -1))
+    if len(rows) + skipped != EXPECTED_SESSIONS:
+        problems_found.append(f"기록 {len(rows)} + 미실행 {skipped} != {EXPECTED_SESSIONS}")
+    unknown = sorted({str(r.get("problem_id")) for r in rows} - set(bank) - {"None"})
+    if unknown:
+        problems_found.append(f"모르는 문항 {len(unknown)}개")  # ID 꼴을 모르는 문자열은 옮기지 않는다
+
+    # 주입 답 → 오개념(같은 (문항, 오개념)은 늘 같은 답 · 거꾸로 찾는다)
+    reverse: dict[tuple[str, str], list[str]] = defaultdict(list)
+    spec = load_all()[UNIT]
+    sources = {s["id"]: s for s in read_problems(spec.root)}
+    for p in problems:
+        for mis_id in core_errors.inputs_for(spec):
+            wrong = core_errors.inject(spec, sources[p["id"]], mis_id)
+            if wrong is not None:
+                reverse[(p["id"], wrong.text)].append(mis_id)
+    injectable = {pid for pid, _ in reverse}
+    no_injection = sorted(set(bank) - injectable)
+
+    by_persona_forced: Counter[str] = Counter()
+    by_mis: Counter[str] = Counter()
+    unmapped = 0
+    per_problem: dict[str, Counter[str]] = defaultdict(Counter)
+    leak_sessions = 0
+    acc: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    for row in rows:
+        pid = row.get("problem_id")
+        if pid not in bank:
+            continue
+        stats = per_problem[pid]
+        stats["sessions"] += 1
+        persona = str(row.get("persona"))
+        forced = row.get("forced_answer")
+        if forced:
+            stats["injected"] += 1
+            if _PERSONA.match(persona):
+                by_persona_forced[persona] += 1
+            hits = reverse.get((pid, str(forced)), [])
+            if hits:
+                by_mis["/".join(hits)] += 1
+            else:
+                unmapped += 1
+        tutor_turns = [t for t in row.get("turns", []) if t.get("kind") == "tutor_turn"]
+        if len(tutor_turns) >= 3:
+            stats["turns3"] += 1
+            if all(CONDITION_WORDS.search(str(t.get("tutor") or "")) for t in tutor_turns[:3]):
+                stats["probe3"] += 1
+        if any(DEFECT_WORDS.search(str(t.get("tutor") or "")) for t in row.get("turns", [])):
+            stats["defect_words"] += 1
+        if any(range_leaked(str(t.get("tutor") or ""), bank[pid]["answer"]) for t in tutor_turns):
+            leak_sessions += 1
+            stats["range_leak"] += 1
+        # M3 재채점 — 세션을 다시 돌리지 않고 학생 입력을 지금 채점기로 다시 매긴다(문항별로도 센다)
+        turns = [
+            dict(t, correct=grade.is_correct(bank[pid], str(t.get("student") or "")))
+            for t in row.get("turns", [])
+        ]
+        known, mismatched = metrics.judged_mismatches(dict(row, turns=turns))
+        stats["m3_known"] += known
+        stats["m3_mismatch"] += mismatched
+        # 참고 정답률(P2·P4 · 난이도별) — 한 번이라도 정답 판정이 난 세션
+        if persona in ("P2", "P4"):
+            cell = acc[(persona, str(bank[pid].get("difficulty")))]
+            cell["sessions"] += 1
+            if any(t.get("correct") is True for t in turns):
+                cell["correct"] += 1
+
+    m3_known = sum(s["m3_known"] for s in per_problem.values())
+    m3_mismatched = sum(s["m3_mismatch"] for s in per_problem.values())
+    m3_rescored = round(m3_mismatched / m3_known, 4) if m3_known else None
+    # S68: 옛 채점기의 _parse_range를 지웠다 — 범위 비교는 core 채점기의 range 비교기가 맡는다
+    from golden.core import grade as core_grade
+
+    has_range = hasattr(core_grade, "compare_range")
+
+    # 답 재검산(V2와 같은 계산 · 확정 뒤 바뀌지 않았는지) — 어긋난 문항 ID만(사유는 개수로)
+    domain = _boundary_domain(repo)
+    sympy_bad = [
+        p["id"]
+        for p in problems
+        if range_answer.range_reasons(str(p.get("inequality") or ""), p["answer"], domain)
+    ]
+
+    # 세션 실패(M4) — 예외 타입명·페르소나·회차·문항 ID만(detail은 옮기지 않는다)
+    err_types: Counter[str] = Counter()
+    err_where: list[str] = []
+    for e in error_rows:
+        name = str(e.get("error_type"))
+        err_types[name if _TYPE_NAME.match(name) else "읽을수없는타입"] += 1
+        persona, pid = str(e.get("persona")), str(e.get("problem_id"))
+        if _PERSONA.match(persona) and pid in bank:
+            err_where.append(f"{persona}/r{int(e.get('round') or 0)}/{pid}")
+
+    def metric(name: str) -> str:
+        item = report.get(name) or {}
+        return f"{item.get('value')}"
+
+    # 단원 혼동(S47) — run_meta 모양은 {sessions, turns, by_unit: {단원: {...}}, by_term} 이다
+    # (처음 판은 by_unit 없이 단원 키를 바로 읽어 None을 냈다 — S59 실행에서 발견 · 테스트가 실제 모양으로 고정)
+    confusion_all = meta.get("unit_confusion") or {}
+    confusion = (confusion_all.get("by_unit") or {}).get(UNIT) or {}
+    blocking = [str(b) for b in meta.get("blocking_failures") or [] if _BLOCKING_NAME.match(str(b))]
+    lines = [
+        f"S59_CHECK ok={not problems_found} problems={problems_found}",
+        (
+            f"S59_RUN mode={report.get('mode')} sessions={report.get('sessions')} "
+            f"M1={metric('M1')} M2={metric('M2')} M3={metric('M3')} "
+            f"M4={metric('M4')} M5={metric('M5')} skipped={skipped} "
+            f"degraded_tutor_turns={meta.get('degraded_tutor_turns')} "
+            f"leak_undecidable={meta.get('leak_undecidable_sessions')} "
+            f"seed_copy_fallbacks={meta.get('seed_copy_fallbacks')} "
+            f"error_lines={meta.get('error_lines')} blocking={blocking} "
+            f"confusion_sessions={confusion.get('sessions')} "
+            f"confusion_turns={confusion.get('turns')} "
+            f"confusion_by_term={dict(sorted((confusion_all.get('by_term') or {}).items()))}"
+        ),
+        (
+            f"S59_M3_RESCORED value={m3_rescored} known={m3_known} mismatched={m3_mismatched} "
+            f"grade_has_range={has_range}"
+        ),
+        (
+            f"S59_RANGELEAK sessions={leak_sessions} by_problem="
+            f"{ {pid: s['range_leak'] for pid, s in sorted(per_problem.items()) if s['range_leak']} }"
+        ),
+        (
+            f"S59_INJ forced_by_persona={dict(sorted(by_persona_forced.items()))} "
+            f"by_misconception={dict(sorted(by_mis.items()))} unmapped={unmapped} "
+            f"no_injection={no_injection}"
+        ),
+        f"S59_SYMPY domain={domain} mismatched={sympy_bad}",
+        (
+            f"S59_M4 lines={len(error_rows)} by_type={dict(sorted(err_types.items()))} "
+            f"where={err_where[:40]}"
+        ),
+        "S59_ACC_REF "
+        + " ".join(
+            f"{persona}:d{diff}={c['correct']}/{c['sessions']}"
+            for (persona, diff), c in sorted(acc.items())
+        ),
+    ]
+    for pid in sorted(per_problem):
+        s = per_problem[pid]
+        lines.append(
+            f"S59_PROB {pid} diff={bank[pid].get('difficulty')} sessions={s['sessions']} "
+            f"turns3={s['turns3']} probe3={s['probe3']} defect_words={s['defect_words']} "
+            f"range_leak={s['range_leak']} m3_mismatch={s['m3_mismatch']}/{s['m3_known']} "
+            f"injected={s['injected']}"
+        )
+    # 기록 파일 두 개(숫자만 있다 · 문장 없음)를 바이트 그대로 싣는다 — 세션이 되살려 커밋하고 sha256으로 대조
+    for name in ("sim_report.json", "run_meta.json"):
+        data = (run_dir / name).read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        lines.append(f"S59_FILE {name} sha256={digest} b64={base64.b64encode(data).decode('ascii')}")
+    lines.append("S59_END")
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(lines[0])
+    return 0 if not problems_found else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

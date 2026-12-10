@@ -1,0 +1,211 @@
+{
+  "schema": "golden.misconceptions_lf.v1",
+  "made_by": "S26 (2026-11-24 · 하네스 GOLD-19)",
+  "fields_added": "prompt_description·keywords — S28(2026-11-24 · 하네스 GOLD-19): 튜터 프롬프트 한 줄 설명(숫자 없음)과 오개념 검출률 낱말",
+  "selection": "subunit=일차함수 또는 성취기준 [9수02-14]·[9수02-15]·[9수02-16] 8건 + 일차함수 문항에서 실제로 나는 선행 부호 오개념 3건(M0001·M0002·M0548)",
+  "license_notice": "와이매스 자체 저작물(오개념 서술·distractor 규칙·교정포인트). 성취기준·CCSS 코드는 구조 메타(공공·사실).",
+  "count": 11,
+  "misconceptions": [
+    {
+      "mis_id": "M0034",
+      "statement": "기울기",
+      "student_wrong_thinking": "y절편을 기울기로 착각",
+      "distractor_rule": "y=2x+3 기울기 3 배치",
+      "op_code": [
+        "OP_04"
+      ],
+      "standard_code": "[9수02-15]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "y절편(상수항)을 기울기로 착각한다",
+      "keywords": [
+        "y절편",
+        "상수항",
+        "절편"
+      ]
+    },
+    {
+      "mis_id": "M0035",
+      "statement": "일차함수 그래프",
+      "student_wrong_thinking": "음의 기울기 방향 혼동",
+      "distractor_rule": "증가·감소 반대",
+      "op_code": [
+        "OP_08"
+      ],
+      "standard_code": "[9수02-15]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음의 기울기인데 그래프가 올라간다(증가한다)고 본다",
+      "keywords": [
+        "감소",
+        "내려가",
+        "음의 기울기",
+        "부호"
+      ]
+    },
+    {
+      "mis_id": "M0036",
+      "statement": "절편",
+      "student_wrong_thinking": "x절편과 y절편 혼동",
+      "distractor_rule": "좌표 바꿔 배치",
+      "op_code": [
+        "OP_07"
+      ],
+      "standard_code": "[9수02-15]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "x절편과 y절편을 바꿔 읽는다",
+      "keywords": [
+        "x절편",
+        "y절편",
+        "x축",
+        "y축"
+      ]
+    },
+    {
+      "mis_id": "M0037",
+      "statement": "함숫값",
+      "student_wrong_thinking": "f(2)를 2f로 계산",
+      "distractor_rule": "대입 오류",
+      "op_code": [
+        "OP_02"
+      ],
+      "standard_code": "[9수02-14]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "f(k)를 x에 k를 대입하지 않고 k와 f를 곱한 것처럼 계산한다",
+      "keywords": [
+        "대입",
+        "x 자리",
+        "x 대신",
+        "x에 넣"
+      ]
+    },
+    {
+      "mis_id": "M0409",
+      "statement": "하나의 x에 여러 y 가능",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [],
+      "standard_code": "[9수02-14]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "하나의 x에 y가 여러 개 대응해도 함수로 본다",
+      "keywords": [
+        "대응",
+        "하나의 x",
+        "함수의 뜻"
+      ]
+    },
+    {
+      "mis_id": "M0567",
+      "statement": "하나의 x에 y가 여럿 대응해도 함수로 본다. y가 변하지 않는 상수함수를 함수가 아니라고 본다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [],
+      "standard_code": "[9수02-14]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "하나의 x에 y가 여럿 대응해도 함수로 보고, 상수함수는 함수가 아니라고 본다",
+      "keywords": [
+        "대응",
+        "하나의 x",
+        "상수함수"
+      ]
+    },
+    {
+      "mis_id": "M0568",
+      "statement": "기울기 a와 y절편 b의 역할을 바꾼다. 기울기를 Δx/Δy로 뒤집어 계산한다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [
+        "OP_03",
+        "OP_04"
+      ],
+      "standard_code": "[9수02-15]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "기울기를 x의 변화량 ÷ y의 변화량처럼 거꾸로 계산하거나, 기울기와 y절편의 역할을 바꾼다",
+      "keywords": [
+        "분자",
+        "분모",
+        "뒤집",
+        "거꾸로",
+        "y의 변화량",
+        "x의 변화량",
+        "y의 증가량",
+        "x의 증가량",
+        "Δy",
+        "Δx"
+      ]
+    },
+    {
+      "mis_id": "M0569",
+      "statement": "기울기의 부호와 그래프의 증가·감소를 반대로 본다",
+      "student_wrong_thinking": "기울기의 부호와 그래프의 증가·감소를 반대로 본다. 기울기가 0인 가로선을 빠뜨린다.",
+      "distractor_rule": "정답 대신, 학생이 '기울기의 부호와 그래프의 증가·감소를 반대로 본다'처럼 잘못 처리한 결과를 오답 보기로 배치",
+      "op_code": [
+        "OP_08"
+      ],
+      "standard_code": "[9수02-16]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "기울기의 부호와 그래프의 증가·감소를 반대로 본다",
+      "keywords": [
+        "증가",
+        "감소",
+        "부호",
+        "오른쪽 위",
+        "오른쪽 아래"
+      ]
+    },
+    {
+      "mis_id": "M0001",
+      "statement": "음수 곱셈",
+      "student_wrong_thinking": "(-)×(-)=(-) 라고 생각",
+      "distractor_rule": "(-3)×(-4) 정답 12에 -12 배치",
+      "op_code": [
+        "OP_01"
+      ],
+      "standard_code": "[9수01-03]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음수와 음수를 곱하면 음수라고 계산한다",
+      "keywords": [
+        "부호",
+        "음수끼리",
+        "음수와 음수",
+        "마이너스"
+      ]
+    },
+    {
+      "mis_id": "M0002",
+      "statement": "음수 뺄셈",
+      "student_wrong_thinking": "3-(-5)=3-5=-2",
+      "distractor_rule": "정답 8에 -2 배치",
+      "op_code": [
+        "OP_01"
+      ],
+      "standard_code": "[9수01-03]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음수를 빼는 계산에서 괄호 앞 빼기 부호를 처리하지 않는다",
+      "keywords": [
+        "부호",
+        "빼기",
+        "뺄셈",
+        "괄호",
+        "마이너스"
+      ]
+    },
+    {
+      "mis_id": "M0548",
+      "statement": "(−)−(−) 같은 부호 처리에서 실수한다",
+      "student_wrong_thinking": "(−)−(−) 같은 부호 처리에서 실수한다. (−2)²과 −2²을 같다고 본다(앞은 4, 뒤는 −4).",
+      "distractor_rule": "정답 대신, 학생이 '(−)−(−) 같은 부호 처리에서 실수한다'처럼 잘못 처리한 결과를 오답 보기로 배치",
+      "op_code": [
+        "OP_01"
+      ],
+      "standard_code": "[9수01-05]",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "음수끼리 빼는 계산에서 부호 처리를 잘못한다",
+      "keywords": [
+        "부호",
+        "빼기",
+        "뺄셈",
+        "괄호",
+        "마이너스"
+      ]
+    }
+  ]
+}

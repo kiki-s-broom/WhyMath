@@ -1,0 +1,79 @@
+{
+  "round": 1,
+  "date": "2026-12-02",
+  "regen_dir": "golden/content/regen/r1",
+  "targets": [
+    "SE-06"
+  ],
+  "replaced": [
+    {
+      "id": "SE-06",
+      "old_cand_id": "A-022",
+      "new_cand_id": "R1A-001",
+      "bucket": "saved",
+      "archive": "golden/content/replaced/SE-06_A-022.json"
+    }
+  ],
+  "failed": [],
+  "candidates": 4,
+  "kiki_review_minutes": 5.0,
+  "kiki_review_minutes_note": null,
+  "success_rate": 1.0,
+  "verified": true,
+  "regen_yield": 0.25,
+  "v1_fail": 0,
+  "v2_fail": 2,
+  "v3_fail": 0,
+  "v4": {
+    "consensus": 0,
+    "disagree": 2,
+    "reject": 0
+  },
+  "saved_disagree": 2,
+  "tokens_generate": {
+    "A": {
+      "gen_model": "deepseek/deepseek-v4.1-flash",
+      "requested": 2,
+      "written": 2,
+      "calls": 1,
+      "input_tokens": 1338,
+      "output_tokens": 4349
+    },
+    "B": {
+      "gen_model": "qwen3-coder:30b",
+      "requested": 2,
+      "written": 2,
+      "calls": 1,
+      "input_tokens": 1334,
+      "output_tokens": 653
+    }
+  },
+  "tokens_review": {
+    "A": {
+      "seat": "A",
+      "model": "deepseek/deepseek-v4-pro",
+      "calls": 2,
+      "errors": 0,
+      "error_kinds": {},
+      "input_tokens": 2821,
+      "output_tokens": 233,
+      "tokens_unknown_calls": 0,
+      "elapsed_s": 28.1
+    },
+    "B": {
+      "seat": "B",
+      "model": "qwen2.5:7b",
+      "calls": 2,
+      "errors": 0,
+      "error_kinds": {},
+      "input_tokens": 2998,
+      "output_tokens": 130,
+      "tokens_unknown_calls": 0,
+      "elapsed_s": 4.2
+    }
+  },
+  "cost_usd": null,
+  "skipped": {
+    "SE-06": []
+  }
+}

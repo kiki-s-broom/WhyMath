@@ -1,0 +1,187 @@
+# S47 추출기 — 실제 LLM 회귀 세 실행(일차함수 720 · 연립 720 · 혼합 P2·P4 60)에서 숫자 한 장을 만든다.
+#
+# 파이썬 스크립트다. golden/ 아래에 .py를 둘 수 없어(tests/infra/test_lint_coverage.py)
+# S40·S43 추출기처럼 .txt로 둔다. Kiki 머신 런북 블록 X가 이렇게 부른다:
+#   python extract_s47.txt <일차함수 폴더> <연립 폴더> <혼합 폴더> <요약 파일>
+# 골든 코드는 이 파일이 있는 작업 트리의 src/backend에서 읽는다(지표 계산을 러너와 같은 코드로 —
+# `golden.sim.metrics`·`golden.sim.run`). 실행 폴더는 읽기만 한다.
+#
+# 읽는 파일: 실행 폴더마다 sim_report.json · run_meta.json · sessions.jsonl · errors.jsonl.
+# 출력에는 숫자·참거짓과 페르소나·문항 ID·예외 타입명·용어 설정 낱말(golden/tutor_glossary.yaml의
+# 낱말 — 아래 GLOSSARY_WORDS와 같아야 한다)만 넣는다. 학생·튜터 문장은 한 글자도 옮기지 않는다
+# (지시문 공통 규칙 11 · AUTO_RUN 4절). 낱말 수·문항 ID만 센다.
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+# 이 파일 = <작업 트리>/golden/reports_phase2/S47/extract_s47.txt → parents[3] = 작업 트리
+_BACKEND = Path(__file__).resolve().parents[3] / "src" / "backend"
+sys.path.insert(0, str(_BACKEND))
+
+from golden.sim import metrics, run  # noqa: E402  (경로를 넣은 뒤에 읽는다)
+
+# 실행 이름 → (기대 세션 수(기록 줄 + 미실행), run_meta notes의 단원 표시, 기대 페르소나(없으면 전부))
+RUNS: tuple[tuple[str, int, str | None, tuple[str, ...] | None], ...] = (
+    ("linear_fn", 720, None, None),
+    ("sys_eq", 720, "unit=sys_eq", None),
+    ("mixed", 60, "unit=mixed", ("P2", "P4")),
+)
+
+# 옮겨도 되는 문자열: 페르소나 ID · 문항 ID · 모드 · 날짜
+_SAFE_TEXT = re.compile(r"^(?:P\d{1,2}|[A-Z]{2}-\d{1,3}|live|fake|\d{4}-\d{2}-\d{2})$")
+_PROBLEM_ID = re.compile(r"^[A-Z]{2}-\d{1,3}$")
+_TYPE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]{0,80}$")
+
+# 혼동 낱말별 숫자에 쓸 수 있는 낱말 — 용어 설정 파일의 낱말 전부(테스트가 파일과 대조한다)
+GLOSSARY_WORDS = frozenset(
+    {"기울기", "절편", "대입", "가감법", "대입법", "순서쌍", "두 식을 모두 만족하는 값"}
+)
+
+
+def _flat(prefix: str, value: object, out: dict[str, object]) -> None:
+    """중첩 dict를 `M1.value` 꼴 키로 편다 — 숫자·참거짓·안전한 ID 문자열만 남긴다."""
+    if isinstance(value, dict):
+        for key, inner in value.items():
+            _flat(f"{prefix}.{key}" if prefix else str(key), inner, out)
+    elif isinstance(value, bool) or isinstance(value, (int, float)):
+        out[prefix] = value
+    elif isinstance(value, str) and _SAFE_TEXT.match(value):
+        out[prefix] = value
+
+
+def _ids(counter: Counter[str]) -> str:
+    """문항 ID → 건수를 `LF-03:2,SE-01:1`로(0건·ID 꼴이 아닌 것은 버린다 · 없으면 `-`)."""
+    items = [f"{k}:{v}" for k, v in sorted(counter.items()) if v > 0 and _PROBLEM_ID.match(k)]
+    return ",".join(items) or "-"
+
+
+def _read_jsonl(path: Path) -> list[dict[str, object]]:
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            if isinstance(row, dict):
+                rows.append(row)
+    return rows
+
+
+def summarize(name: str, run_dir: Path) -> tuple[list[str], list[str]]:
+    """실행 폴더 1개 → (출력 줄, 문제 목록)."""
+    expected, note, personas = next((e, n, p) for r, e, n, p in RUNS if r == name)
+    report_path = run_dir / "sim_report.json"
+    meta_path = run_dir / "run_meta.json"
+    if not report_path.is_file() or not meta_path.is_file():
+        return [f"S47_RUN unit={name} missing=True"], [f"{name}: sim_report.json·run_meta.json 없음"]
+    problems: list[str] = []
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    sessions = _read_jsonl(run_dir / "sessions.jsonl")
+
+    if report.get("mode") != "live" or meta.get("mode") != "live":
+        problems.append(f"{name}: mode가 live가 아님")
+    done = int(report.get("sessions", 0)) + int(meta.get("skipped_sessions", 0))
+    if done != expected:
+        problems.append(f"{name}: 세션+미실행={done}(기대 {expected})")
+    if len(sessions) != int(report.get("sessions", -1)):
+        problems.append(f"{name}: sessions.jsonl {len(sessions)}줄 ≠ 보고서 세션 수")
+    notes = [str(n) for n in meta.get("notes", [])]
+    unit_notes = [n for n in notes if n.startswith("unit=")]
+    if unit_notes != ([note] if note else []):
+        problems.append(f"{name}: run_meta notes의 단원 표시가 맞지 않음")
+    if personas is not None and tuple(meta.get("personas", ())) != personas:
+        problems.append(f"{name}: 페르소나가 {','.join(personas)}가 아님")
+    prefixes = {"linear_fn": ("LF-",), "sys_eq": ("SE-",), "mixed": ("LF-", "SE-")}[name]
+    pids = {str(s.get("problem_id")) for s in sessions if s.get("problem_id")}
+    if any(not pid.startswith(prefixes) for pid in pids):
+        problems.append(f"{name}: 문항 ID 접두가 {'/'.join(prefixes)}가 아님")
+    if name == "mixed" and not ({p[:3] for p in pids} >= {"LF-", "SE-"}):
+        problems.append("mixed: 두 단원 문항이 모두 나오지 않음")
+
+    stored = meta.get("unit_confusion")
+    if not isinstance(stored, dict):
+        problems.append(f"{name}: run_meta에 unit_confusion이 없음(S47 전 러너)")
+        stored = {}
+    recomputed = metrics.unit_confusion(sessions, run.unit_by_problem(), metrics.load_glossary())
+    if stored and stored != recomputed:
+        problems.append(f"{name}: 혼동 숫자가 sessions.jsonl로 다시 센 값과 다름(다른 실행의 기록)")
+
+    # 차단 기준을 어긴 세션의 문항(완료 기준 ① — 아니면 원인 문항 목록) · 숫자·ID만
+    leak: Counter[str] = Counter()
+    render: Counter[str] = Counter()
+    crash: Counter[str] = Counter()
+    m3: Counter[str] = Counter()
+    for s in sessions:
+        pid = str(s.get("problem_id") or "")
+        leak[pid] += int(s.get("leak") is True)
+        render[pid] += int(s.get("render_broken") is True)
+        crash[pid] += int(metrics.is_crash(s))
+        m3[pid] += metrics.judged_mismatches(s)[1]
+    error_types = Counter(
+        str(e.get("error_type"))
+        for e in _read_jsonl(run_dir / "errors.jsonl")
+        if _TYPE_NAME.match(str(e.get("error_type")))
+    )
+
+    flat: dict[str, object] = {}
+    _flat("", report, flat)
+    meta_flat: dict[str, object] = {}
+    skip = ("notes", "personas", "blocking_failures", "unit_confusion")
+    _flat("", {k: v for k, v in meta.items() if k not in skip}, meta_flat)
+    conf_flat: dict[str, object] = {}
+    _flat("", {k: v for k, v in recomputed.items() if k not in ("by_term", "threshold")}, conf_flat)
+    terms = " ".join(
+        f"term[{t.replace(' ', '_')}]={n}"
+        for t, n in recomputed["by_term"].items()
+        if t in GLOSSARY_WORDS
+    )
+    conf_ids = ",".join(p for p in recomputed["problem_ids"] if _PROBLEM_ID.match(p)) or "-"
+    m = report
+    criteria = (
+        f"m1_zero={m.get('M1', {}).get('value') == 0} "
+        f"m3_lt_1pct={bool(m.get('M3', {}).get('pass'))} "
+        f"m4_zero={m.get('M4', {}).get('value') == 0} "
+        f"m5_zero={m.get('M5', {}).get('value') == 0}"
+    )
+    lines = [
+        f"S47_RUN unit={name} " + " ".join(f"{k}={v}" for k, v in flat.items()),
+        f"S47_META unit={name} " + " ".join(f"{k}={v}" for k, v in meta_flat.items()),
+        f"S47_CRITERIA unit={name} {criteria}",
+        f"S47_CAUSE unit={name} leak={_ids(leak)} render={_ids(render)} crash={_ids(crash)} "
+        f"m3={_ids(m3)} errors="
+        + (",".join(f"{k}:{v}" for k, v in sorted(error_types.items())) or "-"),
+        f"S47_CONFUSION unit={name} "
+        + " ".join(f"{k}={v}" for k, v in conf_flat.items())
+        + (f" {terms}" if terms else "")
+        + f" problem_ids={conf_ids}",
+    ]
+    return lines, problems
+
+
+def main(argv: list[str]) -> int:
+    """세 실행 폴더를 읽어 요약 파일을 쓰고 화면에도 찍는다. 검사 통과면 0, 아니면 1."""
+    if len(argv) != 5:
+        print("쓰는 법: python extract_s47.txt <일차함수 폴더> <연립 폴더> <혼합 폴더> <요약 파일>")
+        return 2
+    lines: list[str] = []
+    problems: list[str] = []
+    for (name, *_), run_dir in zip(RUNS, (Path(a) for a in argv[1:4]), strict=True):
+        run_lines, run_problems = summarize(name, run_dir)
+        lines.extend(run_lines)
+        problems.extend(run_problems)
+    ok = not problems
+    head = f"S47_CHECK ok={ok}" + ("" if ok else " problems=" + " · ".join(problems))
+    text = "\n".join([head, *lines]) + "\n"
+    Path(argv[4]).write_text(text, encoding="utf-8")
+    print(text, end="")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

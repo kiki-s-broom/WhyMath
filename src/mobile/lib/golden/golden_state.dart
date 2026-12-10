@@ -86,6 +86,11 @@ class GoldenState {
 final Provider<GoldenApi> goldenApiProvider =
     Provider<GoldenApi>((Ref ref) => GoldenApi());
 
+/// 단원 목록(S69) — `GET /golden/units`. 닉네임 화면이 단원 선택을, 결과 화면이 단원 이름을 그린다.
+/// 앱은 단원을 하나도 모른다 — 서버가 준 목록이 전부다.
+final FutureProvider<List<GoldenUnit>> goldenUnitsProvider =
+    FutureProvider<List<GoldenUnit>>((Ref ref) => ref.read(goldenApiProvider).listUnits());
+
 /// 화면 상태 Provider.
 final NotifierProvider<GoldenNotifier, GoldenState> goldenProvider =
     NotifierProvider<GoldenNotifier, GoldenState>(GoldenNotifier.new);
@@ -96,13 +101,14 @@ class GoldenNotifier extends Notifier<GoldenState> {
 
   GoldenApi get _api => ref.read(goldenApiProvider);
 
-  /// GP-1 → GP-2: 닉네임으로 세션을 열고 첫 문제를 받는다.
-  Future<void> start(String nickname) async {
+  /// GP-1 → GP-2: 닉네임(과 고른 단원 ID)으로 세션을 열고 첫 문제를 받는다.
+  /// 단원을 고르지 않았으면(목록을 못 받음) 서버 기본 단원으로 연다.
+  Future<void> start(String nickname, {String? unit}) async {
     final String name = nickname.trim();
     if (name.isEmpty || state.loading) return;
     state = state.copyWith(loading: true, clearError: true);
     try {
-      final GoldenSession session = await _api.createSession(name);
+      final GoldenSession session = await _api.createSession(name, unit: unit);
       final GoldenProblem problem = await _api.nextProblem(session.sessionId);
       state = state.copyWith(
         sessionId: session.sessionId,

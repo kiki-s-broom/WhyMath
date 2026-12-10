@@ -163,7 +163,8 @@ def _p(pid: str) -> Problem:
     ],
 )
 def test_answer_with_spoken_tail_is_correct(pid: str, text: str, log_line: str) -> None:
-    from golden import grade
+    # S68: 옛 채점기 golden.grade를 지웠다 — 서버 채점 한 줄(problems.is_correct → core 채점기)
+    from golden import problems as grade
 
     assert grade.is_correct(_p(pid), text), log_line
 
@@ -182,6 +183,7 @@ def test_answer_with_spoken_tail_is_correct(pid: str, text: str, log_line: str) 
     ],
 )
 def test_wrong_or_sentence_answers_stay_wrong(pid: str, text: str, log_line: str) -> None:
-    from golden import grade
+    # S68: 옛 채점기 golden.grade를 지웠다 — 서버 채점 한 줄(problems.is_correct → core 채점기)
+    from golden import problems as grade
 
     assert not grade.is_correct(_p(pid), text), log_line

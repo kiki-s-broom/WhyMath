@@ -1,0 +1,155 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: GOLD-48
+title: "GOLD-P3 3단계 세 번째 단원 + Subject Contract · S56~S75"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: in_progress
+priority: 1
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① 3단계 묶음(golden/prompts_phase3 · S56~S75) 완료 — 세 번째 단원(중2 일차부등식 · range)을 옛 방식으로 넣어 분기 장부 3단원 완성 ② Subject Contract(units/<unit_id>/ 5파일)와 core/(단원 문자열 0줄) 착지 ③ PREREG 봉인 네 번째 단원 드라이런 .py/.dart 변경 0줄 판정(F-Q3) ④ 각 세션 tests/golden 초록 · 게이트 일곱 줄(S75)"
+artifacts:
+  - "#2062 (S56)"
+  - "#2063 (S57)"
+  - "#2064 (S57 실행 결과)"
+  - "#2065 (S58 진행 중)"
+  - "#2065 머지 7a1ae01c — S58 준비 완료, Kiki 불일치 28개 검토 대기"
+  - "#2066 머지 0f631fa7 — S58 Kiki 판정 반영(살림 19·검토 30.0분)·파서 수정, 29/30 확정(난이도 2 부족 1) — 재생성 1회 실행북 준비"
+  - "#2067 머지 cd34d80c — S58 2회차 도구(pipeline --round · review --extra-round)·런북 · Kiki 머신 2회차 실행 결과 대기"
+  - "#2068 (S58 완료 — 일차부등식 30문항 확정 · 질문 2 잠정 조건부 · 결함률 S59)"
+  - "#2069 머지 d38ba5e9 — S59 클라우드 몫 완료(3단원 연결·range 비교기·런북·추출기) · Kiki 머신 ⑪ 720세션 대기"
+  - "#2070 머지 3506394e — S59 ⑪ 720세션 결과 분석(결함 LI-24 · 결함률 3.3% · 질문 2 잠정 조건부)·⑫ 재생성 경로 일차부등식 확장 · Kiki 머신 LI-24 재생성 대기"
+  - "#2071 머지 e029b57d — S59 ⑫ LI-24 재생성 교체 실패 0/1 · 질문 2 확정 조건부 · S59 완료"
+  - "#2072 머지 7e810ea8 — S60 장부 완성 3/3·2/3·1/3 · 분기 9 그대로 · 코드 변경 0"
+  - "#2073 머지 9ede5090 — S61 Contract 설계 core/DESIGN.md (unit.yaml 필드 2개 · 1/3 상수 5 · 90케이스 배분)"
+  - "#2074 머지 4f8b824a — S62 core 계약·로더 + units 3단원 폴더(각 5파일) · 테스트 40건 · 옛 코드 변경 0"
+  - "#2075 머지 15e2c52b — S63 core 비교기 4종 + 특성화 90케이스(불일치 0/180) · 예외 받기 목록화 · 옛 길 변경 0"
+  - "#2076 머지 2d8d651f — S64 core 튜터·숙련도·주입기(규칙 표 데이터 · 옛 주입기와 2,970건 차이 0 · 뮤테이션 18/18) · 옛 길 변경 0"
+  - "#2077 머지 1cad6bb7 — S65 새 길 초록·엔진 플래그(관문 ① 1차 실측 no-go · 일부 완료)"
+  - "#2078 머지 fbb94772 — S65 실측 반영(no-go) · 유출 분류기·런북"
+  - "#2080 열림 4b1019b4 — S65 M1을 '새로 말함'으로(Kiki 결정 2026-12-06)·재판정 런북. 관문 ① 재판정은 Kiki 머신 결과 대기(미완)"
+  - "#2081 열림 — S65 관문 ① go(새 M1 정의로 같은 기록 360세션 재판정 · 세 단원 M1 0 · unseen 0) · S65 결과 완료 · 다음 S66"
+  - "#2082 초안 — S66 진행 중(두 엔진 비교 런북·추출기 작성 중)"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2082 (S66 런북·추출기 · 1회차)"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2084 (S66 관문 ② go · 기본 엔진 core)"
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2085 (S67 클라우드 몫 — 추출기·시험·Kiki 머신 런북 · Kiki 머신 대기)"
+  - "S67 런북 채팅 전달 완료(2026-12-07 · main 551e420d · PR #2085) — Kiki 머신 블록 A·S·R·X 실행과 블록 X 붙여넣기 대기"
+  - "S68 진행 중 — 초안 PR #2087 (옛 분기 삭제 · 자동 머지 안 함: AUTONOMY 2절 1번)"
+  - "#2088 H4 중단 보고(계산기 WAIT_KIKI 해제)"
+  - "#2089 S68 반복 회차 1(grep 14→11 · no-go 잠정)"
+  - "S68R2 완료 기준 ① 교체(Kiki 결정) · go · PR #2090"
+  - "S70 Contract 정식화 작업분 · 초안 PR #2091 · Kiki 확인 대기(release-blocker 라벨 · S68R2 유예 만료 충돌)"
+  - "S70 완료 · PR #2091 · 만료 S70→S74(Kiki 결정)"
+  - "S71 완료 · PR #2092 · 네 번째 단원 poly_muldiv(봉인 판 이름)"
+  - "S74 판정·삭제 목록·태그 런북 — PR #2093 (Kiki 확인 대기 · AUTONOMY 2절 1번)"
+  - "S72 식 답 파이프라인·런북 — PR #2094 (Kiki 머신 대기)"
+  - "S72 생성 결과 업로드(golden/content/poly_muldiv · sha256 CRLF 일치) · S74 태그 legacy-archive-2027-03 → 0ff6621d 확인 · commit d932055f"
+  - "S72 30문항 확정(golden/data/problems_poly_muldiv.json · PM-01~30 · 검토 44.0분 · 일부 완료) · commit 293588ba"
+  - "S72 완료(Kiki 진술: 판정 30분 안 · 총 44.0분) · commit a9b2dd480"
+  - "S73 관문 ④ 판정 미통과(no-go) · golden/reports_phase3/GATE.md · PR #2098 · AI 회귀 720 Kiki 머신 대기"
+  - "#2105 S56R 반복 회차 드라이런 단원 봉인(PREREG_R.md · 봉인 커밋 260d1557) · 다음 S61R은 새 세션"
+paths:
+  - "golden/**"
+  - "src/backend/golden/**"
+  - "tests/golden/**"
+  - "src/mobile/lib/golden/**"
+  - ".github/workflows/golden-sim-nightly.yml"
+  - "src/mobile/test/golden/**"
+  - ".claude/hooks/golden_session_register.py"
+  - tests/infra/test_golden_session_register.py
+session: claude/dazzling-ramanujan-ypbouv
+notes: |-
+  Kiki 결정 2026-12-03 ①: 3단계 시작 조건(질문 1·2 모두 예)은 질문 2 아니오로 미충족 — S56은 진행하고 문항 파이프라인 부분 재설계는 S57 전에 한다.
+
+  [정정 2026-12-03] S56 산출물 PR
+
+  [정정 2026-12-03] S57 클라우드 몫 완료 — 실제 생성·검증은 Kiki 머신 런북 대기
+
+  [정정 2026-12-03] S57 완료 — Kiki 머신 실제 생성·검증 결과 PR
+
+  [정정 2026-12-03] S58 자리 잡기·검토 안내·순서 변경
+
+  [정정 2026-12-03] S58 진행 메모: 준비 PR 머지 후 Kiki 검토 결과 대기
+
+  [정정 2026-12-04] S58 진행 기록
+
+  [정정 2026-12-04] S58 진행 기록
+
+  [정정 2026-12-04] S58 진행 기록
+
+  [정정 2026-12-04] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml']: S59 — 3단계 공통 규칙 12(야간 스모크 단원 수 × 120): 세 번째 단원 스텝 추가 · golden/DECISIONS_AUTO.md S59
+
+  [정정 2026-12-05] S59 진행 기록
+
+  [정정 2026-12-05] S59 ⑪·⑫ PR 머지 증적 기록
+
+  [정정 2026-12-05] S59 ⑫ PR 머지 증적 기록
+
+  [정정 2026-12-05] S60 PR 머지 증적 기록
+
+  [정정 2026-12-05] S61 완료 · 머지 반영
+
+  [정정 2026-12-05] S62 완료 · 머지 반영
+
+  [정정 2026-12-05] S63 완료 · 머지 반영
+
+  [정정 2026-12-05] S64 완료 · 머지 반영
+
+  [정정 2026-12-06] S65 머지 반영 · Kiki 머신 실측 반영
+
+  [정정 2026-12-06] S65 진행 기록 — M1 변경 PR
+
+  [정정 2026-12-06] S65 재판정 결과 반영
+
+  [정정 2026-12-06] S66 착수 메모
+
+  [정정 2026-12-07] S66 런북 PR 머지 증적 append
+
+  [정정 2026-12-07] S66 전환 PR 증적
+
+  [정정 2026-12-07] S67 진행 메모: 클라우드 몫 완료, 15세션 실행은 Kiki 머신 대기
+
+  [정정 2026-12-07] 진행 메모: S67 클라우드 부분 머지 뒤 런북·브리핑을 Kiki에게 전달, 판정은 붙여넣기 수신 후
+
+  [정정 2026-12-07] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**']: S69: 지시문 할 일 5 flutter test 초록 — GoldenApi에 listUnits·createSession(unit)이 생겨 골든 위젯 테스트의 가짜 API(implements)를 맞춰야 하고 단원 목록 위젯 테스트를 더한다. 골든 화면 전용 테스트 폴더만
+
+  [정정 2026-12-07] S68 착수 진행 기록 — 우산 태스크라 done 아님
+
+  [정정 2026-12-08] 진행 메모: S68 머지(#2087) 뒤 계산기가 H4 보고 부재로 WAIT_KIKI — Kiki 결정 2026-11-17대로 H4 중단 보고를 기록(#2088). 다음은 S68 남은 일(LATER S68 1~3 core 이관 뒤 옛 분기 7줄).
+
+  [정정 2026-12-08] 진행 메모: S68 반복 회차 1 — T2 매칭표·지표 용어·콘텐츠 경로를 단원 폴더·core로 옮겨 진짜 단원 분기 3줄 삭제(#2089 · Kiki 확인 PR). 남은 11줄은 단원 분기 아님 — grep 기준 변경 여부 Kiki 결정 대기.
+
+  [정정 2026-12-08] S68 반복 회차 2 — 검사 3종 초록 · 계산기 RUN S70
+
+  [정정 2026-12-09] S70 할 일 ①②③ 완료 · check.py PASS · 결과 줄 보류
+
+  [정정 2026-12-09] S70 결과 완료 · check.py PASS
+
+  [정정 2026-12-09] S71 봉인 일치 · 스펙·오개념 · 코드 0
+
+  [정정 2026-12-09] S74 진행 메모
+
+  [정정 2026-12-09] S72 진행 메모
+
+  [정정 2026-12-09] S72 Kiki 머신 블록 X 결과 수령 · Kiki 불일치 검토 대기
+
+  [정정 2026-12-09] S72 확정 · Kiki 결정(검토 시간 처리) 대기
+
+  [정정 2026-12-09] S72 Kiki 결정 반영 · 다음 S73
+
+  [정정 2026-12-09] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**'] → ['.github/workflows/golden-sim-nightly.yml']: S73 관문④: 네 번째 단원 poly_muldiv를 야간 가짜 스모크에 한 스텝 더함(단원 수×120 규칙 · 360→480)
+  paths 제거 5건: ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', 'src/mobile/test/golden/**']
+
+  [정정 2026-12-09] paths ['.github/workflows/golden-sim-nightly.yml'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**']: S73: 직전 amend가 --path 교체 동작으로 범위 5개를 지운 것을 원래 목록(6개)으로 되돌림 — 야간 워크플로 경로는 이미 목록에 있었다
+
+  [정정 2026-12-09] S73 클라우드 부분 완료 증적
+
+  [정정 2026-12-10] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**', '.claude/hooks/golden_session_register.py', 'tests/infra/test_golden_session_register.py']: 3단계 반복 회차 지시문 묶음(접두 CR)의 세션 이름을 등록 훅이 읽게 한다 — GOLD-42 DR 선례(2026-11-26)와 같은 예외 · 정규식·묶음 표·테스트 픽스처에 CR 한 줄씩
+
+  [정정 2026-12-10] S56R 진행 기록 — 반복 회차 시작
+updated: 2026-12-10

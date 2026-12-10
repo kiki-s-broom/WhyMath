@@ -1,0 +1,16 @@
+{
+  "설명": "S68 완료 기준 ③(2026-12-08 Kiki 결정) — src/backend/golden 아래 units/ 폴더 밖 .py에서 단원 ID를 담은 문자열(독스트링 제외)은 이 목록과 정확히 같아야 한다. 늘어도 RED, 줄었는데 목록을 안 줄여도 RED. 검사 = tests/golden/test_unit_literal_guard.py",
+  "임시_만료": "S74 보고의 결과가 '완료'가 되면 '임시' 항목이 하나라도 남아 있을 때 RED(2026-12-09 Kiki 결정으로 S70→S74) — 그 전에 필드를 더하지 않고 없앤다: UNIT_FIXED_CONCEPTS는 단원 문항의 성취기준에서 끌어내고, UNIT_CONTENT_DIRS는 연립 옛 콘텐츠 파일을 golden/content/sys_eq/로 옮긴다",
+  "항목": [
+    {"path": "problems.py", "value": "linear_fn", "count": 1, "kind": "영구", "reason": "DEFAULT_UNIT — unit을 보내지 않는 옛 클라이언트의 기본 단원(공유 계약 호환)"},
+    {"path": "problems.py", "value": "linear_fn", "count": 1, "kind": "영구", "reason": "SESSION_MIXES['mixed'] — 혼합 세션 구성 설정(단원 속성이 아니라 세션 설정 · S46·S59)"},
+    {"path": "problems.py", "value": "sys_eq", "count": 1, "kind": "영구", "reason": "SESSION_MIXES['mixed'] 세션 구성 설정"},
+    {"path": "problems.py", "value": "linear_ineq", "count": 1, "kind": "영구", "reason": "SESSION_MIXES['mixed'] 세션 구성 설정"},
+    {"path": "store.py", "value": "linear_fn", "count": 3, "kind": "영구", "reason": "LEGACY_MASTERY_UNIT·Session.unit 기본값·create_session 기본값 — 1단원 시절 데이터 호환"},
+    {"path": "store.py", "value": "'linear_fn'", "count": 2, "kind": "영구", "reason": "DB 칸 server_default — 1단원 시절 행 호환(스키마 기본값)"},
+    {"path": "store.py", "value": "ALTER TABLE golden.sessions ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'", "count": 1, "kind": "영구", "reason": "옛 표에 unit 칸을 붙이는 이주 SQL(멱등)"},
+    {"path": "store.py", "value": "ALTER TABLE golden.mastery_shadow ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'linear_fn'", "count": 1, "kind": "영구", "reason": "옛 표에 unit 칸을 붙이는 이주 SQL(멱등)"},
+    {"path": "sim/errors.py", "value": "단원 폴더 이름(기본 linear_fn)", "count": 1, "kind": "영구", "reason": "CLI --help 문장(기본값 안내)"},
+    {"path": "sim/run.py", "value": "세션 단원(S41 · 기본 linear_fn · 연립방정식 sys_eq · 혼합 세션 mixed — S47)", "count": 1, "kind": "영구", "reason": "CLI --help 문장(선택지 안내)"}
+  ]
+}
