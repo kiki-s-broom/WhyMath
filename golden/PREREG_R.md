@@ -12,5 +12,5 @@
 
 ## 봉인
 
-- 봉인 커밋: `260d1557923fdde88a4776fd663b549b2acd789b`(S56R PR의 첫 커밋 · 스쿼시 머지 뒤에도 그 PR의 `refs/pull/<번호>/head`로 받을 수 있다).
+- 봉인 커밋: `260d1557923fdde88a4776fd663b549b2acd789b`(S56R PR의 첫 커밋 · 스쿼시 머지 뒤에도 그 PR의 `refs/pull/2105/head`(PR [kiki-s-broom/WhyMath#2105](https://github.com/kiki-s-broom/WhyMath/pull/2105))로 받을 수 있다).
 - 봉인 판 sha256: `059cf5b910b002333f7a55254d8196d6b432062a9a84ced93b006ec6602fa472` — 위 커밋의 이 파일 내용(이 「봉인」 절이 붙기 전) 지문. 스쿼시 머지로 커밋이 사라져도 S71R은 파일 텍스트를 첫 `\n## 봉인` 직전까지 잘라(그 `\n`은 빼고 · UTF-8 바이트로) sha256을 재서 대조한다.

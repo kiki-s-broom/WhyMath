@@ -52,6 +52,7 @@ artifacts:
   - "S72 30문항 확정(golden/data/problems_poly_muldiv.json · PM-01~30 · 검토 44.0분 · 일부 완료) · commit 293588ba"
   - "S72 완료(Kiki 진술: 판정 30분 안 · 총 44.0분) · commit a9b2dd480"
   - "S73 관문 ④ 판정 미통과(no-go) · golden/reports_phase3/GATE.md · PR #2098 · AI 회귀 720 Kiki 머신 대기"
+  - "#2105 S56R 반복 회차 드라이런 단원 봉인(PREREG_R.md · 봉인 커밋 260d1557) · 다음 S61R은 새 세션"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -149,4 +150,6 @@ notes: |-
   [정정 2026-12-09] S73 클라우드 부분 완료 증적
 
   [정정 2026-12-10] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', '.github/workflows/golden-sim-nightly.yml', 'src/mobile/test/golden/**', '.claude/hooks/golden_session_register.py', 'tests/infra/test_golden_session_register.py']: 3단계 반복 회차 지시문 묶음(접두 CR)의 세션 이름을 등록 훅이 읽게 한다 — GOLD-42 DR 선례(2026-11-26)와 같은 예외 · 정규식·묶음 표·테스트 픽스처에 CR 한 줄씩
+
+  [정정 2026-12-10] S56R 진행 기록 — 반복 회차 시작
 updated: 2026-12-10
