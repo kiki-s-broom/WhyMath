@@ -9,7 +9,7 @@
   SymPy 트리로 읽어 맞는 자리 하나만 틀리게 바꾸고, 답은 답 유형(`pair` · `range` ·
   `expression`)의 바른 풀기·쓰기가 낸다. 연산은 그 자리가 연립의 한 식인지·부등식인지·다항식인지
   모른다(식 구조 무관).
-- 본문 일차식 개념 연산(`op01`~`op08`) — 식 칸이 없는 일차함수 문항의 본문(`y=ax+b`·두 점·키워드)을
+- 본문 일차식 개념 연산(`op01`~`op08`) — 식 칸이 없는 문항의 본문(`y=ax+b`·두 점·키워드)을
   읽는다.
 「적용 대상 아님」은 연산이 아니라 표의 빈 단계(`steps: []`)다.
 
@@ -946,7 +946,7 @@ def _form_operation(
 
 
 OPERATIONS: Mapping[str, _Operation] = {
-    # 본문 일차식(일차함수 본문 글을 읽는 개념 연산 · DESIGN 6-2 끝 줄)
+    # 본문 일차식(식 칸 없는 문항의 본문 글을 읽는 개념 연산 · DESIGN 6-2 끝 줄)
     "op01": _Operation(_info, _op01, VARIANTS),
     "op02": _Operation(_info, _op02),
     "op03": _Operation(_info, _op03),
