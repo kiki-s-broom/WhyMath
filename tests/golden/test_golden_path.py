@@ -7,10 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 # golden/api.py에 app이 생기기 전까지는 import 자체가 실패한다 — 그것이 S2의 의도된 빨간불
-from golden import problems
 from golden.api import app
 from golden.core.contract import read_problems
 from golden.core.loader import load_all
+
+from golden import problems
 
 client = TestClient(app)
 
