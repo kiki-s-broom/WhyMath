@@ -240,7 +240,8 @@ async def _ask_once(
             ),
             timeout=timeout_s,
         )
-        message = result.text.strip()
+        # S65R: 백틱은 앱이 그리지 않아 학생 화면에 글자 그대로 남는다(1회차 M5 11세션의 사유 전부)
+        message = result.text.replace("`", "").strip()
         if not message:
             raise ValueError("LLM 응답이 빈 문자열이다")
     except Exception as exc:  # noqa: BLE001 — 학생 화면은 대체 문장으로 이어 가고, 타입명은 남긴다
