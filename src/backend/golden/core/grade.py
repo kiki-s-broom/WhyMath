@@ -26,7 +26,10 @@
   `expand`라 적었지만, `expand`는 약분하지 않아 `(x^2-1)/(x-1)`(정답 `x+1`)을 오답으로 만든다 —
   옛 코드와 다른 판정이라 쓰지 않았다(DECISIONS S63). `expand`는 「정리 필요」를 가르는 데만 쓴다:
   동치인데 전개하면 모양이 바뀌는 답(`(x+1)(x-1)`)은 `judge_expression`이 「맞지만 정리 필요」로
-  가르고, `is_correct`에서는 옛 코드와 같게 정답이다.
+  가르고, `is_correct`에서는 **오답**이다(S65R — 그 전엔 옛 코드와 같게 정답이라, 「전개하여
+  정리하시오」 다항식 30문항 중 12문항이 문항 식을 그대로 옮기기만 해도 정답이었다). 정답 자체가
+  전개 전 꼴이면 「정리 필요」로 가르지 않는다(인수분해형 정답이 와도 이 파일은 바뀌지 않는다).
+  `number`의 계산 전 식(`4×0+8`)은 그대로 정답이다 — S26R 고정 표(F-02 다시 채점 방법)가 정한 기준.
 
 표기 가정(S63R · 설계 `core/DESIGN.md` 6-1 G2): 허용 문자 목록을 두지 않는다 — 안전 파서
 (`safe_parse_expr` · 길이 상한)가 읽으면 받는다. 학생이 치는 위첨자·`√`·`π`는 NFKC **앞에**
@@ -335,21 +338,22 @@ def judge_expression(student_text: str, answer_text: str) -> ExpressionVerdict:
     """`expression` 세 판정 — 정답 · 맞지만 정리 필요 · 오답.
 
     `simplify(학생 - 정답) == 0`이면 동치다(옛 코드와 같음). 동치인데 학생 식을 전개하면
-    모양이 바뀌면(`(x+1)(x-1)` → `x**2 - 1`) 「정리 필요」다. SymPy가 읽으면서 자동으로 정리하는 꼴
-    (`2(x+1)` → `2x+2` · `x+x` → `2x`)은 정리된 것으로 본다.
+    모양이 바뀌면(`(x+1)(x-1)` → `x**2 - 1`) 「정리 필요」다 — 단 정답 자체가 전개 전 꼴이면 가르지
+    않는다. SymPy가 읽으면서 자동으로 정리하는 꼴(`2(x+1)` → `2x+2` · `x+x` → `2x`)은 정리된
+    것으로 본다.
     """
     student = parse(_last_equals(clean(student_text)))
     answer = parse(_last_equals(clean(answer_text)))
     if sympy.simplify(student - answer) != 0:
         return "wrong"
-    if sympy.expand(student) != student:
+    if sympy.expand(student) != student and sympy.expand(answer) == answer:
         return "needs_tidy"
     return "correct"
 
 
 def compare_expression(student_text: str, answer_text: str, _letters: tuple[str, ...] = ()) -> bool:
-    """`expression` — 동치면 정답(정리 필요도 정답 · 옛 코드와 같음)."""
-    return judge_expression(student_text, answer_text) != "wrong"
+    """`expression` — 정리까지 한 동치만 정답. 「정리 필요」는 오답(S65R · 문항 식 베끼기)."""
+    return judge_expression(student_text, answer_text) == "correct"
 
 
 # 답 유형 → 비교기. 열쇠는 `contract.ANSWER_TYPES`와 같아야 한다(테스트가 동결)
