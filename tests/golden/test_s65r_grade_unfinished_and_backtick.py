@@ -1,9 +1,12 @@
 """S65R — 원 기록 분류(Kiki 머신 · `golden/reports_phase3r/S65R/g5_classify.json`)가 짚은 core 원인 둘.
 
 1. M3 「주입기 — 틀린 답이 정답과 같음」 6턴(PM-14 ×4 · LF-05 · LF-07): 주입 오답 자체는 오답인데
-   (주입기가 채점기로 거른다), 학생 모델이 그 값에 계산 전 식을 이어 쓰면 채점기가 값만 봐서
-   정답으로 봤다 — `4×0`(수를 넣기만 함)에 `+8`을 붙인 `4×0+8`, 문항 식을 그대로 옮긴
-   `-2b^2(4b-3)`. 계산하기 전의 식·정리하기 전의 식은 이제 오답이다.
+   (주입기가 채점기로 거른다), 주입 답이 **정답으로 받는 글의 앞부분**이라 학생 모델이 뒤를 이어
+   쓰면 정답이 됐다. ⓐ PM-14의 M0561 답 `-2*b^2`는 문항 식 `-2b^2(4b-3)`의 앞부분이고, 채점기는
+   전개 전 식(「정리 필요」)을 정답으로 받았다 — 다항식 30문항 중 12문항이 문항 식을 옮기기만 해도
+   정답이었다. 「정리 필요」는 이제 오답이다. ⓑ LF의 OP_05 답 `4×0`은 정답으로 받는 `4×0+8`의
+   앞부분이다(수 답의 계산 전 식은 S26R 고정 표 F-02가 정답으로 정했다 — 그 기준은 그대로) —
+   주입기가 맞는 답의 앞부분을 오답으로 내지 않는다.
 2. M5 11세션의 사유가 전부 백틱 — 앱이 그리지 않아 학생 화면에 글자로 남는다. 서버가 튜터
    문장에서 뺀다.
 
@@ -14,6 +17,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass
 
 import pytest
@@ -33,19 +37,32 @@ def _judge(pid: str, text: str) -> bool:
 
 
 @pytest.mark.parametrize(
-    ("pid", "text"),
-    [
-        ("LF-05", "4×0+8"),  # OP_05 주입 답 `4×0`에 상수항만 이어 씀
-        ("LF-05", "f(0)=4×0+8"),
-        ("LF-07", "2×2+7"),
-        ("LF-07", "f(2) = 2×2+7"),
-        ("LF-05", "4×2"),  # 곱이 남은 식(값 8)
-        ("PM-14", "-2b^2(4b-3)"),  # 「전개하여 정리하시오」에 문항 식 그대로
-        ("PM-14", "-2b²(4b−3)"),
-    ],
+    "text", ["-2b^2(4b-3)", "-2b²(4b−3)", "-2b^2 (4b - 3)"]  # 「전개하여 정리하시오」에 문항 식 그대로
 )
-def test_unfinished_forms_are_wrong(pid: str, text: str) -> None:
-    assert _judge(pid, text) is False
+def test_problem_form_copy_is_wrong(text: str) -> None:
+    assert _judge("PM-14", text) is False
+
+
+def test_no_expression_item_passes_by_copying_its_stem() -> None:
+    # 식 답 문항 전부 — 본문의 마지막 $…$ 식을 옮기기만 한 글은 정답이 아니다(고치기 전 12문항)
+    checked = 0
+    for unit in problems.known_units():
+        spec = problems.unit_spec(unit)
+        for problem in problems.load_problems(unit):
+            found = re.findall(r"\$([^$]+)\$", problem["stem"])
+            if problem["answer_kind"] != "expression" or not found:
+                continue
+            checked += 1
+            assert not grade.is_correct(spec, problem, found[-1]), problem["id"]
+    assert checked >= 30  # 공허한 통과 금지
+
+
+@pytest.mark.parametrize(
+    ("pid", "text"),
+    [("LF-05", "4×0+8"), ("LF-07", "2×2+7")],  # 수 답의 계산 전 식 — F-02 기준은 그대로 정답
+)
+def test_number_policy_unchanged(pid: str, text: str) -> None:
+    assert _judge(pid, text) is True
 
 
 @pytest.mark.parametrize(
@@ -96,14 +113,6 @@ def test_factored_answer_is_not_asked_to_expand() -> None:
     assert grade.judge_expression("(x+1)(x-1)", "(x+1)(x-1)") == "correct"
     assert grade.compare_expression("(x+1)(x-1)", "(x+1)(x-1)") is True
     assert grade.compare_expression("(x+1)(x-1)", "x^2 - 1") is False
-
-
-@pytest.mark.parametrize(
-    ("text", "written"),
-    [("8", True), ("-3/2", True), ("0.5", True), ("4/2", True), ("4*0", False), ("4*0+8", False)],
-)
-def test_written_number_shape(text: str, written: bool) -> None:
-    assert grade._is_written_number(grade.parse_unevaluated(text)) is written
 
 
 # ── 2. 튜터 문장의 백틱 ───────────────────────────────────────────────────

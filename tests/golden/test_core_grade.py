@@ -126,8 +126,8 @@ def test_range(student: str, answer: str, expected: bool) -> None:
 )
 def test_judge_expression(student: str, answer: str, verdict: str) -> None:
     assert grade.judge_expression(student, answer) == verdict
-    # is_correct에서는 「정리 필요」도 정답이다(옛 코드와 같음)
-    expected = verdict != "wrong"
+    # is_correct에서는 「정리 필요」가 오답이다(S65R — 문항 식을 옮기기만 한 답이 정답이 되던 구멍)
+    expected = verdict == "correct"
     assert grade.is_correct(_spec("expression"), _p("expression", answer), student) is expected
 
 
