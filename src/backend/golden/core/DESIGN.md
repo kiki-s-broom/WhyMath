@@ -40,8 +40,8 @@
 - **초안에서 빠진 필드 다섯:** `answer_type`(단원이 아니라 문항 칸 — 일차함수가 두 값) · `grade`(1/3) · `max_turns`(1/3) · `bkt`(1/3) · `mastery_key`(1/3). 늘어난 필드 없음.
 - **`UnitSpec`:** `(unit_id, name_ko, root)` + 로더가 셈하는 `answer_types`(그 단원 문항의 `answer_kind` 집합 · 저장하지 않는다). `validate()`는 파일 5개 · `unit_id` = 폴더 이름 · 문항마다 `answer_kind ∈ ANSWER_TYPES` · 식 칸이 답 유형과 맞는지를 본다.
 - **`GET /golden/units`(S69):** `[{"unit_id","name_ko","answer_types"}]` — 초안의 `answer_type` 한 값이 목록이 된다.
-- **`problems.json` 칸:** 필수 `id`·`stem`·`answer`·`answer_kind`·`hint1`·`concept`·`source` · 답 유형별 `equations`/`inequality` · 선택 `difficulty`·`misconception_ids`·`cand_id`. `unit` 칸은 없다.
-- **`error_rules.yaml`:** 행 = (오개념 ID 또는 OP 코드, 연산 이름, `op_code`). 조건문·식 없음(데이터). 연산은 core 연산 모음의 이름이며 모음은 **문항의 식 구조**(본문 일차식 · `equations` · `inequality`)로 나뉜다. 같은 오개념 ID가 단원마다 다른 연산을 가리킬 수 있다(`M0021` — S60).
+- **`problems.json` 칸:** 필수 `id`·`stem`·`answer`·`answer_kind`·`hint1`·`concept`·`source` · 답 유형별 `equations`/`inequality` · 선택 `difficulty`·`misconception_ids`·`cand_id`·`expression`. `unit` 칸은 없다.
+- **`error_rules.yaml`:** 행 = (오개념 ID 또는 OP 코드, 연산 이름, `op_code`). 조건문·식 없음(데이터). 연산은 core 연산 모음의 이름이며 모음은 **문항의 식 구조**(본문 일차식 · `equations` · `inequality`)로 나뉜다. 같은 오개념 ID가 단원마다 다른 연산을 가리킬 수 있다(`M0021` — S60). **S62R부터는 식 칸 연산 8개가 식 구조를 모르고, 같은 오개념 ID는 단원이 달라도 같은 연산이다(6-2).**
 - **매칭용 표**(`misconception_answers_*.json`)는 Contract 파일이 아니다 — 문항 × 규칙 표로 로드 때 셈한다. S64가 지금 파일 셋(70 · 102 · 81행)과 같은지 확인한다.
 
 ## 3. 상수 (1/3 — core에 박는다 · 값과 단원 기록)
@@ -118,6 +118,7 @@
 - 연산 15개(`se_*` 7 · `li_*` 5 · `pm_*` 3) → 8개 + 빈 단계. 세 단원 표의 `op` 값을 바꾸고 `M0021`처럼 단원마다 다른 연산을 가리키던 ID는 같은 이름이 된다(구조가 달라도 같은 연산).
 - **같음의 기준(S62R 완료 조건):** 네 단원 전 문항 × 전 규칙의 주입 결과(틀린 답 글자 · `op_code` · 오개념 ID)가 바꾸기 전과 같다 — 세 단원은 특성화 `injector_legacy.json`, 넷째 단원은 S62R이 바꾸기 전에 뜬 스냅숏. 다른 칸이 나오면 다시쓰기 정의를 고치고, 하나로 합칠 수 없는 연산(예: `scale_partial`의 두 변형)은 **구조 무관인 채로** 이름을 나눈다(DECISIONS_AUTO 한 줄).
 - **다음 단원이 오면 이 줄이 바뀌는가:** 그 단원 오개념이 위 8개로 적히면 0줄. 8개 밖의 새 변환(새 종류의 잘못)이면 연산 하나(+약 20줄)가 는다 — **남는 코어 갭 후보 1**. 그때도 표는 그 행을 빈 단계로 둘 수 있어(코드 0줄 · 그 오개념의 주입만 빠짐) 단원 PR은 0줄로 설 수 있다. 빠진 주입 수는 S73R 보고에 「주입 가능 오개념 n/N」으로 적는다.
+- **S62R 결과(2026-12-11 · 기준 main `1074aec7`):** 연산 8개 + 빈 단계로 바꿨다. 식 구조 전용 연산 **15 → 0**(`se_*` 7 · `li_*` 5 · `pm_*` 3). 남은 구조 전용 연산은 본문 일차식 개념 연산 `op01`~`op08` 8개 — 식 칸이 없는 일차함수 문항의 본문 글(기울기·절편·함숫값)을 읽는 연산이라 식 트리 다시쓰기로 옮길 자리가 없다(G1 잔여 갭 · 다음 단원이 본문만 있는 `number` 문항이면 주입 0으로 드러난다). 특성화: 네 단원 × 30문항 × 입력 38 = 4,560칸 중 다른 칸 7(전부 다항식 단원 — 빼기 기호 뒤 괄호의 밖 인수를 −k로 보게 돼 연립 단원 옛 주입기와 뜻이 같아졌다 · M0018 새 주입 5 · M0017 남은 항 부호 2 · 표 `tests/golden/characterization/injector_s62r_diff.json`). `scale_partial` 변형 이름은 6-2 표의 `const`·`side` 대신 **곱하는 수를 정하는 법**으로 `lcm`·`match`(두 변형 모두 상수항 하나를 안 곱하는 같은 다시쓰기라 「무엇을 안 곱하나」로는 갈리지 않는다 · DECISIONS_AUTO).
 
 ### 6-3. G3 탐침 — 다섯째 단원 폴더만 더하면 무엇이 깨지는가(실측 · 코드 0줄)
 

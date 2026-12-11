@@ -22,6 +22,7 @@ S68: 옛 주입기의 부등식 표(`LINEAR_INEQ_RULES` · `load_linear_ineq_tab
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -50,9 +51,21 @@ class _Adapter:
     ALL_MISCONCEPTIONS = tuple(k for k, r in core.rules(_LF).items() if r.records_misconception)
     MISCONCEPTION_RULES = frozenset(ALL_MISCONCEPTIONS)
     WrongAnswer = core.WrongAnswer
-    _ray_text = staticmethod(core._ray_text)
-    _li_info = staticmethod(core._li_info)
-    _li_partial_multiply = staticmethod(core._li_partial_multiply)
+
+    # S62R: 부등식 전용 함수(`_li_info` 등)가 식 구조 무관 식 칸 연산으로 바뀌었다 — 같은 값을 그쪽에서 읽는다
+    @staticmethod
+    def _ray_text(ray: Any) -> str:
+        return core._ray_text("x", ray)
+
+    @staticmethod
+    def _li_answer(problem: Any) -> Any:
+        """문항 식 칸을 읽어 바른 풀기로 낸 정답 범위(읽지 못하면 ValueError)."""
+        return core._solve_form(core._form(problem))
+
+    @staticmethod
+    def _scale_lcm(problem: Any) -> list[Any]:
+        """`scale_partial`(변형 lcm)의 후보 범위 목록 — 옛 `_li_partial_multiply`."""
+        return core.scale_partial(core._form(problem), "lcm")
 
     @staticmethod
     def inject(problem: Any, mis_id: str) -> core.WrongAnswer | None:
@@ -108,7 +121,7 @@ def _same_set(inequality: str, answer: str) -> bool:
 def _correct(inequality: str) -> str:
     """주입기 파서가 푼 정답(분수로 정확히) — 소수 계수에서 부동소수 경계가 나는 SymPy 경로를 피한다
     (S57 보고: `0.5*x` 꼴에서 `solveset` 경계가 10.0000…이 된다). 정수 계수 입력은 `_same_set`이 따로 대조한다."""
-    return e._ray_text(e._li_info(_row(inequality, "x > 0")).answer)
+    return e._ray_text(e._li_answer(_row(inequality, "x > 0")))
 
 
 def _text(problem: Any, mis_id: str) -> str | None:
@@ -178,9 +191,8 @@ def test_keep_direction_needs_the_collected_coefficient_negative() -> None:
 def test_partial_multiply_rule_itself_skips_integer_coefficients() -> None:
     # 정수 계수면 곱하는 수가 1이라 inject의 「정답과 같으면 None」도 같은 결과를 낸다 — 규칙 함수가
     # 스스로 None을 내는지(wrong_answer_rule 「계수가 처음부터 정수인 문항에서는 걸리지 않는다」)를 따로 본다
-    info = e._li_info(_row("2*x + 4 > 10", "x > 3"))
-    assert e._li_partial_multiply(info) is None
-    assert e._li_partial_multiply(e._li_info(_row("x/3 + 2 <= 6", "x <= 12"))) == ("<=", 0)
+    assert e._scale_lcm(_row("2*x + 4 > 10", "x > 3")) == []
+    assert e._scale_lcm(_row("x/3 + 2 <= 6", "x <= 12")) == [("<=", 0)]
 
 
 def test_wrong_answer_shape_and_op_code() -> None:
@@ -196,7 +208,7 @@ def test_parser_answer_matches_every_candidate_answer() -> None:
     rows = _candidate_rows()
     assert len(rows) == 44  # S57 V4 도달 수(합의 16 + 불일치 28)
     for problem in rows:
-        assert e._ray_text(e._li_info(problem).answer) == problem["answer"], problem["id"]
+        assert e._ray_text(e._li_answer(problem)) == problem["answer"], problem["id"]
 
 
 def test_candidates_determinism_and_never_correct() -> None:
@@ -269,10 +281,15 @@ def test_linear_ineq_inputs_on_other_units_are_none() -> None:
         assert e.inject(sys_eq[0], mis_id) is None
 
 
-@pytest.mark.parametrize("text", ["x + y < 3", "1 < x < 3", "x = 3", "x*x > 1", "x > ", "2*z > 1"])
+@pytest.mark.parametrize("text", ["x + y < 3", "1 < x < 3", "x = 3", "x*x > 1", "x > "])
 def test_inequality_parser_rejects(text: str) -> None:
     with pytest.raises(ValueError):
-        e._li_info(_row(text, "x > 0"))
+        e._li_answer(_row(text, "x > 0"))
+
+
+def test_inequality_letter_comes_from_the_field() -> None:
+    # S62R: 문자는 식 칸에서 셈한다(옛 파서는 x만 알았다 · DESIGN 6-1 G1) — 범위 하나면 읽는다
+    assert e._li_answer(_row("2*z > 1", "z > 1/2")) == (">", Fraction(1, 2))
 
 
 # ── 확정 30문항(파일이 생긴 뒤) ─────────────────────────────────────────────

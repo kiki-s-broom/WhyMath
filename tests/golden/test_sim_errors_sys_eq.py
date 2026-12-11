@@ -43,7 +43,12 @@ class _Adapter:
     SYS_EQ_OP = "OP_00"  # 연립 규칙은 OP 분류가 없다(옛 `SYS_EQ_OP` · 표의 op_code 칸)
     ALL_INPUTS = core.inputs_for(_LF)
     ALL_MISCONCEPTIONS = tuple(k for k, r in core.rules(_LF).items() if r.records_misconception)
-    _line = staticmethod(core._line)
+
+    @staticmethod
+    def _line(text: str) -> tuple[Fraction, Fraction, Fraction]:
+        """식 칸 한 식 → (x 계수, y 계수, 우변 상수) — S62R: core 식 칸 읽기(`_side`)로 읽는다."""
+        (a, b), constant = core._side(core._tree(text), tuple(sympy.symbols("x y")))
+        return a, b, -constant
 
     @staticmethod
     def inject(problem: dict[str, str], mis_id: str) -> core.WrongAnswer | None:
@@ -196,7 +201,7 @@ def test_rule_not_applicable_is_none(equations: list[str], answer: str, mis_id: 
     assert e.inject(_synthetic(equations, answer), mis_id) is None
 
 
-# ── 일차식 파서(SymPy 파서를 부르지 않는다) ──────────────────────────────
+# ── 식 칸 읽기(S62R: 채점기와 같은 안전 진입점 + 일차 꼴) ─────────────────────
 
 
 def test_linear_parser_matches_sympy_on_all_equations() -> None:

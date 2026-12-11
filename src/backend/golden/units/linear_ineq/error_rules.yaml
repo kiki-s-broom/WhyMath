@@ -1,35 +1,33 @@
 # 틀린 답 규칙 표(장부 B5 · S62가 옛 주입기 `golden/sim/errors.py`의 표에서 옮겨 적음 — 손으로 쓴 값 없음)
 # 행 = 오개념 ID 또는 OP 코드 → 단계 목록. 단계 = (연산 이름 · 변형 · op_code). 조건문·식 없음(데이터).
-# 연산 이름은 core 연산 모음 `core/sim/errors.py` `OPERATIONS`의 열쇠다(S64 · 옛 함수 이름에서 밑줄만 뗀 그대로).
+# 연산 이름은 core 연산 모음 `core/sim/errors.py` `OPERATIONS`의 열쇠다 — S62R부터 식 구조를 모르는 연산
+# (설계 core/DESIGN.md 6-2 · 같은 오개념은 단원이 달라도 같은 연산 이름). 빈 목록 = 틀린 답 없음(적용 대상 아님).
 schema: golden.error_rules.v1
 rules:
 - id: M0564
   steps:
-  - op: li_keep_direction
+  - op: keep_direction
     variant: null
     op_code: OP_00
 - id: M0028
   steps:
-  - op: li_keep_direction
+  - op: keep_direction
     variant: null
     op_code: OP_00
 - id: M0565
   steps:
-  - op: li_transpose_flips
+  - op: flip_on_transpose
     variant: null
     op_code: OP_00
 - id: M0021
   steps:
-  - op: li_transpose_sign
+  - op: transpose_keep_sign
     variant: null
     op_code: OP_00
 - id: M0022
   steps:
-  - op: li_partial_multiply
-    variant: null
+  - op: scale_partial
+    variant: lcm
     op_code: OP_00
 - id: M0023
-  steps:
-  - op: li_not_applicable
-    variant: null
-    op_code: OP_00
+  steps: []
