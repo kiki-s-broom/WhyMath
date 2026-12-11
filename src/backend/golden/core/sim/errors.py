@@ -4,15 +4,18 @@
 여기서는 표가 단원 폴더의 데이터이고, 이 파일에는 **연산 모음**만 있다. 표의 한 행 =
 (오개념 ID 또는 OP 코드 → 단계 목록), 한 단계 = (연산 이름 · 변형 · op_code). 조건문·식은 표에 없다.
 
-연산 모음은 단원이 아니라 **문항의 식 구조**로 나뉜다(설계 `core/DESIGN.md` 2절):
-- 본문 일차식(`op01`~`op08`) — 본문의 `y=ax+b`·두 점·키워드를 읽는다(number·expression 답).
-- 식 두 개(`se_*`) — 문항 `equations` 칸(`=0` 꼴 좌변 2개)을 읽어 순서쌍 답을 만든다.
-- 부등식 하나(`li_*`) — 문항 `inequality` 칸을 읽어 범위 답을 만든다.
-연산 이름은 S62가 옛 함수 이름에서 앞 밑줄만 떼어 적은 그대로다
-(`tests/golden/test_core_contract.py`가 동결).
+연산 모음은 둘이다(설계 `core/DESIGN.md` 6-2 · S62R):
+- 식 칸 연산 8개 — 문항 식 칸(`equations` · `inequality` · `expression`)을 계산하지 않은
+  SymPy 트리로 읽어 맞는 자리 하나만 틀리게 바꾸고, 답은 답 유형(`pair` · `range` ·
+  `expression`)의 바른 풀기·쓰기가 낸다. 연산은 그 자리가 연립의 한 식인지·부등식인지·다항식인지
+  모른다(식 구조 무관).
+- 본문 일차식 개념 연산(`op01`~`op08`) — 식 칸이 없는 일차함수 문항의 본문(`y=ax+b`·두 점·키워드)을
+  읽는다.
+「적용 대상 아님」은 연산이 아니라 표의 빈 단계(`steps: []`)다.
 
 같은 (문항, 오개념) 입력에는 언제나 같은 틀린 답이 나온다(LLM을 부르지 않는다). 옛 주입기와 전건
-같다는 것은 `tests/golden/test_core_errors.py`가 세 단원 × 문항 × 입력 전부로 대조한다.
+같다는 것은 `tests/golden/test_core_errors.py`(세 단원 · 옛 주입기 스냅숏)와
+`tests/golden/test_s62r_injector_structure_free.py`(네 단원 · S62R 전 스냅숏 + 차이 표)가 대조한다.
 
 명령줄(저장소의 src/backend 폴더에서): `python -m golden.core.sim.errors <단원 폴더 이름>` —
 그 단원의 문항 × 입력 전부를 주입해 입력별 틀린 답 수를 찍는다(문항·답 글은 찍지 않는다).
@@ -495,20 +498,16 @@ def _op08(info: _Info, _variant: str | None) -> list[str]:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# 식 두 개(문항 `equations`) — 순서쌍 답
+# 식 칸 연산(S62R · G1) — 식 구조를 모르는 다시쓰기 하나 + 답 유형별 풀기·쓰기
 # ──────────────────────────────────────────────────────────────────────
-
-_Line = tuple[Fraction, Fraction, Fraction]
-_Pair = tuple[Fraction, Fraction]
-
-# 괄호 앞 수 — `3*(x - 2*y)` · `-2*(x + 1)` · `2*x - (y - 3)` · `(1/2)*(x + 2*y)`.
-# 앞의 +·− 기호(띄어 써도)를 괄호 앞 수의 부호로 함께 읽는다(`x - 3*(y - 1)`의 괄호 앞 수는 −3)
-_PAREN = re.compile(
-    r"(?:(?P<sign>[+-])\s*)?(?:(?P<num>\d+(?:/\d+)?)|\((?P<frac>\d+/\d+)\))?\s*\*?\s*"
-    r"\((?P<inner>[^()]+)\)"
-)
-# 괄호 안 두 덩이 — 첫 항과 나머지(가운데 연산자 하나)
-_INNER = re.compile(r"^\s*(?P<first>-?[^+-]+?)\s*(?P<op>[+-])\s*(?P<rest>.+?)\s*$")
+#
+# 설계 `core/DESIGN.md` 6-2. 문항의 식 칸(`equations` · `inequality` · `expression` —
+# CONTRACT 2-1)을 계산하지 않은 SymPy 트리로 읽는다. 연산은 그 트리(또는 관계식의 한 항)에서
+# **맞는 자리를 찾아 틀리게 바꾸기만** 하고, 바꾼 식을 답으로 만드는 일은 답 유형(`answer_kind`)의
+# **바른** 풀기가 한다.
+# 연산은 그 자리가 연립의 한 식인지·부등식인지·다항식인지 모른다 — 같은 함수가 같은 자리를 찾는다.
+# 풀기·쓰기는 답 유형 4종(닫힌 집합 · CONTRACT 4절)에만 매인다. 이 연산들은 `number`를 내지 않는다
+# (본문 일차식 `op01`~`op08`이 맡는다 · DESIGN 6-2 끝 줄).
 
 
 def _literal_list(problem: Problem, key: str) -> list[str]:
@@ -521,296 +520,130 @@ def _literal_list(problem: Problem, key: str) -> list[str]:
     return [str(item) for item in raw]
 
 
-# 일차식 토큰 — 수(정수·소수) · 미지수 x·y · 연산자 · 괄호
-_TOKEN = re.compile(r"\s*(?:(?P<num>\d+(?:\.\d+)?)|(?P<var>[xy])|(?P<op>[-+*/()]))")
-
-
-class _LinearParser:
-    """`=0` 꼴 좌변 일차식 문자열 → (x 계수, y 계수, 상수). SymPy 파서를 부르지 않는다.
-
-    옛 주입기에서 그대로 옮겼다(옛 주입기는 옛 모듈을 import하지 않으려고 이 파서를 두었다 ·
-    core는 채점기 `core.grade`를 거쳐 안전 진입점 `safe_parse`를 쓰지만, 식 칸 읽기는 옛 결과와
-    같게 이 파서로 한다). 일차식만 읽는 작은 재귀 하강 파서다. 곱은 한쪽이 상수일 때만,
-    나눗셈은 상수로만 허용한다(그 밖은 일차식이 아니므로 ValueError). 수는 분수로 정확히 읽는다.
-    """
-
-    def __init__(self, text: str) -> None:
-        self.tokens: list[str] = []
-        pos = 0
-        while pos < len(text):
-            match = _TOKEN.match(text, pos)
-            if match is None or match.end() == pos:
-                if text[pos:].strip() == "":
-                    break
-                raise ValueError(f"읽을 수 없는 문자: {text!r}")
-            self.tokens.append(match.group("num") or match.group("var") or match.group("op"))
-            pos = match.end()
-        self.index = 0
-
-    def _peek(self) -> str | None:
-        return self.tokens[self.index] if self.index < len(self.tokens) else None
-
-    def _take(self) -> str:
-        token = self._peek()
-        if token is None:
-            raise ValueError("식이 중간에 끝났다")
-        self.index += 1
-        return token
-
-    def parse(self) -> _Line:
-        form = self._expr()
-        if self._peek() is not None:
-            raise ValueError(f"남은 토큰: {self.tokens[self.index :]}")
-        return form
-
-    def _expr(self) -> _Line:
-        form = self._term()
-        while self._peek() in ("+", "-"):
-            sign = 1 if self._take() == "+" else -1
-            other = self._term()
-            form = (form[0] + sign * other[0], form[1] + sign * other[1], form[2] + sign * other[2])
-        return form
-
-    def _term(self) -> _Line:
-        form = self._factor()
-        while self._peek() in ("*", "/"):
-            op = self._take()
-            other = self._factor()
-            if op == "/":
-                if other[0] or other[1] or other[2] == 0:
-                    raise ValueError("상수가 아닌 수(또는 0)로 나눈다")
-                form = (form[0] / other[2], form[1] / other[2], form[2] / other[2])
-            elif other[0] == 0 and other[1] == 0:
-                form = (form[0] * other[2], form[1] * other[2], form[2] * other[2])
-            elif form[0] == 0 and form[1] == 0:
-                form = (other[0] * form[2], other[1] * form[2], other[2] * form[2])
-            else:
-                raise ValueError("미지수끼리 곱한다(일차식이 아님)")
-        return form
-
-    def _factor(self) -> _Line:
-        token = self._take()
-        zero = Fraction(0)
-        if token == "-":
-            inner = self._factor()
-            return (-inner[0], -inner[1], -inner[2])
-        if token == "+":
-            return self._factor()
-        if token == "(":
-            inner = self._expr()
-            if self._take() != ")":
-                raise ValueError("괄호가 닫히지 않았다")
-            return inner
-        if token == "x":
-            return (Fraction(1), zero, zero)
-        if token == "y":
-            return (zero, Fraction(1), zero)
-        if token[0].isdigit():
-            return (zero, zero, Fraction(token))
-        raise ValueError(f"뜻밖의 토큰: {token}")
-
-
-def _line(text: str) -> _Line:
-    """`=0` 꼴 좌변 문자열 → (a, b, c) — a·x + b·y = c. 일차가 아니면 ValueError."""
-    a, b, constant = _LinearParser(text).parse()
-    return a, b, -constant
-
-
-def _solve_pair(first: _Line, second: _Line) -> _Pair | None:
-    """두 식의 해(크라메르) — 해가 하나가 아니면 None."""
-    a1, b1, c1 = first
-    a2, b2, c2 = second
-    det = a1 * b2 - a2 * b1
-    if det == 0:
-        return None
-    return (c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det
-
-
-@dataclass(frozen=True)
-class _SysInfo:
-    """식 두 개 문항 한 개 — 식 문자열 2개와 그 계수, 정답 순서쌍."""
-
-    texts: tuple[str, str]
-    lines: tuple[_Line, _Line]
-    answer: _Pair
-
-
-def _sys_info(problem: Problem) -> _SysInfo:
-    texts = _literal_list(problem, "equations")
-    if len(texts) != 2:
-        raise ValueError(f"{problem.get('id', '?')}: 식이 2개가 아니다")
-    lines = (_line(texts[0]), _line(texts[1]))
-    answer = _solve_pair(*lines)
-    if answer is None:
-        raise ValueError(f"{problem.get('id', '?')}: 해가 하나가 아니다")
-    return _SysInfo((texts[0], texts[1]), lines, answer)
-
-
-def _se_one_equation(info: _SysInfo) -> _Pair | None:
-    """M0029 한 식만 대입 — 첫째 식에서 y=0으로 둔 x와 y=0(첫째 식의 x 계수가 0이면 x=0과 y)."""
-    a, b, c = info.lines[0]
-    if a != 0:
-        return c / a, Fraction(0)
-    if b != 0:
-        return Fraction(0), c / b
-    return None
-
-
-def _se_lhs_only(info: _SysInfo) -> _Pair | None:
-    """M0566 소거 때 한 변에만 곱함 — 첫째 식의 좌변에만 수를 곱해 y 계수를 맞추고 빼서 x,
-    그 x를 곱하지 않은 둘째 식에 넣어 y. 곱할 필요가 없는 문항(계수가 같거나 반대)은 None."""
-    (a1, b1, c1), (a2, b2, c2) = info.lines
-    if 0 in (a1, b1, a2, b2) or abs(a1) == abs(a2) or abs(b1) == abs(b2):
-        return None
-    factor = b2 / b1
-    denominator = factor * a1 - a2
-    if denominator == 0:
-        return None
-    x = (c1 - c2) / denominator  # 우변 c1에는 곱하지 않았다
-    return x, (c2 - a2 * x) / b2
-
-
-def _se_transpose_sign(info: _SysInfo) -> _Pair | None:
-    """M0021 이항 시 부호 안 바꿈 — 첫째 식을 x에 대해 정리하며 y항을 부호 그대로 넘긴 식
-    x = (c1 + b1·y)/a1을 둘째 식에 대입해 y, 같은 식으로 x."""
-    (a1, b1, c1), (a2, b2, c2) = info.lines
-    if a1 == 0 or b1 == 0:
-        return None
-    denominator = a2 * b1 / a1 + b2
-    if denominator == 0:
-        return None
-    y = (c2 - a2 * c1 / a1) / denominator
-    return (c1 + b1 * y) / a1, y
-
-
-def _se_partial_multiply(info: _SysInfo) -> _Pair | None:
-    """M0022 양변에 곱할 때 한 항 빠뜨림 — 분수 계수가 있는 첫 식에 분모의 최소공배수를 곱하되
-    우변 상수항에는 곱하지 않은 식과 다른 식을 함께 푼다. 분수 계수 식이 없으면 None."""
-    for index, (a, b, c) in enumerate(info.lines):
-        if a.denominator == 1 and b.denominator == 1:
-            continue
-        multiplier = Fraction(math.lcm(a.denominator, b.denominator, c.denominator))
-        wrong: _Line = (a * multiplier, b * multiplier, c)
-        other = info.lines[1 - index]
-        return _solve_pair(wrong, other) if index == 0 else _solve_pair(other, wrong)
-    return None
-
-
-def _paren_rewrite(text: str, negative_only: bool, multiply_rest: bool) -> str | None:
-    """괄호 하나를 틀리게 푼 식 문자열. 맞는 괄호가 없으면 None.
-
-    - M0017(`multiply_rest=False`): 괄호 앞 수를 첫 항에만 곱하고 뒤 항은 그대로 둔다.
-    - M0018(`negative_only=True`·`multiply_rest=True`): 괄호 앞이 음수일 때 뒤 항에도 곱하되
-      부호는 바꾸지 않는다(크기만 곱한다).
-    """
-    for match in _PAREN.finditer(text):
-        size = Fraction(match.group("num") or match.group("frac") or 1)
-        k = -size if match.group("sign") == "-" else size
-        if k == 1 or (negative_only and k > 0):
-            continue
-        inner = _INNER.match(match.group("inner"))
-        if inner is None:
-            continue
-        first, op, rest = inner.group("first"), inner.group("op"), inner.group("rest")
-        if re.search(r"[+-]", rest):
-            continue  # 괄호 안 세 항 이상은 다루지 않는다(뒤 항 묶음의 부호가 모호해진다)
-        rest_part = f"{abs(k)}*({rest})" if multiply_rest else f"({rest})"
-        # 앞의 부호까지 바꿔 쓰므로 맨 앞에 +를 붙인다(`2*x - (…)` → `2*x + (-1)*(…) …`)
-        wrong = f" + ({k})*({first}) {op} {rest_part}"
-        return text[: match.start()] + wrong + text[match.end() :]
-    return None
-
-
-def _se_paren(info: _SysInfo, negative_only: bool, multiply_rest: bool) -> _Pair | None:
-    for index, text in enumerate(info.texts):
-        rewritten = _paren_rewrite(text, negative_only, multiply_rest)
-        if rewritten is None:
-            continue
-        wrong = _line(rewritten)
-        other = info.lines[1 - index]
-        return _solve_pair(wrong, other) if index == 0 else _solve_pair(other, wrong)
-    return None
-
-
-def _se_distribute_first_only(info: _SysInfo) -> _Pair | None:
-    """M0017 뒷항 분배 누락 — 괄호 앞 수를 괄호 안 첫 항에만 곱한 식으로 푼다."""
-    return _se_paren(info, negative_only=False, multiply_rest=False)
-
-
-def _se_negative_distribute(info: _SysInfo) -> _Pair | None:
-    """M0018 음수 분배 — 괄호 앞이 음수일 때 둘째 항의 부호를 바꾸지 않은 식으로 푼다."""
-    return _se_paren(info, negative_only=True, multiply_rest=True)
-
-
-def _se_not_applicable(_info: _SysInfo) -> _Pair | None:
-    """해가 하나뿐인 문항에서는 걸리지 않는 오개념(평행·일치·0·x=0 · S36 「적용 대상 아님」)."""
-    return None
-
-
-def _pair_text(pair: _Pair) -> str:
-    """순서쌍 문자열 — 문항 `answer`와 같은 `(x, y)` 꼴."""
-    return f"({_num(pair[0])}, {_num(pair[1])})"
-
-
-# ──────────────────────────────────────────────────────────────────────
-# 부등식 하나(문항 `inequality`) — 범위 답
-# ──────────────────────────────────────────────────────────────────────
-
-# 부등호 방향 반대(포함 여부는 그대로)
+# 관계 기호 — 표기 통일(문항은 ASCII지만 `≤`·`≥`도 받는다) · 두 글자짜리를 먼저 본다 · 방향 반대
+_REL_NORMALIZE: tuple[tuple[str, str], ...] = (("≤", "<="), ("≦", "<="), ("≥", ">="), ("≧", ">="))
+_REL_OPERATOR = re.compile(r"<=|>=|<|>|=")
 _FLIP_OP: dict[str, str] = {"<": ">", ">": "<", "<=": ">=", ">=": "<="}
-# 부등호 표기 통일(문항은 ASCII지만 `≤`·`≥`도 받는다) · 부등호 하나(두 글자짜리를 먼저 본다)
-_INEQ_NORMALIZE: tuple[tuple[str, str], ...] = (("≤", "<="), ("≦", "<="), ("≥", ">="), ("≧", ">="))
-_INEQ_OPERATOR = re.compile(r"<=|>=|<|>")
 
-# 한 변 = (x 계수, 상수) · 범위 = (부등호, 경계) — x op 경계
-_Side = tuple[Fraction, Fraction]
+# 답 유형별 답의 모양 — 순서쌍(문자 순서대로) · 범위(부등호, 경계) · 식(SymPy 식)
+_Pair = tuple[Fraction, ...]
 _Ray = tuple[str, Fraction]
+# 관계식 한 변의 일차 꼴 — (문자별 계수, 상수)
+_Side = tuple[tuple[Fraction, ...], Fraction]
 
 
 @dataclass(frozen=True)
-class _IneqInfo:
-    """부등식 문항 한 개 — 좌변·부등호·우변(정리 전)과 정답 범위."""
+class _Form:
+    """문항의 식 칸 하나 — 답 유형 · 트리들 · 관계 기호들 · 문자(이름 순).
 
-    left: _Side
-    op: str
-    right: _Side
-    answer: _Ray
+    관계식 k번째 = (`parts[2k]` `ops[k]` `parts[2k+1]`). 식 하나(`expression`)는 `parts`가 그 식
+    하나이고 `ops`가 비었다. `equations` 칸의 식은 `식 = 0`으로 읽는다(CONTRACT 2-1).
+    """
 
-    @property
-    def coefficient(self) -> Fraction:
-        """x항을 왼쪽으로 모은 x 계수 A(= 좌변 x 계수 − 우변 x 계수)."""
-        return self.left[0] - self.right[0]
+    answer_type: str
+    parts: tuple[sympy.Expr, ...]
+    ops: tuple[str, ...]
+    symbols: tuple[sympy.Symbol, ...]
 
-    @property
-    def constant(self) -> Fraction:
-        """상수항을 오른쪽으로 모은 상수 C(= 우변 상수 − 좌변 상수)."""
-        return self.right[1] - self.left[1]
-
-
-def _ineq_side(text: str) -> _Side:
-    """부등식 한 변 → (x 계수, 상수). x 밖의 미지수나 일차가 아니면 ValueError."""
-    a, b, constant = _LinearParser(text).parse()
-    if b != 0:
-        raise ValueError(f"x 밖의 미지수가 있다: {text!r}")
-    return a, constant
+    def replaced(self, index: int, tree: sympy.Expr) -> _Form:
+        """`parts[index]`만 바꾼 식 칸."""
+        parts = self.parts[:index] + (tree,) + self.parts[index + 1 :]
+        return _Form(self.answer_type, parts, self.ops, self.symbols)
 
 
-def _parse_inequality(text: str) -> tuple[_Side, str, _Side]:
-    """부등식 문자열 → (좌변, 부등호, 우변). 부등호가 하나가 아니면 ValueError."""
+def _tree(text: str) -> sympy.Expr:
+    """식 문자열 한 개를 계산하지 않은 트리로(채점기와 같은 안전 진입점)."""
+    return grade.parse_unevaluated(text)
+
+
+def _relation(text: str) -> tuple[sympy.Expr, str, sympy.Expr]:
+    """관계식 문자열 → (좌변 트리, 관계 기호, 우변 트리). 관계 기호가 하나가 아니면 ValueError."""
     s = text
-    for old, new in _INEQ_NORMALIZE:
+    for old, new in _REL_NORMALIZE:
         s = s.replace(old, new)
-    ops = _INEQ_OPERATOR.findall(s)
-    if len(ops) != 1 or "=" in _INEQ_OPERATOR.sub("", s):
-        raise ValueError(f"부등호가 하나가 아니다: {text!r}")
-    left, right = _INEQ_OPERATOR.split(s)
-    return _ineq_side(left), ops[0], _ineq_side(right)
+    ops = _REL_OPERATOR.findall(s)
+    if len(ops) != 1:
+        raise ValueError(f"관계 기호가 하나가 아니다: {text!r}")
+    left, right = _REL_OPERATOR.split(s)
+    return _tree(left), ops[0], _tree(right)
+
+
+def _form(problem: Problem) -> _Form:
+    """문항의 식 칸을 읽는다. 식 칸이 없거나 답 유형으로 풀 수 없으면 ValueError(읽기에서 멈춤)."""
+    parts: list[sympy.Expr] = []
+    ops: list[str] = []
+    if "equations" in problem:
+        for text in _literal_list(problem, "equations"):
+            parts += [_tree(text), sympy.Integer(0)]
+            ops.append("=")
+    if "inequality" in problem:
+        left, op, right = _relation(str(problem["inequality"]))
+        parts += [left, right]
+        ops.append(op)
+    if "expression" in problem:
+        parts.append(_tree(str(problem["expression"])))
+    if not parts:
+        raise ValueError(f"{problem.get('id', '?')}: 식 칸이 없다")
+    free: set[sympy.Symbol] = set()
+    for part in parts:
+        free |= {s for s in part.free_symbols if isinstance(s, sympy.Symbol)}
+    form = _Form(
+        str(problem["answer_kind"]),
+        tuple(parts),
+        tuple(ops),
+        tuple(sorted(free, key=lambda s: s.name)),
+    )
+    if _solve_form(form) is None:
+        raise ValueError(f"{problem.get('id', '?')}: 식 칸을 답 유형으로 풀 수 없다")
+    return form
+
+
+# ── 답 유형별 바른 풀기 ─────────────────────────────────────────────────
+
+
+def _fraction(value: sympy.Expr) -> Fraction:
+    """SymPy 수 → 분수(소수 표기도 정확히). 수가 아니면 ValueError."""
+    if isinstance(value, sympy.Rational):
+        return Fraction(int(value.p), int(value.q))
+    if isinstance(value, sympy.Float):
+        return Fraction(str(value))
+    raise ValueError(f"수가 아니다: {value}")
+
+
+def _side(tree: sympy.Expr, symbols: tuple[sympy.Symbol, ...]) -> _Side:
+    """관계식 한 변 → (문자별 계수, 상수). 일차가 아니면 ValueError."""
+    expanded = sympy.expand(tree)
+    try:
+        poly = sympy.Poly(expanded, *symbols) if symbols else None
+    except sympy.PolynomialError as exc:
+        raise ValueError(f"다항식이 아니다: {tree}") from exc
+    if poly is None:
+        return (), _fraction(expanded)
+    if poly.total_degree() > 1:
+        raise ValueError(f"일차가 아니다: {tree}")
+    unit = (0,) * len(symbols)
+    coeffs = []
+    for k in range(len(symbols)):
+        mono = tuple(1 if j == k else 0 for j in range(len(symbols)))
+        coeffs.append(_fraction(poly.coeff_monomial(mono)))
+    return tuple(coeffs), _fraction(poly.coeff_monomial(unit))
+
+
+def _sides(form: _Form, k: int) -> tuple[_Side, _Side]:
+    """k번째 관계식의 (좌변, 우변) 일차 꼴."""
+    return _side(form.parts[2 * k], form.symbols), _side(form.parts[2 * k + 1], form.symbols)
+
+
+def _collected(form: _Form, k: int) -> tuple[tuple[Fraction, ...], Fraction]:
+    """k번째 관계식을 `계수·문자 ⋈ 상수`로 모은 것(문자항은 왼쪽, 상수는 오른쪽)."""
+    (lc, lk), (rc, rk) = _sides(form, k)
+    return tuple(a - b for a, b in zip(lc, rc, strict=True)), rk - lk
 
 
 def _divide(
     coefficient: Fraction, op: str, constant: Fraction, *, flip_on_negative: bool = True
 ) -> _Ray | None:
-    """`A·x op C`의 양변을 A로 나눈 범위. A가 음수면 방향을 뒤집는다(`flip_on_negative=False`면
+    """`A·v op C`의 양변을 A로 나눈 범위. A가 음수면 방향을 뒤집는다(`flip_on_negative=False`면
     그대로 — 오개념 흉내). A가 0이면 None(반직선 하나가 아니다)."""
     if coefficient == 0:
         return None
@@ -819,134 +652,161 @@ def _divide(
     return op, constant / coefficient
 
 
-def _li_info(problem: Problem) -> _IneqInfo:
-    """문항의 `inequality`를 읽어 정답 범위까지 계산한다. 읽지 못하거나 범위가 아니면 ValueError."""
-    text = problem.get("inequality")
-    if not isinstance(text, str) or not text.strip():
-        raise ValueError(f"{problem.get('id', '?')}: inequality 칸이 없다")
-    left, op, right = _parse_inequality(text)
-    answer = _divide(left[0] - right[0], op, right[1] - left[1])
-    if answer is None:
-        raise ValueError(f"{problem.get('id', '?')}: x 계수가 0이라 범위 답이 아니다")
-    return _IneqInfo(left, op, right, answer)
-
-
-def _li_keep_direction(info: _IneqInfo) -> _Ray | None:
-    """M0564·M0028 음수로 나눌 때 방향을 그대로 둔다 — 모은 x 계수가 음수일 때만: 경계는 같고 방향만
-    반대(포함 여부 그대로). 계수가 양수면 정답과 같아 None."""
-    if info.coefficient >= 0:
+def _solve_pair(form: _Form) -> _Pair | None:
+    """등식 둘 · 문자 둘 — 해가 하나면 문자 순서대로(크라메르). 아니면 None."""
+    if len(form.ops) != 2 or len(form.symbols) != 2 or set(form.ops) != {"="}:
         return None
-    return _divide(info.coefficient, info.op, info.constant, flip_on_negative=False)
+    (a1, b1), c1 = _collected(form, 0)
+    (a2, b2), c2 = _collected(form, 1)
+    det = a1 * b2 - a2 * b1
+    if det == 0:
+        return None
+    return (c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det
 
 
-def _li_transpose_flips(info: _IneqInfo) -> _Ray | None:
-    """M0565 이항과 음수 나눗셈을 헷갈림 — 항을 옮길 때마다 방향을 뒤집고
-    음수로 나눌 때는 그대로 둔다.
-
-    옮기는 항 수 = 왼쪽 상수항(0이 아니면 1) + 오른쪽 x항(0이 아니면 1)
-    (같은 변의 같은 종류 항은 먼저 합친다). 옮긴 수가 홀수이고 계수가 음수거나,
-    짝수이고 계수가 양수면 두 실수가 상쇄돼 정답과 같다(부르는 쪽이 None으로 바꾼다)."""
-    moves = int(info.left[1] != 0) + int(info.right[0] != 0)
-    op = _FLIP_OP[info.op] if moves % 2 else info.op
-    return _divide(info.coefficient, op, info.constant, flip_on_negative=False)
+def _solve_range(form: _Form) -> _Ray | None:
+    """부등식 하나 · 문자 하나 — 반직선 하나면 (부등호, 경계). 아니면 None."""
+    if len(form.ops) != 1 or len(form.symbols) != 1 or form.ops[0] not in _FLIP_OP:
+        return None
+    (a,), c = _collected(form, 0)
+    return _divide(a, form.ops[0], c)
 
 
-def _li_transpose_sign(info: _IneqInfo) -> _Ray | None:
-    """M0021 이항 시 부호 안 바꿈(방향은 바르게) — 왼쪽 상수항을 부호 그대로 오른쪽으로
-    옮긴 식을 먼저,
-    왼쪽 상수항이 없으면 오른쪽 x항을 부호 그대로 왼쪽으로 옮긴 식을 푼다(정답과 다른 첫 범위)."""
-    (a_left, c_left), (a_right, c_right) = info.left, info.right
-    tries: list[tuple[Fraction, Fraction]] = []
-    if c_left != 0:
-        tries.append((info.coefficient, c_right + c_left))
-    if a_right != 0:
-        tries.append((a_left + a_right, info.constant))
-    for coefficient, constant in tries:
-        ray = _divide(coefficient, info.op, constant)
-        if ray is not None and ray != info.answer:
-            return ray
+def _solve_form(form: _Form) -> Any:
+    """답 유형의 바른 풀기 — 순서쌍·범위·식. 그 유형으로 풀 수 없으면 None."""
+    if form.answer_type == "pair":
+        return _solve_pair(form)
+    if form.answer_type == "range":
+        return _solve_range(form)
+    if form.answer_type == "expression" and not form.ops and len(form.parts) == 1:
+        return sympy.expand(form.parts[0])
     return None
 
 
-def _li_partial_multiply(info: _IneqInfo) -> _Ray | None:
-    """M0022 양변에 곱할 때 한 항 빠뜨림 — 분수·소수 계수가 있으면 분모의 최소공배수를 양변에 곱하되
-    오른쪽 상수항(없으면 왼쪽 상수항)에는 곱하지 않은 식을 푼다.
-    계수·상수가 모두 정수이거나 상수항이 없으면 None."""
-    (a_left, c_left), (a_right, c_right) = info.left, info.right
-    values = (a_left, c_left, a_right, c_right)
-    if all(v.denominator == 1 for v in values):
-        return None
-    m = Fraction(math.lcm(*(v.denominator for v in values)))
-    if c_right != 0:
-        left, right = (a_left * m, c_left * m), (a_right * m, c_right)
-    elif c_left != 0:
-        left, right = (a_left * m, c_left), (a_right * m, c_right * m)
-    else:
-        return None
-    return _divide(left[0] - right[0], info.op, right[1] - left[1])
+def _same(form: _Form, left: Any, right: Any) -> bool:
+    """같은 답인가 — 식은 전개한 차가 0, 나머지는 값이 같다."""
+    if form.answer_type == "expression":
+        return bool(sympy.expand(left - right) == 0)
+    return bool(left == right)
 
 
-def _li_not_applicable(_info: _IneqInfo) -> _Ray | None:
-    """M0023 0·x 꼴을 잘못 읽음 — 경계가 정수인 범위 하나가 답인 문항에서는 나오지 않는 꼴(S56)."""
-    return None
+def _write(form: _Form, answer: Any) -> str:
+    """답 유형별 쓰기 — 문항 `answer`와 같은 꼴(`(2, 3)` · `x > 3` · `6*x^3 + 15*x`)."""
+    if form.answer_type == "pair":
+        return "(" + ", ".join(_num(v) for v in answer) + ")"
+    if form.answer_type == "range":
+        return _ray_text(form.symbols[0].name, answer)
+    return str(sympy.expand(answer)).replace("**", "^")
 
 
-def _ray_text(ray: _Ray) -> str:
-    """범위 문자열 — 문항 `answer`와 같은 `x <op> <경계>` 꼴."""
-    return f"x {ray[0]} {_num(ray[1])}"
+def _ray_text(letter: str, ray: _Ray) -> str:
+    """범위 문자열 — `<문자> <부등호> <경계>` 꼴."""
+    return f"{letter} {ray[0]} {_num(ray[1])}"
 
 
-# 다항식 식 하나(`expression` · S73 코어 갭) — (단항식)×(다항식)·(다항식)÷(단항식) 자리를
-# SymPy 구조로 읽는다
-def _pm_info(problem: Problem) -> Any:
-    """문항 `expression`을 계산하지 않은 채(괄호 구조를 남겨) 읽는다."""
-    return grade.parse_unevaluated(str(problem["expression"]))
+# ── 트리 자리 찾기 ─────────────────────────────────────────────────────
 
 
-def _pm_spots(expr: Any, kind: str) -> list[tuple[Any, Any, tuple[Any, ...]]]:
-    """(곱 전체 · 괄호 밖 인수 · 괄호 안 항들) — 괄호 하나인 곱만. 나눗셈 = 밖 인수의 음수 지수."""
-    spots = []
-    for node in sympy.preorder_traversal(expr):
-        is_mul = isinstance(node, sympy.Mul)
-        adds = [a for a in node.args if isinstance(a, sympy.Add)] if is_mul else []
-        if len(adds) == 1:
-            out = sympy.expand(sympy.Mul(*[a for a in node.args if a is not adds[0]]))
-            is_div = any(e.is_negative for e in out.as_powers_dict().values())
-            if kind == ("div" if is_div else "mul"):
-                spots.append((node, out, adds[0].args))
+def _factors(node: Any) -> list[Any]:
+    """곱 하나의 인수들 — 안에 든 곱은 풀어 놓는다(`- 2*(x - y)`의 −1·2·괄호).
+
+    덧셈 안으로는 들어가지 않는다.
+    """
+    if not isinstance(node, sympy.Mul):
+        return [node]
+    return [f for arg in node.args for f in _factors(arg)]
+
+
+def _spots(tree: Any, kind: str) -> list[tuple[Any, Any, tuple[Any, ...]]]:
+    """(곱 전체 · 괄호 밖 인수 · 괄호 안 항들) — 괄호 하나인 곱만(트리 앞에서부터).
+
+    괄호 밖 인수는 앞에 붙은 −까지 포함한다(`- 2*(x - y)`의 밖 인수는 −2). 나눗셈(`div`) = 밖 인수에
+    문자의 음수 지수가 있다 — 수로만 된 분수 계수(`(1/2)*(…)`)는 곱셈(`mul`)이다.
+    """
+    spots: list[tuple[Any, Any, tuple[Any, ...]]] = []
+
+    def visit(node: Any) -> None:
+        if isinstance(node, sympy.Mul):
+            factors = _factors(node)
+            adds = [f for f in factors if isinstance(f, sympy.Add)]
+            if len(adds) == 1:
+                out = sympy.expand(sympy.Mul(*[f for f in factors if f is not adds[0]]))
+                powers = out.as_powers_dict()
+                is_div = any(not b.is_number and e.is_negative for b, e in powers.items())
+                if kind == ("div" if is_div else "mul"):
+                    spots.append((node, out, adds[0].args))
+            for factor in factors:
+                visit(factor)
+            return
+        for arg in node.args:
+            visit(arg)
+
+    visit(tree)
     return spots
 
 
-def _pm_text(expr: Any, node: Any, wrong: Any) -> list[str]:
-    """그 자리만 틀리게 바꾼 식을 전개한 문자열(`^` 표기) 하나."""
-    return [str(sympy.expand(expr.xreplace({node: wrong}))).replace("**", "^")]
+def _rewrites(
+    form: _Form, kind: str, wrong: Callable[[Any, tuple[Any, ...]], Any | None]
+) -> list[_Form]:
+    """모든 트리의 맞는 자리마다(트리 순서 · 자리 순서) 그 자리만 `wrong`으로 바꾼 식 칸."""
+    forms: list[_Form] = []
+    for index, tree in enumerate(form.parts):
+        for node, out, terms in _spots(tree, kind):
+            replacement = wrong(out, terms)
+            if replacement is not None:
+                forms.append(form.replaced(index, tree.xreplace({node: replacement})))
+    return forms
 
 
-def _pm_first_only(expr: Any, variant: str | None) -> list[str]:
-    """M0017·M0563 분배 누락 — 괄호 밖 인수를 첫 항에만 곱하거나(mul) 나눈다(div)."""
-    for node, out, terms in _pm_spots(expr, str(variant)):
-        return _pm_text(expr, node, out * terms[0] + sympy.Add(*terms[1:]))
-    return []
+def _relinear(form: _Form, k: int, left: _Side, right: _Side) -> _Form:
+    """k번째 관계식을 일차 꼴 두 변으로 다시 쓴 식 칸(트리로 되돌린다)."""
+
+    def tree(side: _Side) -> sympy.Expr:
+        coeffs, constant = side
+        terms = [
+            sympy.Rational(c.numerator, c.denominator) * s
+            for c, s in zip(coeffs, form.symbols, strict=True)
+        ]
+        return sympy.Add(*terms, sympy.Rational(constant.numerator, constant.denominator))
+
+    return form.replaced(2 * k, tree(left)).replaced(2 * k + 1, tree(right))
 
 
-def _pm_negative(expr: Any, _variant: str | None) -> list[str]:
-    """M0018 음수 분배 — 밖 계수가 음수일 때 둘째 항부터 원래 부호를 그대로 둔다."""
-    for node, out, terms in _pm_spots(expr, "mul"):
-        if out.as_coeff_Mul()[0] < 0:
-            return _pm_text(expr, node, out * terms[0] - out * sympy.Add(*terms[1:]))
-    return []
+# ── 연산 8개(+ 빈 단계) — (식 칸, 변형) → 답 후보(앞이 먼저) ───────────────
 
 
-def _pm_exponent_product(expr: Any, _variant: str | None) -> list[str]:
-    """M0561 지수법칙 — 같은 문자의 거듭제곱을 곱할 때 지수를 더하지 않고 곱한다.
+def distribute_first_only(form: _Form, variant: str | None) -> list[Any]:
+    """M0017·M0563 분배 누락 — 괄호 밖 인수를 괄호 안 첫 항에만 곱한다(mul) · 나눈다(div)."""
+    return [
+        _solve_form(f)
+        for f in _rewrites(
+            form, str(variant), lambda out, terms: out * terms[0] + sympy.Add(*terms[1:])
+        )
+    ]
+
+
+def distribute_keep_sign(form: _Form, _variant: str | None) -> list[Any]:
+    """M0018 음수 분배 — 괄호 밖 수가 음수일 때 둘째 항부터 원래 부호를 그대로 둔다."""
+
+    def wrong(out: Any, terms: tuple[Any, ...]) -> Any | None:
+        if out.as_coeff_Mul()[0] >= 0:
+            return None
+        return out * terms[0] - out * sympy.Add(*terms[1:])
+
+    return [_solve_form(f) for f in _rewrites(form, "mul", wrong)]
+
+
+def exponent_product(form: _Form, _variant: str | None) -> list[Any]:
+    """M0561 지수법칙 — 같은 밑의 거듭제곱을 곱할 때 지수를 더하지 않고 곱한다.
 
     한쪽에만 있는 문자는 지수 그대로(곱하면 0이 되므로 합을 쓴다).
     """
-    for node, out, terms in _pm_spots(expr, "mul"):
-        powers, wrong = out.as_powers_dict(), sympy.Integer(0)
+
+    def wrong(out: Any, terms: tuple[Any, ...]) -> Any:
+        powers, result = out.as_powers_dict(), sympy.Integer(0)
         for term in sympy.Add.make_args(sympy.expand(sympy.Add(*terms))):
             mine = term.as_powers_dict()
-            wrong += (
+            result += (
                 out.as_coeff_Mul()[0]
                 * term.as_coeff_Mul()[0]
                 * sympy.Mul(
@@ -958,7 +818,99 @@ def _pm_exponent_product(expr: Any, _variant: str | None) -> list[str]:
                     ]
                 )
             )
-        return _pm_text(expr, node, wrong)
+        return result
+
+    return [_solve_form(f) for f in _rewrites(form, "mul", wrong)]
+
+
+def transpose_keep_sign(form: _Form, _variant: str | None) -> list[Any]:
+    """M0021 이항 시 부호 안 바꿈 — 첫 관계식을 첫 문자에 대해 정리하며 옮기는 항 하나를
+    부호 그대로 반대 변으로 보낸다(= 그 항의 부호만 바뀐 식).
+
+    옮기는 항: 왼쪽에 다른 문자항이 있으면 그것(문자 순), 없으면 왼쪽 상수항 → 오른쪽의 첫 문자항.
+    첫 문자의 왼쪽 계수가 0이면(정리할 자리가 아님) 후보 없음.
+    """
+    if not form.ops:
+        return []
+    (lc, lk), (rc, rk) = _sides(form, 0)
+    if lc[0] == 0:
+        return []
+    moved: list[tuple[_Side, _Side]] = []
+    for j in range(1, len(lc)):
+        if lc[j] != 0:
+            moved.append(((lc[:j] + (-lc[j],) + lc[j + 1 :], lk), (rc, rk)))
+    if not moved:  # 다른 문자항이 없을 때만 상수항·오른쪽 문자항을 옮긴다
+        if lk != 0:
+            moved.append(((lc, -lk), (rc, rk)))
+        if rc[0] != 0:
+            moved.append(((lc, lk), ((-rc[0],) + rc[1:], rk)))
+    return [_solve_form(_relinear(form, 0, left, right)) for left, right in moved]
+
+
+def scale_partial(form: _Form, variant: str | None) -> list[Any]:
+    """M0022·M0566 양변에 수를 곱할 때 상수항 하나에는 안 곱한다(오른쪽 상수항 · 없으면 왼쪽).
+
+    곱하는 수 k는 변형이 정한다 — `lcm`: 분수 계수를 없애는 분모의 최소공배수(정수뿐인 관계식은
+    건너뛴다) · `match`: 첫 관계식의 마지막 문자 계수를 둘째 관계식과 맞추는 수(소거 · 관계식 둘에서
+    계수가 0이거나 크기가 이미 같으면 곱할 일이 없어 후보 없음).
+    """
+    targets: list[tuple[int, Fraction]] = []
+    if variant == "lcm":
+        for k in range(len(form.ops)):
+            (lc, lk), (rc, rk) = _sides(form, k)
+            values = (*lc, lk, *rc, rk)
+            if all(v.denominator == 1 for v in values):
+                continue
+            targets.append((k, Fraction(math.lcm(*(v.denominator for v in values)))))
+    elif variant == "match" and len(form.ops) == 2:
+        (a1, b1), _ = _collected(form, 0)
+        (a2, b2), _ = _collected(form, 1)
+        if 0 not in (a1, b1, a2, b2) and abs(a1) != abs(a2) and abs(b1) != abs(b2):
+            targets.append((0, b2 / b1))
+    answers: list[Any] = []
+    for k, m in targets:
+        (lc, lk), (rc, rk) = _sides(form, k)
+        scaled = (tuple(c * m for c in lc), tuple(c * m for c in rc))
+        if rk != 0:
+            left, right = (scaled[0], lk * m), (scaled[1], rk)
+        elif lk != 0:
+            left, right = (scaled[0], lk), (scaled[1], rk * m)
+        else:
+            continue
+        answers.append(_solve_form(_relinear(form, k, left, right)))
+    return answers
+
+
+def keep_direction(form: _Form, _variant: str | None) -> list[Any]:
+    """M0564·M0028 음수로 나눌 때 방향을 그대로 둔다 — 모은 계수가 음수인 부등식 하나에서만."""
+    if form.answer_type != "range" or _solve_range(form) is None:
+        return []
+    (a,), c = _collected(form, 0)
+    return [_divide(a, form.ops[0], c, flip_on_negative=False)] if a < 0 else []
+
+
+def flip_on_transpose(form: _Form, _variant: str | None) -> list[Any]:
+    """M0565 이항과 음수 나눗셈을 헷갈림 — 항을 옮길 때마다 방향을 뒤집고 음수로 나눌 때는 그대로.
+
+    옮기는 항 수 = 왼쪽 상수항(0이 아니면 1) + 오른쪽 문자항(0이 아니면 1)(같은 변의 같은 종류 항은
+    먼저 합친다). 두 실수가 상쇄되면 정답과 같아 후보에서 빠진다."""
+    if form.answer_type != "range" or _solve_range(form) is None:
+        return []
+    (_, lk), (rc, _) = _sides(form, 0)
+    moves = int(lk != 0) + int(rc[0] != 0)
+    op = _FLIP_OP[form.ops[0]] if moves % 2 else form.ops[0]
+    (a,), c = _collected(form, 0)
+    return [_divide(a, op, c, flip_on_negative=False)]
+
+
+def first_relation_only(form: _Form, _variant: str | None) -> list[Any]:
+    """M0029 한 식만 대입 — 첫 관계식만 쓰고 나머지 문자는 0으로(계수가 0이 아닌 첫 문자를 푼다)."""
+    if form.answer_type != "pair" or len(form.ops) < 2:
+        return []
+    coeffs, c = _collected(form, 0)
+    for j, a in enumerate(coeffs):
+        if a != 0:
+            return [tuple(c / a if i == j else Fraction(0) for i in range(len(coeffs)))]
     return []
 
 
@@ -969,40 +921,32 @@ def _pm_exponent_product(expr: Any, _variant: str | None) -> list[str]:
 
 @dataclass(frozen=True)
 class _Operation:
-    """연산 하나 — `read`가 문항을 식 구조 정보로 읽고, `make`가 (정보, 변형)으로 후보 답을 낸다."""
+    """연산 하나 — `read`가 문항을 읽고, `make`가 (읽은 것, 변형)으로 후보 답 글을 낸다."""
 
     read: Callable[[Problem], Any]
     make: Callable[[Any, str | None], list[str]]
-    # 표가 이 연산에 적을 수 있는 변형 — 부호 연산만 변형이 꼭 있고, 나머지는 없음(None)만
+    # 표가 이 연산에 적을 수 있는 변형 — 변형이 꼭 있는 연산만 이름들, 나머지는 없음(None)만
     variants: tuple[str | None, ...] = (None,)
 
 
-def _pair_candidates(
-    rule: Callable[[_SysInfo], _Pair | None],
-) -> Callable[[Any, str | None], list[str]]:
-    """순서쌍 규칙 → 후보 답 목록. 답이 없거나 정답과 같으면 빈 목록(옛 순서쌍 주입과 같은 판정)."""
+def _form_operation(
+    rule: Callable[[_Form, str | None], list[Any]], variants: tuple[str | None, ...] = (None,)
+) -> _Operation:
+    """식 칸 연산 → 연산 모음 칸. 후보 중 풀 수 없거나(None) 정답과 같은 것을 빼고, 남은 첫 것을
+    답 유형대로 쓴다(맞는 자리 중 틀린 답이 나오는 첫 자리 하나 · 옛 연산과 같은 판정)."""
 
-    def make(info: _SysInfo, _variant: str | None) -> list[str]:
-        pair = rule(info)
-        return [] if pair is None or pair == info.answer else [_pair_text(pair)]
+    def make(form: _Form, variant: str | None) -> list[str]:
+        correct = _solve_form(form)
+        for answer in rule(form, variant):
+            if answer is not None and not _same(form, answer, correct):
+                return [_write(form, answer)]
+        return []
 
-    return make
-
-
-def _ray_candidates(
-    rule: Callable[[_IneqInfo], _Ray | None],
-) -> Callable[[Any, str | None], list[str]]:
-    """범위 규칙 → 후보 답 목록. 답이 없거나 정답과 같으면 빈 목록(옛 범위 주입과 같은 판정)."""
-
-    def make(info: _IneqInfo, _variant: str | None) -> list[str]:
-        ray = rule(info)
-        return [] if ray is None or ray == info.answer else [_ray_text(ray)]
-
-    return make
+    return _Operation(_form, make, variants)
 
 
 OPERATIONS: Mapping[str, _Operation] = {
-    # 본문 일차식
+    # 본문 일차식(일차함수 본문 글을 읽는 개념 연산 · DESIGN 6-2 끝 줄)
     "op01": _Operation(_info, _op01, VARIANTS),
     "op02": _Operation(_info, _op02),
     "op03": _Operation(_info, _op03),
@@ -1011,24 +955,15 @@ OPERATIONS: Mapping[str, _Operation] = {
     "op06": _Operation(_info, _op06),
     "op07": _Operation(_info, _op07),
     "op08": _Operation(_info, _op08),
-    # 식 두 개(`equations`)
-    "se_lhs_only": _Operation(_sys_info, _pair_candidates(_se_lhs_only)),
-    "se_one_equation": _Operation(_sys_info, _pair_candidates(_se_one_equation)),
-    "se_transpose_sign": _Operation(_sys_info, _pair_candidates(_se_transpose_sign)),
-    "se_partial_multiply": _Operation(_sys_info, _pair_candidates(_se_partial_multiply)),
-    "se_distribute_first_only": _Operation(_sys_info, _pair_candidates(_se_distribute_first_only)),
-    "se_negative_distribute": _Operation(_sys_info, _pair_candidates(_se_negative_distribute)),
-    "se_not_applicable": _Operation(_sys_info, _pair_candidates(_se_not_applicable)),
-    # 부등식 하나(`inequality`)
-    "li_keep_direction": _Operation(_li_info, _ray_candidates(_li_keep_direction)),
-    "li_transpose_flips": _Operation(_li_info, _ray_candidates(_li_transpose_flips)),
-    "li_transpose_sign": _Operation(_li_info, _ray_candidates(_li_transpose_sign)),
-    "li_partial_multiply": _Operation(_li_info, _ray_candidates(_li_partial_multiply)),
-    "li_not_applicable": _Operation(_li_info, _ray_candidates(_li_not_applicable)),
-    # 다항식 식 하나(`expression` · S73)
-    "pm_first_only": _Operation(_pm_info, _pm_first_only, ("mul", "div")),
-    "pm_negative": _Operation(_pm_info, _pm_negative),
-    "pm_exponent_product": _Operation(_pm_info, _pm_exponent_product),
+    # 식 칸 연산(식 구조 무관 · S62R)
+    "distribute_first_only": _form_operation(distribute_first_only, ("mul", "div")),
+    "distribute_keep_sign": _form_operation(distribute_keep_sign),
+    "exponent_product": _form_operation(exponent_product),
+    "transpose_keep_sign": _form_operation(transpose_keep_sign),
+    "scale_partial": _form_operation(scale_partial, ("lcm", "match")),
+    "keep_direction": _form_operation(keep_direction),
+    "flip_on_transpose": _form_operation(flip_on_transpose),
+    "first_relation_only": _form_operation(first_relation_only),
 }
 
 

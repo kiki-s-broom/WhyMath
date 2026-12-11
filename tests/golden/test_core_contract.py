@@ -273,10 +273,45 @@ def test_name_and_terms_match_old_glossary() -> None:
         assert terms == entry["terms"]
 
 
+# S62R(G1): 식 구조별 연산(`se_*`·`li_*`)이 식 구조 무관 연산으로 바뀌었다 — 옛 이름 → (새 이름, 변형).
+# 「적용 아님」 연산은 빈 단계(`steps: []`)가 됐다. 이 표가 옛 표에서 새 표로 가는 유일한 길이다
+# (값을 손으로 적지 않는다 · 설계 `core/DESIGN.md` 6-2).
+_S62R_RENAME: dict[str, tuple[str, str | None] | None] = {
+    "se_lhs_only": ("scale_partial", "match"),
+    "se_one_equation": ("first_relation_only", None),
+    "se_transpose_sign": ("transpose_keep_sign", None),
+    "se_partial_multiply": ("scale_partial", "lcm"),
+    "se_distribute_first_only": ("distribute_first_only", "mul"),
+    "se_negative_distribute": ("distribute_keep_sign", None),
+    "se_not_applicable": None,
+    "li_keep_direction": ("keep_direction", None),
+    "li_transpose_flips": ("flip_on_transpose", None),
+    "li_transpose_sign": ("transpose_keep_sign", None),
+    "li_partial_multiply": ("scale_partial", "lcm"),
+    "li_not_applicable": None,
+}
+
+
+def _renamed(rows: list[dict[str, object]]) -> list[dict[str, object]]:
+    """옛 표 행 → S62R 이름의 행(이름표에 없는 연산 — 본문 일차식 `op01`~`op08` — 은 그대로)."""
+    out: list[dict[str, object]] = []
+    for row in rows:
+        steps = []
+        for step in row["steps"]:  # type: ignore[attr-defined]
+            if step["op"] not in _S62R_RENAME:
+                steps.append(step)
+                continue
+            target = _S62R_RENAME[step["op"]]
+            if target is not None:
+                steps.append({"op": target[0], "variant": target[1], "op_code": step["op_code"]})
+        out.append({"id": row["id"], "steps": steps})
+    return out
+
+
 @pytest.mark.parametrize("unit", sorted(_OLD_FILES))
 def test_error_rules_match_old_injector_tables(unit: str) -> None:
     raw = yaml.safe_load((_UNITS / unit / "error_rules.yaml").read_text(encoding="utf-8"))
     assert raw["schema"] == "golden.error_rules.v1"
     expected = _RULES_SNAPSHOT["rules"][unit]
     assert len(expected) >= 6  # 표를 실제로 읽었다(공허한 통과 방지)
-    assert raw["rules"] == expected
+    assert raw["rules"] == _renamed(expected)

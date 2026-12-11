@@ -46,13 +46,14 @@ JSON 배열이고 비면 위반이다. 원소 하나 = 문항 객체 하나.
 | `hint1` | 필수 | 첫 힌트(튜터 프롬프트 「참고 힌트」 자리) |
 | `concept` | 필수 | 성취기준 코드(예: `[9수02-14]`) |
 | `source` | 필수 | 출처(`pipeline:<모델>:<후보 ID>` · `corpus:…` 등) |
-| `equations` | `pair`면 필수 | 식 두 개의 목록(`=0` 꼴 좌변). 주입기 연립 연산이 읽는다 |
-| `inequality` | `range`면 필수 | 부등식 하나. 주입기 부등식 연산이 읽는다 |
+| `equations` | `pair`면 필수 | 식 두 개의 목록(`=0` 꼴 좌변). 주입기 식 칸 연산이 읽는다 |
+| `inequality` | `range`면 필수 | 부등식 하나. 주입기 식 칸 연산이 읽는다 |
 | `difficulty` | 선택 | 난이도(파이프라인 값 1·2·3) |
 | `misconception_ids` | 선택 | 연계 오개념 ID 목록. 「개념 오개념」 = 이 목록 중 규칙 표에 있는 첫 ID(`core/sim/errors.topic_misconception`) |
 | `cand_id` | 선택 | 파이프라인 후보 ID |
+| `expression` | 선택 | 계산하지 않은 식 하나(`expression` 문항 · 다항식 단원 30문항이 가진 칸). 주입기 식 칸 연산이 읽는다 — 없으면 그 문항에는 식 칸 연산이 걸리지 않는다(S62R이 적음 · 문서 누락 정정 · 필드 아님) |
 
-- 필수 칸 일곱은 `contract.PROBLEM_REQUIRED`, 답 유형별 식 칸은 `contract.FORMULA_FIELDS`와 같다. `number`·`expression` 문항은 식 칸이 없고 주입기가 본문의 일차식을 읽는다.
+- 필수 칸 일곱은 `contract.PROBLEM_REQUIRED`, 답 유형별 식 칸은 `contract.FORMULA_FIELDS`와 같다. `number` 문항과 `expression` 칸이 없는 `expression` 문항은 식 칸이 없고 주입기가 본문의 일차식을 읽는다(`op01`~`op08`).
 - **`unit` 칸은 Contract 칸이 아니다**(DESIGN 2절 · 단원 = 폴더). core 로더·검사는 읽지 않는다. 다만 문항 파이프라인(`golden/content/generate.py`)이 후보에 단원 이름을 붙여 두 단원의 확정 문항에 `unit` 값(= 폴더 이름)이 남아 있고, 옛 모양 층 `golden/problems.py`의 `unit_of`가 그 값으로 단원 폴더를 찾는다(칸이 없으면 API 호환 기본 단원). 이 칸을 지우는 일은 S70 범위 밖이다(코드 변경 · `golden/LATER.md` S68 줄의 정식화 후보와 같은 층).
 
 ### 2-2. `misconceptions.json`
@@ -78,8 +79,8 @@ schema: golden.error_rules.v1
 rules:
 - id: M0021              # 오개념 ID 또는 OP 코드(단원 안 중복 금지)
   steps:                 # 앞 단계부터 해 본다 · 빈 목록 = 어떤 문항에서도 틀린 답 없음
-  - op: se_transpose_sign  # 연산 모음의 이름(아래 목록 밖이면 읽기에서 멈춘다)
-    variant: null          # op01은 mul_neg·sub_neg·sub_neg_neg·flip 중 하나, pm_first_only는 mul·div 중 하나, 나머지는 null
+  - op: transpose_keep_sign  # 연산 모음의 이름(아래 목록 밖이면 읽기에서 멈춘다)
+    variant: null            # op01은 mul_neg·sub_neg·sub_neg_neg·flip, distribute_first_only는 mul·div, scale_partial은 lcm·match 중 하나, 나머지는 null
     op_code: OP_00         # OP_ + 두 자리
 ```
 
@@ -87,12 +88,12 @@ rules:
 - 행 ID가 그 행 단계의 `op_code`와 같으면 OP 코드로 부른 행이라 틀린 답에 오개념 ID를 남기지 않는다.
 - 행 순서 = 러너가 넣어 보는 입력 순서(`inputs_for`) = 매칭용 표의 행 순서.
 - 다른 단원 표에만 있는 ID가 들어오면 「이 문항엔 안 맞는다」(None), 어느 표에도 없으면 오타로 보고 멈춘다.
-- 연산 모음(`core/sim/errors.OPERATIONS`)은 단원이 아니라 **문항의 식 구조**로 나뉜다. 단원이 쓸 수 있는 이름은 이것뿐이다:
-  - 본문 일차식(`number`·`expression` 문항): `op01`~`op08`
-  - `equations` 두 식(`pair` 문항): `se_lhs_only` · `se_one_equation` · `se_transpose_sign` · `se_partial_multiply` · `se_distribute_first_only` · `se_negative_distribute` · `se_not_applicable`
-  - `inequality` 한 식(`range` 문항): `li_keep_direction` · `li_transpose_flips` · `li_transpose_sign` · `li_partial_multiply` · `li_not_applicable`
-  - `expression` 칸의 (단항식)×(다항식)·(다항식)÷(단항식) 식(`expression` 문항 · S73 코어 갭으로 더함): `pm_first_only`(변형 `mul`·`div`) · `pm_negative` · `pm_exponent_product`
-- 같은 오개념 ID가 단원마다 다른 연산을 가리킬 수 있다(예: `M0021` — 연립은 `se_transpose_sign`, 부등식은 `li_transpose_sign`).
+- 연산 모음(`core/sim/errors.OPERATIONS`)은 단원도 **식 구조도 모른다**(S62R · 설계 `DESIGN.md` 6-2). 단원이 쓸 수 있는 이름은 이것뿐이다:
+  - 식 칸 연산(문항 식 칸 `equations` · `inequality` · `expression`을 계산하지 않은 SymPy 트리로 읽어 맞는 자리 하나만 틀리게 바꾸고, 답은 답 유형(`pair` · `range` · `expression`)의 바른 풀기로 낸다): `distribute_first_only`(변형 `mul`·`div` · M0017·M0563) · `distribute_keep_sign`(M0018) · `exponent_product`(M0561) · `transpose_keep_sign`(M0021) · `scale_partial`(변형 `lcm`·`match` · M0022·M0566) · `keep_direction`(M0564·M0028) · `flip_on_transpose`(M0565) · `first_relation_only`(M0029)
+  - 본문 일차식 개념 연산(`number`·`expression` 문항 본문의 기울기·절편 읽기 · 일차함수 단원만): `op01`~`op08`
+  - 「적용 대상 아님」은 연산이 아니라 빈 단계 `steps: []`다(M0023 · M0228 · M0571 · M0016 · M0562).
+- 같은 오개념 ID는 단원이 달라도 같은 연산 이름이다(예: `M0021` — 연립·부등식 모두 `transpose_keep_sign`). `tests/golden/test_s62r_injector_structure_free.py`가 동결한다.
+- 연산 하나의 뜻(자리 → 바꾼 자리): `distribute_*`는 괄호 하나인 곱(밖 인수는 앞의 −까지 · `div`는 밖 인수에 문자의 음수 지수)의 첫 자리 · `transpose_keep_sign`은 첫 관계식을 첫 문자에 대해 정리할 때 옮기는 항(다른 문자항이 있으면 그것, 없으면 왼쪽 상수항 → 오른쪽 문자항)의 부호를 그대로 둠 · `scale_partial`은 관계식에 곱하는 수(`lcm` 분모의 최소공배수 · `match` 소거 계수 맞춤)를 상수항 하나(오른쪽 · 없으면 왼쪽)에만 안 곱함 · 후보 중 정답과 같은 것은 빼고 남은 첫 것을 쓴다.
 
 ### 2-4. `glossary.md`
 
