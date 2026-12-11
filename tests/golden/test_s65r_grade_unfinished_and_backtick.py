@@ -21,11 +21,11 @@ import re
 from dataclasses import dataclass
 
 import pytest
-
-from golden import problems, tutor
 from golden.core import grade
 from golden.core.sim import errors as core_errors
 from golden.sim.run import core_source
+
+from golden import problems, tutor
 
 
 def _judge(pid: str, text: str) -> bool:
@@ -37,7 +37,8 @@ def _judge(pid: str, text: str) -> bool:
 
 
 @pytest.mark.parametrize(
-    "text", ["-2b^2(4b-3)", "-2b²(4b−3)", "-2b^2 (4b - 3)"]  # 「전개하여 정리하시오」에 문항 식 그대로
+    "text",
+    ["-2b^2(4b-3)", "-2b²(4b−3)", "-2b^2 (4b - 3)"],  # 「전개하여 정리하시오」에 문항 식 그대로
 )
 def test_problem_form_copy_is_wrong(text: str) -> None:
     assert _judge("PM-14", text) is False

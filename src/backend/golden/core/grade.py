@@ -352,7 +352,7 @@ def judge_expression(student_text: str, answer_text: str) -> ExpressionVerdict:
 
 
 def compare_expression(student_text: str, answer_text: str, _letters: tuple[str, ...] = ()) -> bool:
-    """`expression` — 정리까지 한 동치만 정답. 「정리 필요」(문항 식 그대로 옮긴 답 등)는 오답(S65R)."""
+    """`expression` — 정리까지 한 동치만 정답. 「정리 필요」는 오답(S65R · 문항 식 베끼기)."""
     return judge_expression(student_text, answer_text) == "correct"
 
 
