@@ -69,9 +69,9 @@ def test_only_one_unit_slot_in_template() -> None:
     assert core.MAX_TUTOR_TURNS == facade.MAX_TUTOR_TURNS == 3
 
 
-# 시스템 프롬프트 지문(main `15e2c52b`의 `golden/tutor_prompt.md`) — 파일을 고치면 이 값도 함께 고친다.
-# S67 직전 단원 공용 프롬프트 정리(LATER)가 바꿀 때 PR에 보이게 하려는 동결이다.
-_SYSTEM_PROMPT_SHA256 = "c2e5c8ebfd7a6d32db6a3f13d3cd4e3aef9a95e8982a208122a48bf912debd6b"
+# 시스템 프롬프트 지문 — 파일을 고치면 이 값도 함께 고친다(PR에 보이게 하려는 동결).
+# S65R: 단원 공용 프롬프트 정리(LATER S43·S62) — 1행의 「일차함수」·5항의 「대입」을 뺐다(옛 지문 `c2e5c8ebfd7a`).
+_SYSTEM_PROMPT_SHA256 = "6d610ab8fe12805f07dbf25ea094db87ad012e8913f665e1b85f14cf84c1cbfb"
 
 
 def test_system_prompt_file_unchanged() -> None:
