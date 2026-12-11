@@ -47,6 +47,7 @@ ENTRYPOINTS: dict[str, str] = {
     "golden.rescue.testmap": "python -m golden.rescue.testmap (RS 테스트 지도)",
     "golden.sim.calibrate": "python -m golden.sim.calibrate check|score (보정 검사 · S20)",
     "golden.sim.errors": "python -m golden.sim.errors --csv <경로> (오개념 주입기 표 · S17)",
+    "golden.sim.g5_classify": "python -m golden.sim.g5_classify <sessions.jsonl> … (원 기록 원인 분류 · S65R)",
     "golden.sim.run": "python -m golden.sim.run --sessions 120 (시뮬레이터 러너 · S19)",
     "golden.sim.seed_extract": "python -m golden.sim.seed_extract (시뮬레이션 씨앗 추출)",
     "golden.sim.student_compare": "python -m golden.sim.student_compare (S18 학생 모델 비교)",

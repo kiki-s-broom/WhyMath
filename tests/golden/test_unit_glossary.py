@@ -32,8 +32,10 @@ from golden import problems, tutor
 
 _REPO = Path(__file__).resolve().parents[2]
 
-# S43 착수 기준 main `a1d20c2c`의 시스템 프롬프트 sha256 — 튜터 개정은 정독 세션 직전 1회 원칙
-_TUTOR_PROMPT_SHA256 = "c2e5c8ebfd7a6d32db6a3f13d3cd4e3aef9a95e8982a208122a48bf912debd6b"
+# 시스템 프롬프트 sha256 — 튜터 개정은 정독 세션 직전 1회 원칙(S43 기준 `c2e5c8ebfd7a`).
+# S65R(G5 원인): 1행의 단원 이름 「일차함수」와 5항의 단원 용어 「대입」을 뺐다 — 네 단원 공용 프롬프트가 한 단원을 말하면
+# 다른 단원 튜터가 「기울기·절편」을 끌어온다(LATER S43·S62 줄 · test_s65r_tutor_prompt_unit_neutral.py)
+_TUTOR_PROMPT_SHA256 = "6d610ab8fe12805f07dbf25ea094db87ad012e8913f665e1b85f14cf84c1cbfb"
 
 
 def _first(unit: str) -> problems.Problem:
