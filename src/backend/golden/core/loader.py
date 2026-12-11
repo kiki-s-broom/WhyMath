@@ -4,10 +4,14 @@
 
 명령줄: `python -m golden.core.loader` — 단원 폴더 전부를 읽고 검사한다(위반이 있으면 exit 1).
 단원을 폴더로 더한 뒤 코드 없이 Contract를 확인하는 명령이다(단원 추가 절차 · S73).
+`python -m golden.core.loader --json` — 단원 폴더 이름 목록을 JSON 한 줄로 낸다(폴더 이름 순 ·
+0개면 exit 1). 야간 스모크 워크플로가 이 목록으로 matrix를 만든다(S64R · G3 — 단원 이름을 손으로
+적는 곳을 없앤다).
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -60,12 +64,21 @@ def load_all(root: Path | None = None) -> dict[str, UnitSpec]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """단원 폴더 전부를 검사해 한 줄씩 출력한다. 위반이 하나라도 있으면 1, 없으면 0."""
-    del argv  # 인자 없음(경로는 `GOLDEN_UNITS_DIR`)
+    """단원 폴더 전부를 검사해 한 줄씩 출력한다. 위반이 하나라도 있으면 1, 없으면 0.
+
+    `--json`이면 검사 대신 폴더 이름 목록을 JSON 한 줄로 낸다. 그 밖의 인자는 exit 2.
+    """
+    args = list(argv or [])
+    if args not in ([], ["--json"]):
+        print("사용법: python -m golden.core.loader [--json]", file=sys.stderr)
+        return 2
     specs = load_all()
     if not specs:
-        print(f"단원 0개 — {units_dir()}")
+        print(f"단원 0개 — {units_dir()}", file=sys.stderr if args else sys.stdout)
         return 1  # 대상 0건은 통과가 아니다
+    if args == ["--json"]:
+        print(json.dumps(list(specs)))
+        return 0
     failed = 0
     for name, spec in specs.items():
         problems = spec.validate()

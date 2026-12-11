@@ -231,9 +231,16 @@ def test_pick_order_matches_legacy_snapshot(
     frozen = _ENGINE_SNAPSHOT["pick_cursor_0_94"][session_unit]
     assert len(frozen) == len(_CURSORS)
     new = engine.CoreEngine()
+    members = problems.session_units(session_unit)
     for cursor in _CURSORS:
         b, pb, tb = new.pick(session_unit, cursor)
-        assert [b.problem["id"], b.unit, pb, tb] == frozen[cursor], cursor
+        if len(members) == 1:
+            assert [b.problem["id"], b.unit, pb, tb] == frozen[cursor], cursor
+        else:
+            # S64R(DESIGN 3절): 혼합 구성원이 단원 폴더 전부(폴더 이름 순)가 되어 옛 표 순서 스냅숏과
+            # 갈린다 — 규칙(커서 % N 단원 · 커서 // N 위치)을 단원 하나짜리 pick(위에서 스냅숏 대조)로 맞춘다
+            one, p1, t1 = new.pick(members[cursor % len(members)], cursor // len(members))
+            assert [b.problem["id"], b.unit, pb, tb] == [one.problem["id"], one.unit, p1, t1]
         view = problems.public_view(b.problem, index=pb + 1, total=tb)
         assert (view["id"], view["index"], view["total"]) == (b.problem["id"], pb + 1, tb)
         # 같은 문항을 찾으면 같은 문항이다 · 다른 단원 문항은 이 세션에 없다

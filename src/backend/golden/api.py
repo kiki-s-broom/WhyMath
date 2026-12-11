@@ -77,7 +77,7 @@ class SessionIn(BaseModel):
 
     nickname: str = Field(min_length=1, max_length=20)
     # 세션의 단원(S41 · 선택 · 기본 일차함수 — 옛 클라이언트는 무변경). GOLDEN_UNITS 밖이면 422
-    # S46: 혼합 `mixed`도 받는다(두 단원을 번갈아 낸다 · problems.SESSION_MIXES)
+    # S46: 혼합 `mixed`도 받는다(두 단원을 번갈아 낸다 · problems.session_mixes)
     unit: str = problems.DEFAULT_UNIT
 
 

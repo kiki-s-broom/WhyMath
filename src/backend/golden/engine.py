@@ -7,7 +7,7 @@ S65는 `GOLDEN_ENGINE=core|legacy` 플래그로 두 엔진 중 하나를 골랐�
 - 문항: `golden.core.loader.load_all()` → `read_problems(spec.root)`(단원 폴더 `units/<이름>/`).
 - 채점: `golden.core.grade.is_correct` · 튜터 프롬프트: `golden.core.tutor.build_user_prompt` ·
   bkt: `golden.core.mastery`. core 함수는 단원 이름을 모른다 — 단원은 `UnitSpec`으로만 넘어간다.
-- 엔진 밖(옛 것 그대로 · core에 같은 역할이 없다): 혼합 세션 표(`problems.SESSION_MIXES`)·
+- 엔진 밖(옛 것 그대로 · core에 같은 역할이 없다): 혼합 세션 표(`problems.session_mixes`)·
   서버가 받는 단원 환경변수(`GOLDEN_UNITS`)·학생 화면 모양(`problems.public_view`)·
   LLM 호출과 유출 검사(`golden.tutor.ask`)·T1 루브릭·T2 오개념 매칭·simple 숙련도(store)·
   응답 엔진 플래그 `GOLDEN_MASTERY_ENGINE`.

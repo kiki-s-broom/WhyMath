@@ -11,6 +11,8 @@ from golden.api import app
 from golden.core.contract import read_problems
 from golden.core.loader import load_all
 
+from golden import problems
+
 client = TestClient(app)
 
 
@@ -95,8 +97,11 @@ def test_mixed_session_alternates_units_and_keeps_mastery_per_unit(engine):
     assert r.json()["unit"] == "mixed" and r.json()["mastery"] == 0.0
     session_id = r.json()["session_id"]
 
+    # S64R: 혼합 구성원 = 단원 폴더 전부(폴더 이름 순 · DESIGN 3절) — 이름을 적지 않고 규칙으로 기대값을 낸다
+    members = problems.session_units("mixed")
+    assert members == tuple(load_all()) and len(members) >= 3
     seen = []
-    for _ in range(6):
+    for _ in range(2 * len(members)):
         problem = client.get(f"/golden/next?session_id={session_id}").json()
         r = client.post(
             "/golden/answer",
@@ -110,11 +115,9 @@ def test_mixed_session_alternates_units_and_keeps_mastery_per_unit(engine):
         assert body["kind"] == "graded" and body["correct"] is True
         seen.append((problem["id"], problem["unit"], problem["answer_kind"], body["mastery"]))
 
+    banks = {u: problems.load_problems(u) for u in members}
     assert seen == [
-        ("LF-01", "linear_fn", "number", 0.10),
-        ("SE-01", "sys_eq", "pair", 0.10),
-        ("LI-01", "linear_ineq", "range", 0.10),
-        ("LF-02", "linear_fn", "number", 0.20),
-        ("SE-02", "sys_eq", "pair", 0.20),
-        ("LI-02", "linear_ineq", "range", 0.20),
+        (banks[u][k]["id"], u, banks[u][k]["answer_kind"], round(0.10 * (k + 1), 2))
+        for k in (0, 1)
+        for u in members
     ]

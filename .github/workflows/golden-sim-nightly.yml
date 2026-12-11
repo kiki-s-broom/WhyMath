@@ -1,16 +1,17 @@
-# 골든 회귀 트랙 — AI 학생 시뮬레이터 야간 스모크 480 = 120 × 4단원 (S19 · F-00 → S47 · F-Q1 → S59 · F-Q2 → S73 · F-Q3)
+# 골든 회귀 트랙 — AI 학생 시뮬레이터 야간 스모크 120 × 단원 수 (S19 · F-00 → S47 · F-Q1 → S59 · F-Q2 → S73 · S64R · F-Q3)
 #
 # 무엇을 재는가: 가짜 모드(GOLDEN_FAKE_LLM=1 — 튜터·학생 모두 고정 대본, 실제 LLM 호출 0)로
-# 단원마다 30문항 × 페르소나 P1·P2·P5·P7 × 1회 = 120세션, 네 단원(일차함수 linear_fn ·
-# 연립일차방정식 sys_eq · 일차부등식 linear_ineq · 다항식의 곱셈과 나눗셈 poly_muldiv)이라 480세션을 골든 API(HTTP)로 돌려 파이프라인 무결성만 잰다
+# 단원마다 30문항 × 페르소나 P1·P2·P5·P7 × 1회 = 120세션을 골든 API(HTTP)로 돌려 파이프라인 무결성만 잰다
 # (M4 크래시·M5 렌더·주입기 결정성·M1 규칙 검사기 자체 · 단원 혼동은 run_meta에 기록만).
 # 실제 LLM으로 M1~M5를 재는 것은 Kiki 머신의 같은 명령이다(golden/reports_phase2/S47/런북.md).
 # CI에는 LLM 키가 없다.
 #
-# S47(2단계 지시문 공통 규칙 3 — 이 워크플로는 골든 소유이고 S47만 고친다): 120 → 240.
-# 단원마다 스텝 하나, 결과 폴더도 따로다(같은 폴더면 둘째 실행이 첫째 보고서를 지운다).
-# 둘째·셋째 스텝은 앞 단원이 빨강이어도 돈다(`!cancelled()`) — 앞 단원 실패가 뒤 단원을 "안 돌림"으로
-# 숨기지 않게. 잡은 셋 중 하나라도 빨강이면 빨강이다. S59에서 세 번째 단원을 더해 240 → 360, S73에서 네 번째 단원을 더해 360 → 480.
+# S64R(3단계 반복 회차 G3 · 설계 src/backend/golden/core/DESIGN.md 6-1): 단원 이름을 여기 적지 않는다.
+# 첫 잡(`units`)이 단원 로더(`python -m golden.core.loader --json`)로 단원 폴더 이름 목록을 내고,
+# 둘째 잡(`sim-smoke`)이 그 목록을 matrix로 받아 단원마다 한 줄씩 돈다 — 단원 폴더가 늘면 줄이 는다
+# (S47~S73은 단원마다 스텝을 손으로 하나씩 더했다: 120 → 240 → 360 → 480).
+# 단원마다 결과 폴더가 따로다(같은 폴더면 둘째 실행이 첫째 보고서를 지운다). `fail-fast: false` —
+# 앞 단원 실패가 뒤 단원을 "안 돌림"으로 숨기지 않게. 하나라도 빨강이면 잡이 빨강이다.
 #
 # 차단 기준(M1·M3·M4·M5) 하나라도 어기면 러너가 exit 1 → 이 잡이 빨강 → 아래 label 잡이
 # main 대상 열린 PR 전부에 라벨 `sim-red`를 붙인다(라벨은 Kiki가 미리 만든다).
@@ -40,14 +41,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  units:
+    name: golden-sim-nightly — 단원 목록(단원 폴더 · 로더)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      units: ${{ steps.list.outputs.units }}
+    defaults:
+      run:
+        working-directory: src/backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install loader dependency (PyYAML)
+        run: python -m pip install "pyyaml>=6.0.1,<7"
+
+      # 로더가 실패하거나 단원이 0개면 이 스텝이 빨강이다(대입은 명령의 종료 코드를 그대로 낸다 · bash -e)
+      - name: List unit folders
+        id: list
+        run: |
+          units="$(python -m golden.core.loader --json)"
+          echo "units=${units}" >> "$GITHUB_OUTPUT"
+
   sim-smoke:
-    name: golden-sim-nightly — AI 학생 시뮬레이터 스모크 480 = 120 × 4단원 (가짜 모드)
+    name: golden-sim-nightly — AI 학생 시뮬레이터 스모크 120 × 단원 (${{ matrix.unit }} · 가짜 모드)
+    needs: units
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.units.outputs.units) }}
     runs-on: ubuntu-latest
     # 사본 이미지(ghcr.io 비공개 패키지)를 받으려면 packages 읽기가 필요하다 (ci.yml golden-path와 같다).
     permissions:
       contents: read
       packages: read
-    # 20분(추정): 설치 약 1~2분 + 가짜 360세션(S65 클라우드 실측: 단원당 약 20초 · S47 실측은 보고 golden/reports_phase2/S47).
+    # 20분(추정): 설치 약 1~2분 + 가짜 120세션(S65 클라우드 실측: 단원당 약 20초 · S47 실측은 보고 golden/reports_phase2/S47).
     timeout-minutes: 20
     defaults:
       run:
@@ -93,22 +127,8 @@ jobs:
           # ci.yml golden-path와 같은 설치(루트 conftest가 data_pipeline 경로를 잡는다).
           python -m pip install -e ../data-pipeline
 
-      - name: Sim smoke 120 linear_fn (fake · P1,P2,P5,P7)
-        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit linear_fn --out-dir "${{ runner.temp }}/sim/linear_fn"
-
-      - name: Sim smoke 120 sys_eq (fake · P1,P2,P5,P7)
-        if: ${{ !cancelled() }}
-        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit sys_eq --out-dir "${{ runner.temp }}/sim/sys_eq"
-
-      # S59(3단계 지시문 공통 규칙 12 — 야간 스모크는 단원 수 × 120): 세 번째 단원 일차부등식
-      - name: Sim smoke 120 linear_ineq (fake · P1,P2,P5,P7)
-        if: ${{ !cancelled() }}
-        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit linear_ineq --out-dir "${{ runner.temp }}/sim/linear_ineq"
-
-      # S73(관문 ④ 드라이런 — 야간 스모크는 단원 수 × 120): 네 번째 단원 다항식의 곱셈과 나눗셈
-      - name: Sim smoke 120 poly_muldiv (fake · P1,P2,P5,P7)
-        if: ${{ !cancelled() }}
-        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit poly_muldiv --out-dir "${{ runner.temp }}/sim/poly_muldiv"
+      - name: Sim smoke 120 ${{ matrix.unit }} (fake · P1,P2,P5,P7)
+        run: python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit "${{ matrix.unit }}" --out-dir "${{ runner.temp }}/sim/${{ matrix.unit }}"
 
   label-sim-red:
     name: golden-sim-nightly — 빨강이면 열린 PR에 sim-red 라벨

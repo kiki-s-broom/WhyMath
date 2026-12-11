@@ -75,19 +75,21 @@ def _solve_current(session_id: str) -> dict[str, object]:
 
 
 def test_pick_alternates_and_each_unit_cycles() -> None:
-    # S59: 세 단원 순환 — 커서 % 3으로 단원, 커서 // 3으로 그 단원 안의 위치
-    lf = problems.load_problems("linear_fn")
-    se = problems.load_problems("sys_eq")
-    li = problems.load_problems("linear_ineq")
-    ids = [_pick("mixed", c)[0]["id"] for c in range(6)]
-    assert ids == [lf[0]["id"], se[0]["id"], li[0]["id"], lf[1]["id"], se[1]["id"], li[1]["id"]]
-    # 단원마다 따로 순환한다 — 커서 3n-1은 일차부등식의 마지막, 3n은 일차함수 처음으로 돌아간다
-    last = 3 * len(li) - 1
-    assert _pick("mixed", last)[0]["id"] == li[-1]["id"]
-    assert _pick("mixed", 3 * len(lf))[0]["id"] == lf[0]["id"]
+    # S59 · S64R: 단원 N개 순환 — 커서 % N으로 단원(폴더 이름 순), 커서 // N으로 그 단원 안의 위치.
+    # 구성원은 단원 폴더 전부다(DESIGN 3절) — 폴더가 늘면 N이 는다(이름을 적지 않는다)
+    members = problems.session_units("mixed")
+    assert members == tuple(problems.load_all()) and len(members) >= 3
+    n = len(members)
+    banks = [problems.load_problems(u) for u in members]
+    ids = [_pick("mixed", c)[0]["id"] for c in range(2 * n)]
+    assert ids == [bank[0]["id"] for bank in banks] + [bank[1]["id"] for bank in banks]
+    # 단원마다 따로 순환한다 — 커서 n·k-1은 마지막 단원의 k번째, n·len은 첫 단원 처음으로 돌아간다
+    last = banks[-1]
+    assert _pick("mixed", n * len(last) - 1)[0]["id"] == last[-1]["id"]
+    assert _pick("mixed", n * len(banks[0]))[0]["id"] == banks[0][0]["id"]
     # 번호(index)는 그 단원 안의 위치다
-    assert _pick("mixed", 4)[1:] == (1, len(se))
-    assert _pick("mixed", 5)[1:] == (1, len(li))
+    for k, bank in enumerate(banks):
+        assert _pick("mixed", n + k)[1:] == (1, len(bank))
 
 
 def test_single_unit_pick_is_unchanged() -> None:
@@ -120,11 +122,13 @@ def test_mixed_needs_both_units_enabled(monkeypatch: pytest.MonkeyPatch) -> None
     # (옛 `UNIT_PROBLEM_FILES` 표 순서 linear_fn·sys_eq·linear_ineq는 옛 길과 함께 지웠다)
     # S73: 단원 폴더가 늘면 는다
     assert problems.known_session_units() == (*problems.load_all(), "mixed")
+    # S64R(DESIGN 3절): 켜 둔 단원이 둘 이상이면 그 전부가 혼합이다(세 단원이 다 켜질 필요 없음)
+    monkeypatch.setenv("GOLDEN_UNITS", "sys_eq,linear_fn")
+    assert problems.known_session_units() == ("sys_eq", "linear_fn", "mixed")
+    assert problems.session_units("mixed") == ("linear_fn", "sys_eq")  # 폴더 이름 순
+    # 한 단원만 켜 두면 혼합이 없다
     monkeypatch.setenv("GOLDEN_UNITS", "linear_fn")
     assert problems.known_session_units() == ("linear_fn",)
-    # S59: 세 단원 중 하나라도 꺼져 있으면 mixed도 받지 않는다
-    monkeypatch.setenv("GOLDEN_UNITS", "linear_fn,sys_eq")
-    assert problems.known_session_units() == ("linear_fn", "sys_eq")
     r = client.post("/golden/session", json={"nickname": _nickname("off"), "unit": "mixed"})
     assert r.status_code == 422
 
@@ -156,11 +160,12 @@ def test_shadow_rows_carry_unit_and_bkt_prior_is_per_unit(
     monkeypatch.setenv(FLAG_ENV, "bkt")
     nickname = _nickname("bkt")
     sid = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"}).json()
-    first = _solve_current(sid["session_id"])  # 일차함수
-    second = _solve_current(sid["session_id"])  # 연립 — prior는 일차함수 값이 아니라 시작값
+    first = _solve_current(sid["session_id"])  # 혼합 첫 단원
+    second = _solve_current(sid["session_id"])  # 둘째 단원 — prior는 첫 단원 값이 아니라 시작값
     one_step = core_mastery.update(core_mastery.initial(), True)
-    sys_eq_step = core_mastery.update(core_mastery.initial(), True)  # 연립 prior = 시작값
-    assert (first["unit"], second["unit"]) == ("linear_fn", "sys_eq")
+    sys_eq_step = core_mastery.update(core_mastery.initial(), True)  # 둘째 단원 prior = 시작값
+    unit_1, unit_2 = problems.session_units("mixed")[:2]  # 폴더 이름 순(S64R)
+    assert (first["unit"], second["unit"]) == (unit_1, unit_2)
     assert first["mastery"] == round(one_step, 2)
     assert second["mastery"] == round(sys_eq_step, 2)
 
@@ -181,10 +186,10 @@ def test_shadow_rows_carry_unit_and_bkt_prior_is_per_unit(
 
     rows = asyncio.run(_rows())
     assert [(e, u) for e, u, _ in rows] == [
-        ("simple", "linear_fn"),
-        (ENGINE_BKT, "linear_fn"),
-        ("simple", "sys_eq"),
-        (ENGINE_BKT, "sys_eq"),
+        ("simple", unit_1),
+        (ENGINE_BKT, unit_1),
+        ("simple", unit_2),
+        (ENGINE_BKT, unit_2),
     ]
     assert rows[3][2] == pytest.approx(sys_eq_step, abs=1e-12)
 

@@ -139,7 +139,7 @@ def test_every_confirmed_answer_is_a_range_and_matches_itself() -> None:
 
 def test_unit_is_known_to_the_server() -> None:
     assert _UNIT in problems.known_units()
-    assert problems.session_units("mixed") == ("linear_fn", "sys_eq", _UNIT)
+    assert _UNIT in problems.session_units("mixed")  # S64R: 혼합 = 단원 폴더 전부(폴더 이름 순)
 
 
 # ── 3. 매칭용 오개념 표 ──────────────────────────────────────────────────────
