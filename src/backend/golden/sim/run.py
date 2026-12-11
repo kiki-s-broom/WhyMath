@@ -27,7 +27,7 @@
   외부 호출마다 제한 시간(튜터 30초 · 학생 30초). 넘으면 그 세션은 M4(크래시·시간 초과)다.
 - 가짜 모드(`GOLDEN_FAKE_LLM=1`)면 튜터·학생 모두 고정 대본이다(CI·테스트 — 실제 LLM 호출 0).
 - 단원(S41·S47): `--unit linear_fn|sys_eq`는 그 단원 세션, `--unit mixed`는 서버의 혼합
-  세션(`problems.SESSION_MIXES` · S46)을 연다. 혼합이면 문항 은행을
+  세션(`problems.session_mixes` · S46 · S64R부터 단원 폴더 전부)을 연다. 혼합이면 문항 은행을
   `problems.session_units(unit)`의 단원들로 합치고, 문항 순서는 서버 `GET /golden/next`
   (`problems.pick`)가 내는 대로 따른다(러너는 고르지 않는다).
   예: 혼합 P2·P4 60세션 = `--sessions 120 --personas P2,P4 --unit mixed --problems 30`
@@ -242,7 +242,7 @@ def unit_choices() -> tuple[str, ...]:
 
     서버가 실제로 받는지는 서버의 `GOLDEN_UNITS`가 정한다(받지 않으면 GP-1이 422 → M4).
     """
-    return tuple(load_all()) + tuple(problem_bank.SESSION_MIXES)
+    return tuple(load_all()) + tuple(problem_bank.session_mixes())
 
 
 def session_bank(unit: str) -> dict[str, Problem]:

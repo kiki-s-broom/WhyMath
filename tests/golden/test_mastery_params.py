@@ -31,7 +31,7 @@ from golden.core.loader import load_all
 from golden.mastery import ENGINE_BKT, ENGINE_SIMPLE, FLAG_ENV
 from sqlalchemy import select
 
-from golden import store
+from golden import problems, store
 
 client = TestClient(app)
 
@@ -140,35 +140,50 @@ def test_proposed_marker_moved_to_design() -> None:
 def test_shadow_accumulates_in_both_units_with_per_unit_prior(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """혼합 5판정(일차·연립·부등식·일차·연립 · S59 세 단원 순환) → 단원마다 simple·bkt 행 ·
-    bkt prior는 같은 단원 값에서 잇는다. S68: 파라미터는 세 단원 같은 core 상수라, 셋째(부등식)를
-    오답으로 두어 단원 값이 서로 다르게 한다 — prior가 직전 다른 단원 값에서 이어지면 넷째·다섯째
-    값이 달라진다(lf2는 lf1에서, se2는 se1에서)."""
+    """혼합 N+2판정(단원 N개 순환 · 앞 두 단원을 한 번 더) → 단원마다 simple·bkt 행 ·
+    bkt prior는 같은 단원 값에서 잇는다. 파라미터는 단원마다 같은 core 상수라, 셋째 이후 단원을
+    오답으로 두어 단원 값이 서로 다르게 한다 — prior가 직전 다른 단원 값에서 이어지면 마지막 두
+    값이 달라진다. S64R: 혼합 구성원 = 단원 폴더 전부(폴더 이름 순)라 단원 이름을 적지 않는다."""
     monkeypatch.delenv(FLAG_ENV, raising=False)
 
+    members = problems.session_units("mixed")
+    assert len(members) >= 3  # 셋째 단원(오답)이 있어야 「다른 단원 값에서 잇기」를 가른다
+    first, second = members[0], members[1]
     nickname = _nickname("both")
     sid = client.post("/golden/session", json={"nickname": nickname, "unit": "mixed"}).json()
-    marks = (True, True, False, False, True)
+    marks = (True, True, *(False,) * (len(members) - 2), False, True)
     units = [_answer_current(sid["session_id"], correct=c)["unit"] for c in marks]
-    assert units == ["linear_fn", "sys_eq", "linear_ineq", "linear_fn", "sys_eq"]
+    assert units == [*members, first, second]
 
     rows = asyncio.run(_shadow_rows(nickname))
     assert [(e, u) for e, u, _ in rows] == [
         (engine, unit) for unit in units for engine in (ENGINE_SIMPLE, ENGINE_BKT)
     ]
     bkt_values = [v for e, _, v in rows if e == ENGINE_BKT]
-    lf1 = _LF_FIRST_CORRECT
-    se1 = core_mastery.update(core_mastery.initial(), True)  # 연립 prior는 연립 시작값
-    li1 = core_mastery.update(core_mastery.initial(), False)  # 부등식 prior는 부등식 시작값
-    lf2 = core_mastery.update(lf1, False)  # 일차 prior는 일차 값(다른 단원 값이 아니다)
-    se2 = core_mastery.update(se1, True)  # 연립 prior는 연립 값
+    # 기대값: 단원마다 따로 잇는다(첫 단원 첫 정답은 기존 상수 · 나머지는 시작값에서)
+    state: dict[str, float] = {}
+    expected: list[float] = []
+    for unit, mark in zip(units, marks, strict=True):
+        if unit not in state:
+            state[unit] = (
+                _LF_FIRST_CORRECT
+                if unit == first and mark
+                else core_mastery.update(core_mastery.initial(), mark)
+            )
+        else:
+            state[unit] = core_mastery.update(state[unit], mark)
+        expected.append(state[unit])
+    third_value = expected[2]
     # 단원을 섞으면(직전 행 값에서 이으면) 값이 달라진다 — 공허한 통과 방지
-    assert lf2 != core_mastery.update(li1, False) and se2 != core_mastery.update(lf2, True)
-    assert bkt_values == [pytest.approx(v, abs=1e-12) for v in (lf1, se1, li1, lf2, se2)]
-    # 단원별 숙련도 표(S46)도 세 단원에 따로 있다 — simple 0.10 → 0.05 / 0.10 → 0.20 / 0.00(오답)
-    assert asyncio.run(store.get_mastery(nickname, "linear_fn")) == pytest.approx(0.05)
-    assert asyncio.run(store.get_mastery(nickname, "sys_eq")) == pytest.approx(0.20)
-    assert asyncio.run(store.get_mastery(nickname, "linear_ineq")) == pytest.approx(0.0)
+    assert expected[-2] != core_mastery.update(expected[-3], False)
+    assert expected[-1] != core_mastery.update(expected[-2], True)
+    assert third_value == core_mastery.update(core_mastery.initial(), False)
+    assert bkt_values == [pytest.approx(v, abs=1e-12) for v in expected]
+    # 단원별 숙련도 표(S46)도 단원마다 따로 있다 — simple 0.10 → 0.05 / 0.10 → 0.20 / 0.00(오답)
+    assert asyncio.run(store.get_mastery(nickname, first)) == pytest.approx(0.05)
+    assert asyncio.run(store.get_mastery(nickname, second)) == pytest.approx(0.20)
+    for other in members[2:]:
+        assert asyncio.run(store.get_mastery(nickname, other)) == pytest.approx(0.0)
 
 
 # ── 7. 코드 분기 0 ──────────────────────────────────────────────────────────────

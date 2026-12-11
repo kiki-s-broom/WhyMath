@@ -52,12 +52,15 @@ const String kAnswerKindExpression = 'expression';
 const String kNumberInputGuide = '수 하나로 입력 (분수는 (분자)/(분모))';
 
 /// 순서쌍 문항일 때 입력창 위에 보여 줄 안내 문구(S43 · 분기 장부 B9 · 데이터).
-const String kPairInputGuide = 'x, y 순서로 쉼표로 구분해 입력';
+/// 특정 문자를 적지 않는다(S64R G4) — 서버 채점은 문항 식에 나온 문자의 알파벳 순서로 성분을 읽는다
+/// (`core/grade.formula_letters` · S63R). 단원마다 달라야 할 때만 서버(`GET /golden/units`)가 내려준다.
+const String kPairInputGuide = '문제에 나온 문자의 알파벳 순서대로 쉼표로 구분해 입력';
 
 /// 범위 문항일 때 입력창 위에 보여 줄 안내 문구(S59 · 분기 장부 B9 · 데이터).
 /// 숫자를 넣지 않는다 — 지시문 예 「x > 3 처럼 입력」의 `x > 3`은 확정 30문항 중 실제 정답이라
 /// 그 문항에서 정답을 보여 주게 된다(golden/DECISIONS_AUTO.md S59).
-const String kRangeInputGuide = 'x > (수), x ≤ (수)처럼 부등호로 입력';
+/// 특정 문자를 적지 않는다(S64R G4 — 서버는 정답의 문자와 같은지 본다 · S63R).
+const String kRangeInputGuide = '문제에 나온 문자와 부등호(>, ≥, <, ≤)로 입력';
 
 /// 식 문항일 때 입력창 위에 보여 줄 안내 문구(S69). 예시 식을 넣지 않는다(정답 노출 방지).
 /// 특정 문자를 적지 않는다(S73 — 다항식 단원 30문항 중 17문항의 답에 x 아닌 문자가 있다).

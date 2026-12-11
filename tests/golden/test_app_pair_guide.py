@@ -2,7 +2,7 @@
 
 이 클라우드 세션에는 Flutter가 없어 `flutter test`로 위젯을 돌리지 못한다(보고에 "미확인"). 그래서
 위젯 테스트가 생기기 전까지 최소한의 모양만 여기서 고정한다.
-1. 안내 문구는 지시문 그대로("x, y 순서로 쉼표로 구분해 입력")이고 상수 한 곳에 있다.
+1. 안내 문구는 상수 한 곳에 있고 특정 문자를 적지 않는다(S64R G4 — 옛 문구 「x, y 순서로…」).
 2. 서버 응답의 `answer_kind`를 읽고, 없으면 `number`(옛 서버 무변경).
 3. 문제 화면은 답 유형 표(`kAnswerInputGuides` · S69가 S43·S59 조건 둘을 정리)로만 안내를 고른다 —
    앱은 판정하지 않는다(순서쌍 파싱·비교 코드가 앱에 없다).
@@ -13,14 +13,31 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 _LIB = Path(__file__).resolve().parents[2] / "src" / "mobile" / "lib" / "golden"
 _API = (_LIB / "golden_api.dart").read_text(encoding="utf-8")
 _SCREEN = (_LIB / "problem_screen.dart").read_text(encoding="utf-8")
 
 
 def test_guide_text_is_the_directive_text() -> None:
-    assert "const String kPairInputGuide = 'x, y 순서로 쉼표로 구분해 입력';" in _API
+    # S64R(G4): 문자 이름 「x, y」를 뺐다 — 순서 말(알파벳 순)은 채점기 `formula_letters`와 같은 규칙
+    assert (
+        "const String kPairInputGuide = '문제에 나온 문자의 알파벳 순서대로 쉼표로 구분해 입력';"
+        in _API
+    )
     assert "const String kAnswerKindPair = 'pair';" in _API
+
+
+@pytest.mark.parametrize("name", ["kPairInputGuide", "kRangeInputGuide", "kExpressionInputGuide"])
+def test_guides_name_no_letter(name: str) -> None:
+    """S64R(G4): 안내가 특정 문자를 적으면 다른 문자의 단원에서 틀린 안내가 된다(S73 식 안내와 같은 갭).
+
+    네 단원 판정: 같은 답 유형인데 안내가 달라야 하는 단원 2개가 없다(순서쌍 1단원 · 범위 1단원 ·
+    식 2단원은 이미 문자 없음) — 그래서 서버 칸(Contract 필드)을 만들지 않고 문구에서 문자를 뺀다.
+    """
+    guide = re.search(rf"const String {name} = '([^']+)';", _API)
+    assert guide and not re.search(r"[A-Za-z]", guide.group(1)), name
 
 
 def test_answer_kind_is_read_from_server_with_number_default() -> None:

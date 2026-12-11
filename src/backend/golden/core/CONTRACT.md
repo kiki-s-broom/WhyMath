@@ -122,6 +122,6 @@ rules:
 | **비교기 5종째** — 정답 형태가 `number`·`pair`·`range`·`expression` 밖 | `core/contract.ANSWER_TYPES` · `core/grade.COMPARATORS`(+특성화 케이스) · 앱 입력 안내 상수 · `core/ANSWER_TYPES.md` 조사표 | 코어 갭 |
 | **전처리 보강** — 답이 4종 안이어도 그 표기를 `core/grade.clean`·`normalize`(전처리)나 유출 정규화(`golden/eval/leak_guard.py`)가 받지 못함. S63R부터 채점기는 허용 문자 목록이 없고(안전 파서 · ASCII 식 문법), 위첨자·`√`·`π`는 표기 표로 받으며, 순서쌍·범위의 문자 이름은 문항 식 칸·정답에서 센다 — 남은 경우는 안전 파서가 거부하는 표기(함수 꼴 `sin`·`log` 밖의 새 기호 · 절댓값 `\|x\|`)와 표기 표에 없는 유니코드 기호뿐 | `core/grade.py` · `golden/eval/leak_guard.py` | 코어 갭 |
 | 단원 오개념이 식 칸 연산 8개(2-3절 · S62R부터 식 구조 무관) 밖의 새 종류 변환이라 주입기 연산이 없음 — 그 행을 빈 단계로 두면 코드 0줄이지만 그 오개념 주입이 빠진다 | `core/sim/errors.OPERATIONS` | 코어 갭 |
-| 앱 입력 안내 문구가 한 단원의 표기(문자 `x` 등)를 적음 — 답 유형이 4종 안이어도 다른 단원에서 틀린 안내가 됨(S73 실측) | `src/mobile/lib/golden/golden_api.dart` 안내 상수 | 코어 갭 |
-| 테스트·CI가 단원 수나 단원 이름 목록을 고정함(S73 실측 — e2e 목록 · 「단원 3개」 단언 · 스냅숏 비교 · 야간 스모크 스텝) | `tests/golden/` · `.github/workflows/golden-sim-nightly.yml` | 코어 갭 |
+| 앱 입력 안내 문구가 한 단원의 표기(문자 `x` 등)를 적음 — 답 유형이 4종 안이어도 다른 단원에서 틀린 안내가 됨(S73 실측). S64R부터 네 안내 모두 문자를 적지 않는다(테스트 동결). 같은 답 유형인데 단원마다 안내가 달라야 하는 단원 2개가 생기면 그때 `GET /golden/units`가 안내를 내린다 | `src/mobile/lib/golden/golden_api.dart` 안내 상수 | 코어 갭 |
+| 테스트·CI가 단원 수나 단원 이름 목록을 고정함(S73 실측 — e2e 목록 · 「단원 3개」 단언 · 스냅숏 비교 · 야간 스모크 스텝). S64R부터 야간 스모크는 로더 목록(`python -m golden.core.loader --json`)의 matrix, 혼합 세션은 단원 폴더 전부, e2e는 폴더 자동 발견이다 — 가짜 단원 복제 테스트(`tests/golden/test_s64r_fake_unit_follows.py`)가 동결. 남은 고정 목록은 지난 측정의 추출 도구·옛 길 스냅숏뿐(새 단원이 와도 깨지지 않는다) | `tests/golden/` · `.github/workflows/golden-sim-nightly.yml` | 코어 갭 |
 | 1절 끝의 상수(BKT · 되묻기 상한 · 혼합 참여)를 단원이 다른 값으로 요구함 | 그 상수를 `unit.yaml` 필드로 되돌린다(`contract.UNIT_FIELDS` · 이 문서 1절 표 · DESIGN 2절 표에 「다른 값을 가진 단원 2개」를 적을 수 있을 때만) | 단원 갭 |
