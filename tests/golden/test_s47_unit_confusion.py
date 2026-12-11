@@ -205,7 +205,8 @@ def test_runner_unit_choices_and_mixed_bank() -> None:
     # S59: 세 번째 단원 · 혼합 은행 = 세 단원 30문항씩
     # S68: 단원은 폴더 이름 순(`load_all`) — 옛 표 순(linear_fn·sys_eq·linear_ineq)에서 순서만 바뀌었다
     assert run.unit_choices() == (*load_all(), "mixed")  # S73: 폴더가 늘면 는다
-    assert len(run.session_bank("mixed")) == 90
+    # S64R: 혼합 은행 = 단원 폴더 전부의 30문항씩(DESIGN 3절 · 넷째 단원부터 혼합에 든다)
+    assert len(run.session_bank("mixed")) == 30 * len(load_all())
     assert set(run.session_bank("sys_eq")) == {p["id"] for p in problems.load_problems("sys_eq")}
 
 
@@ -230,8 +231,10 @@ def test_runner_mixed_follows_server_order_and_records_confusion(tmp_path: Path)
         json.loads(line)
         for line in (tmp_path / run.SESSIONS_FILE).read_text(encoding="utf-8").splitlines()
     ]
-    # 서버(problems.pick)가 내는 순서 그대로 — 일차함수·연립·일차부등식 순환(S59)
-    expected = ["LF-01", "SE-01", "LI-01", "LF-02", "SE-02"]
+    # 서버(problems.pick)가 내는 순서 그대로 — 단원 폴더 이름 순 순환(S59 · S64R: 구성원 = 폴더 전부)
+    members = problems.session_units("mixed")
+    banks = {u: problems.load_problems(u) for u in members}
+    expected = [banks[members[c % len(members)]][c // len(members)]["id"] for c in range(5)]
     assert [(r["persona"], r["problem_id"]) for r in rows] == [
         (p, pid) for p in ("P2", "P4") for pid in expected
     ]
@@ -241,9 +244,12 @@ def test_runner_mixed_follows_server_order_and_records_confusion(tmp_path: Path)
     assert meta["personas"] == ["P2", "P4"]
     confusion = meta["unit_confusion"]
     assert confusion["checked_sessions"] == 10 and confusion["unknown_unit_sessions"] == 0
-    assert confusion["by_unit"]["linear_fn"]["checked_sessions"] == 4
-    assert confusion["by_unit"]["sys_eq"]["checked_sessions"] == 4
-    assert confusion["by_unit"]["linear_ineq"]["checked_sessions"] == 2  # S59 셋째 단원
+    # 단원별 세션 수 = 페르소나 2 × (5문항 중 그 단원 차례 수) — 이름이 아니라 순환 규칙으로 센다
+    for k, unit in enumerate(members):
+        turns = sum(1 for c in range(5) if c % len(members) == k)
+        assert (
+            confusion["by_unit"].get(unit, {"checked_sessions": 0})["checked_sessions"] == 2 * turns
+        )
     # 같은 기록으로 다시 세면 같은 숫자다(순수 함수 · 단원은 문항으로)
     again = metrics.unit_confusion(rows, run.unit_by_problem(), metrics.load_glossary())
     assert again == confusion
