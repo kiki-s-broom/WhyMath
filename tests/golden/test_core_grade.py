@@ -23,9 +23,12 @@ def _spec(*kinds: str) -> UnitSpec:
     return replace(specs[sorted(specs)[0]], answer_types=tuple(kinds))
 
 
-def _p(kind: str, answer: str) -> dict[str, str]:
-    """비교기가 읽는 칸만 있는 문항."""
-    return {"id": "T-01", "answer_kind": kind, "answer": answer}
+def _p(kind: str, answer: str) -> dict[str, object]:
+    """비교기가 읽는 칸만 있는 문항. `pair`는 CONTRACT 2-1대로 식 칸이 있다(문자 x·y — S63R)."""
+    problem: dict[str, object] = {"id": "T-01", "answer_kind": kind, "answer": answer}
+    if kind == "pair":
+        problem["equations"] = ["x + y - 5", "x - y + 1"]
+    return problem
 
 
 def test_comparator_keys_are_the_four_answer_types() -> None:
@@ -156,7 +159,7 @@ def test_unreadable_errors_become_wrong_with_type_logged(
     error: type[BaseException], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     # 목록에 있는 예외는 오답으로 내리고 타입명을 남긴다
-    def boom(_s: str, _a: str) -> bool:
+    def boom(_s: str, _a: str, _letters: tuple[str, ...]) -> bool:
         raise error("x")
 
     monkeypatch.setitem(grade.COMPARATORS, "number", boom)  # type: ignore[index]
@@ -186,7 +189,7 @@ def test_real_unreadable_inputs_are_wrong_not_raised(
 
 def test_errors_outside_the_list_are_not_swallowed(monkeypatch: pytest.MonkeyPatch) -> None:
     # 목록 밖(예: KeyError)은 삼키지 않는다 — 조용한 실패 게이트(RS-G2)가 넓은 except를 막는 이유
-    def boom(_s: str, _a: str) -> bool:
+    def boom(_s: str, _a: str, _letters: tuple[str, ...]) -> bool:
         raise KeyError("x")
 
     monkeypatch.setitem(grade.COMPARATORS, "number", boom)  # type: ignore[index]
