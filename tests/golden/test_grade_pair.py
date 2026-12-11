@@ -34,7 +34,13 @@ class _Grade:
 
 grade = _Grade()
 
-_PROBLEM = {"id": "SE-T", "answer": "(3, 1)", "answer_kind": "pair"}
+# 순서쌍 문항은 CONTRACT 2-1대로 식 칸(`equations`)을 가진다 — 이름 붙은 꼴의 문자는 거기서 센다(S63R)
+_PROBLEM = {
+    "id": "SE-T",
+    "answer": "(3, 1)",
+    "answer_kind": "pair",
+    "equations": ["x + y - 4", "x - y - 2"],
+}
 _NEGATIVE = {"id": "SE-N", "answer": "(-2, 5)", "answer_kind": "pair"}
 _FRACTION = {"id": "SE-F", "answer": "(10/3, 4/3)", "answer_kind": "pair"}
 
