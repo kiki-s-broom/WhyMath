@@ -33,6 +33,14 @@
   적지 않는다 · `concept_for`). 확정 파일 경로는 `--out`·`--provenance`로 준다(S72 산출물은
   `golden/data/` — 단원 폴더 `units/<unit>/`는 S73이 만든다).
 
+[수 답 단원(S72R · `answer_type: number` · 스펙 `id_prefix`가 접두)]
+- 식 칸은 `calculation`(답을 세는 산술식 · 후보 글 그대로), 답은 자연수 글(앞뒤 공백만 걷음 ·
+  `canonical_number`). core 계약은 number 문항에 식 칸을 요구하지 않는다 — `calculation`은
+  확정 때 다시 계산하는 근거로 함께 남긴다(문항 줄 검사가 계산 = 답을 다시 본다).
+- 중복은 `verify.combo_key(cand, "number")`(세기 규칙·계산 값·쓴 정수들), 힌트 검사는 답 수가
+  힌트에 홀로 선 정수로 있으면 정답 성분으로 본다(`number_answer.hint_mentions_answer`).
+- 성취기준 코드는 식 답 단원과 같은 규칙(스펙 `standards`가 하나면 그 코드 · `concept_for`).
+
 [S68R1 — 확정 파일 경로 규칙 하나]
 확정 문항·출처 사이드카는 어느 단원이든 단원 폴더(`units/<unit>/problems.json`·
 `problems_provenance.json` · core 로더의 `units_dir()`)에 쓴다. 옛 경로 사본
@@ -55,7 +63,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from golden.content import expression_answer, range_answer
+from golden.content import expression_answer, number_answer, range_answer
 from golden.content.generate import (
     RegenTarget,
     load_regen_targets,
@@ -232,6 +240,18 @@ def canonical_expression(answer: str) -> str:
     return answer.strip()
 
 
+# 확정 파일의 수 답 꼴 — 0으로 시작하지 않는 자연수
+_POSITIVE_INT = re.compile(r"^[1-9]\d*$")
+
+
+def canonical_number(answer: str) -> str:
+    """확정 파일의 수 답 — 자연수 글(앞뒤 공백만 걷음). 자연수가 아니면 ValueError."""
+    text = answer.strip()
+    if not _POSITIVE_INT.match(text):
+        raise ValueError(f"수 답이 자연수가 아님: {answer!r}")
+    return text
+
+
 def _answer_tokens(cand: dict[str, Any], answer_type: str = "pair") -> list[str]:
     """힌트 검사에 쓰는 정답 성분 — pair는 x·y 두 값, range는 경계값 하나."""
     if answer_type == "range":
@@ -255,6 +275,9 @@ def hint_leaks_answer(cand: dict[str, Any], answer_type: str = "pair") -> bool:
         # 식 답 — 수 하나가 아니라 답 글·계수 붙은 항으로 본다
         # (수 하나로 보면 거의 모든 힌트가 걸린다)
         return expression_answer.hint_mentions_answer(hint, str(cand["answer"]))
+    if answer_type == "number":
+        # 수 답 — 답 수가 힌트에 홀로 선 정수로 있으면 누설이다(`120` 속 `12`는 아니다)
+        return number_answer.hint_mentions_answer(hint, str(cand["answer"]))
     answers = {Fraction(t.replace(" ", "")) for t in _answer_tokens(cand, answer_type)}
     return any(Fraction(n) in answers for n in _HINT_NUMBER.findall(hint))
 
@@ -316,18 +339,21 @@ EXPR_FIELDS: dict[str, str] = {
     "pair": "equations",
     "range": "inequality",
     "expression": "expression",
+    "number": "calculation",
 }
 
 
 def _answer_text(cand: dict[str, Any], answer_type: str) -> str:
     """확정 파일의 `answer` 문자열.
 
-    pair `(x, y)` · range `x <op> <경계>` · expression 후보 글 그대로.
+    pair `(x, y)` · range `x <op> <경계>` · expression 후보 글 그대로 · number 자연수 글.
     """
     if answer_type == "range":
         return canonical_range(str(cand["answer"]))
     if answer_type == "expression":
         return canonical_expression(str(cand["answer"]))
+    if answer_type == "number":
+        return canonical_number(str(cand["answer"]))
     x, y = _answer_tokens(cand)
     return f"({x}, {y})"
 
@@ -335,12 +361,14 @@ def _answer_text(cand: dict[str, Any], answer_type: str) -> str:
 def _expr_value(cand: dict[str, Any], answer_type: str) -> Any:
     """확정 파일의 식 칸 값.
 
-    pair는 식 2개 목록, range는 부등식 문자열 1개, expression은 원래 식 1개.
+    pair는 식 2개 목록, range는 부등식 문자열 1개, expression은 원래 식 1개, number는 세는 계산 1개.
     """
     if answer_type == "range":
         return str(cand["inequality"])
     if answer_type == "expression":
         return str(cand["expression"])
+    if answer_type == "number":
+        return str(cand["calculation"])
     return list(cand["equations"])
 
 
@@ -494,11 +522,32 @@ def _expression_row_reasons(p: dict[str, Any], spec: Spec) -> tuple[list[str], b
     return out, True
 
 
+def _number_row_reasons(p: dict[str, Any], spec: Spec) -> tuple[list[str], bool]:
+    """number 문항 한 줄의 위반 사유 · 난이도를 셀지(S72R).
+
+    `calculation` 문자열 있음 · 답이 자연수 글 · `pipeline:` · 힌트에 답 수 없음 ·
+    V2 재계산(`number_answer.number_reasons` — 계산 값 == 답 · 연산 하나 이상 · 자연수와 +·-·*만).
+    """
+    pid = p.get("id")
+    out: list[str] = []
+    if not isinstance(p.get("calculation"), str) or not p["calculation"].strip():
+        return [f"{pid}: calculation이 없음"], False
+    if not isinstance(p.get("answer"), str) or not _POSITIVE_INT.match(p["answer"]):
+        return [f"{pid}: answer가 자연수 글이 아님"], False
+    if not str(p.get("source", "")).startswith("pipeline:"):
+        out.append(f"{pid}: source가 pipeline:으로 시작하지 않음")
+    if hint_leaks_answer(p, "number"):
+        out.append(f"{pid}: 힌트에 정답 성분")
+    out += [f"{pid}: 재검산 {r}" for r in v2_reasons(p, spec)]
+    return out, True
+
+
 # 답 유형 → 문항 한 줄 검사(데이터 표 — 단원 이름이 아니라 답 유형으로 고른다)
 _ROW_CHECKS = {
     "pair": _pair_row_reasons,
     "range": _range_row_reasons,
     "expression": _expression_row_reasons,
+    "number": _number_row_reasons,
 }
 
 

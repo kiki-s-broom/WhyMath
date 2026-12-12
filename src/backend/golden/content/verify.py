@@ -9,6 +9,8 @@
   스펙 `answer_type: expression`(S72)이면 `expression_answer.expression_reasons`
   — 식을 계산한 결과가
   정수 계수 다항식이고 `expand(식 - 답) == 0`이며 답 글이 전개·동류항 정리를 마친 꼴인지.
+  스펙 `answer_type: number`(S72R)이면 `number_answer.number_reasons` — 세는 계산
+  `calculation`(자연수와 +·-·*만)의 값이 자연수 `answer`와 같고 연산이 하나 이상인지.
   답 유형으로 가른다(단원 이름 비교가 아니다 · content/의 변경이지 골든 패스 분기가 아니다).
 - V3 저작권: `forbidden` 정규식 · 후보끼리 상황문 문자 4-gram 자카드 ≥ 0.6이면 둘 다 탈락 ·
   두 생성 모델 사이 계수·상수 조합 완전 일치면 둘 다 탈락 · (제안값) 부등식 은행 600건과의
@@ -51,7 +53,7 @@ from typing import Any
 import sympy
 from sympy.parsing.sympy_parser import standard_transformations
 
-from golden.content import expression_answer, range_answer
+from golden.content import expression_answer, number_answer, range_answer
 from golden.content.generate import (
     _CALL_ERRORS,
     LLM_RETRIES,
@@ -158,18 +160,29 @@ _EXPRESSION_RUBRIC_TEXT: dict[str, str] = {
         "조건이 본문에 모두 있으며, 본문이 expression·answer와 어긋나지 않는다"
     ),
 }
+# 수 답(number) 루브릭 — expression과 같은 방식으로 두 항목 낱말만 바꾼다(S72R).
+# `standards`는 단원 이름을 적지 않고 [성취기준] 글에 맡긴다
+# (같은 답 유형을 다른 단원이 써도 맞는 문장).
+_NUMBER_RUBRIC_TEXT: dict[str, str] = {
+    "standards": "상황을 읽고 그 수를 세거나 구하는 문항으로, [성취기준]의 범위 안에 있다",
+    "unambiguous": (
+        "학생에게 보이는 본문(stem)만 읽고도 무엇을 구하는지가 하나로 정해지고, 풀이에 필요한 "
+        "조건이 본문에 모두 있으며, 본문이 calculation·answer와 어긋나지 않는다"
+    ),
+}
 # 답 유형 → 루브릭 낱말 교체 표(pair는 교체 없음)
 _RUBRIC_TEXT_BY_TYPE: dict[str, dict[str, str]] = {
     "pair": {},
     "range": _RANGE_RUBRIC_TEXT,
     "expression": _EXPRESSION_RUBRIC_TEXT,
+    "number": _NUMBER_RUBRIC_TEXT,
 }
 
 
 def rubric_for(answer_type: str) -> tuple[tuple[str, str, str], ...]:
     """답 유형별 루브릭.
 
-    pair는 `RUBRIC` 그대로(2단계 바이트 동일) · range·expression은 두 항목 낱말만.
+    pair는 `RUBRIC` 그대로(2단계 바이트 동일) · range·expression·number는 두 항목 낱말만.
     """
     if answer_type == "pair":
         return RUBRIC
@@ -184,6 +197,7 @@ EXPR_FIELD: dict[str, str] = {
     "pair": "equations",
     "range": "inequality",
     "expression": "expression",
+    "number": "calculation",
 }
 
 # V1 — 후보 필드(공유 계약 후보 모양 + hint1)
@@ -264,8 +278,9 @@ def v1_reasons(cand: dict[str, Any], spec: Spec, allowed_mis: set[str]) -> list[
         reasons.append("stem 없음")
     if cand.get("unit") != spec.unit:
         reasons.append(f"unit이 {spec.unit}이 아님({cand.get('unit')!r})")
-    if spec.answer_type in ("range", "expression"):
+    if spec.answer_type in ("range", "expression", "number"):
         # 범위 답 — 부등식 1개 · 답 1개(문자열) / 식 답 — 원래 식 1개 · 답 1개(문자열)
+        # 수 답 — 세는 계산 1개 · 답 1개(문자열)
         for key in (EXPR_FIELD[spec.answer_type], "answer"):
             value = cand.get(key)
             if not isinstance(value, str) or not value.strip():
@@ -358,6 +373,8 @@ def v2_reasons(cand: dict[str, Any], spec: Spec) -> list[str]:
         )
     if spec.answer_type == "expression":
         return v2_expression(cand, spec)
+    if spec.answer_type == "number":
+        return v2_number(cand)
     exprs: list[sympy.Expr] = []
     for i, text in enumerate(cand["equations"], start=1):
         foreign = sorted(set(_FOREIGN_LETTER.findall(str(text))))
@@ -417,6 +434,16 @@ def v2_expression(cand: dict[str, Any], spec: Spec) -> list[str]:
     )
 
 
+def v2_number(cand: dict[str, Any]) -> list[str]:
+    """수 답 V2(S72R).
+
+    세는 계산 `calculation`의 값 == 자연수 `answer` · 연산이 하나 이상 · 자연수와 +·-·*만.
+    규칙은 `number_answer.number_reasons`가 정본이다
+    (expression이 `expression_answer`를 쓰는 것과 같다).
+    """
+    return number_answer.number_reasons(str(cand["calculation"]), str(cand["answer"]))
+
+
 def v2_math(cands: Sequence[dict[str, Any]], spec: Spec) -> StageResult:
     """V2 — (통과 목록, 탈락 목록)."""
     passed: list[dict[str, Any]] = []
@@ -465,11 +492,13 @@ def coefficient_key(equations: Sequence[str]) -> frozenset[tuple[int | str, ...]
 
 def combo_key(cand: dict[str, Any], answer_type: str) -> frozenset[tuple[int | str, ...]]:
     """후보의 계수·상수 조합 — pair는 두 식(`coefficient_key`), range는 부등식(부등호 방향 포함),
-    expression은 (주 연산, 계산 결과)."""
+    expression은 (주 연산, 계산 결과), number는 (세기 규칙, 계산 값, 쓴 정수들)."""
     if answer_type == "range":
         return range_answer.coefficient_key(str(cand["inequality"]))
     if answer_type == "expression":
         return expression_answer.coefficient_key(str(cand["expression"]))
+    if answer_type == "number":
+        return number_answer.coefficient_key(str(cand["calculation"]))
     return coefficient_key(list(cand["equations"]))
 
 
@@ -561,6 +590,7 @@ _REVIEW_HEAD_BY_TYPE: dict[str, str] = {
     "pair": _REVIEW_SYSTEM_HEAD,
     "range": _REVIEW_SYSTEM_HEAD_RANGE,
     "expression": _REVIEW_SYSTEM_HEAD.replace("equations·answer", "expression·answer"),
+    "number": _REVIEW_SYSTEM_HEAD.replace("equations·answer", "calculation·answer"),
 }
 
 
@@ -1015,6 +1045,7 @@ def build_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
     most = stage_fail.most_common(1)[0][0] if stage_fail else None
     signs = answer_sign_report(res, spec) if spec.answer_type == "range" else None
     shapes = expression_shape_report(res, spec) if spec.answer_type == "expression" else None
+    number_shapes = number_shape_report(res, spec) if spec.answer_type == "number" else None
     if res.stopped_after == "v4" and reject > max(stage_fail.values(), default=0):
         most = "v4"
     v4_done = res.stopped_after == "v4"
@@ -1042,6 +1073,7 @@ def build_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
         "inequality_bank_checked": res.bank_checked,
         **({"answer_signs": signs} if signs is not None else {}),
         **({"expression_shapes": shapes} if shapes is not None else {}),
+        **({"number_shapes": number_shapes} if number_shapes is not None else {}),
         "stopped_after": res.stopped_after,
         "started_at": res.started_at,
         "finished_at": res.finished_at,
@@ -1124,6 +1156,53 @@ def expression_shape_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
         "operations_consensus_or_disagree": _ops(either),
         "letters_passed_v2": _letters(sorted(exprs)),
         "letters_consensus_or_disagree": _letters(either),
+    }
+
+
+def _counting_rule_target(spec: Spec) -> dict[str, int] | None:
+    """스펙 설명 키 `counting_rules`(검사하지 않는 키)를 세기 규칙 라벨로 묶는다 — 기록용.
+
+    키에 「함께」가 있으면 함께, 아니면 「곱」이 있으면 곱, 그 밖은 합. 모양이 표가 아니면 None.
+    """
+    raw = spec.raw.get("counting_rules")
+    if not isinstance(raw, dict) or not raw:
+        return None
+    out = {label: 0 for label in number_answer.OP_LABELS}
+    for key, n in raw.items():
+        text = str(key)
+        if number_answer.OP_BOTH in text:
+            label = number_answer.OP_BOTH
+        elif number_answer.OP_PRODUCT in text:
+            label = number_answer.OP_PRODUCT
+        else:
+            label = number_answer.OP_SUM
+        out[label] += int(n)
+    return out
+
+
+def number_shape_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
+    """수 답(S72R) 분포 — 세기 규칙(합·곱·함께)을 V2 통과·합의 통과·합의+불일치로 센다.
+
+    목표는 스펙 설명 키 `counting_rules`를 묶어 나란히 적는다(기록만 · 강제 안 함).
+    """
+    failed_early = {r.cand_id for r in res.rejects if r.stage in ("v1", "v2")}
+    calcs = {
+        str(c["cand_id"]): str(c.get("calculation"))
+        for c in res.candidates
+        if str(c["cand_id"]) not in failed_early
+    }
+
+    def _rules(ids: Sequence[str]) -> dict[str, int]:
+        counts = Counter(number_answer.op_label(calcs[cid]) for cid in ids if cid in calcs)
+        return {label: counts.get(label, 0) for label in number_answer.OP_LABELS}
+
+    consensus = [cid for cid, v in res.reviewed.items() if v["bucket"] == "consensus"]
+    either = [cid for cid, v in res.reviewed.items() if v["bucket"] in ("consensus", "disagree")]
+    return {
+        "rules_target": _counting_rule_target(spec),
+        "rules_passed_v2": _rules(sorted(calcs)),
+        "rules_consensus": _rules(consensus),
+        "rules_consensus_or_disagree": _rules(either),
     }
 
 
