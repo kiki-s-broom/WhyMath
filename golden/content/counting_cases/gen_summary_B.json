@@ -1,0 +1,19 @@
+{
+  "seat": "B",
+  "gen_model": "qwen3-coder:30b",
+  "generation_method": "llm",
+  "spec_version": 1,
+  "spec_hash": "2272e77cb2d2",
+  "requested": 45,
+  "written": 45,
+  "calls": 15,
+  "rejected_batches": 0,
+  "extra_items_dropped": 0,
+  "non_object_items": 0,
+  "input_tokens": 21981,
+  "output_tokens": 6500,
+  "tokens_unknown_calls": 0,
+  "elapsed_s": 95.43699999999808,
+  "reject_reasons": [],
+  "stopped_early": ""
+}
