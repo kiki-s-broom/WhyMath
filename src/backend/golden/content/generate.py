@@ -288,6 +288,15 @@ _SHAPE_BY_TYPE: dict[str, str] = {
         '- "answer": 그 식을 계산해 전개하고 동류항을 모두 모은 식을 담은 문자열 한 개. '
         "expression과 같은 꼴로 쓰되 괄호와 /는 쓰지 않으며 계수는 모두 정수다\n"
     ),
+    # 수 답(S72R) — 출력 모양 두 줄만 다르다(expression과 같은 방식).
+    # 세는 과정을 산술식 하나로 적게 해 검증기가 SymPy로 다시 계산한다
+    # (답 수만 받으면 맞는지 확인할 길이 없다)
+    "number": (
+        '- "calculation": 답을 세는 계산을 담은 문자열 한 개. 자연수와 +, -, *, 괄호만 쓰는 '
+        "산술식이며(문자·나눗셈·거듭제곱·소수는 쓰지 않는다) 연산자를 하나 이상 쓴다. 더하는 "
+        "경우는 +, 잇달아 모두 일어나는 경우는 *, 겹쳐 두 번 센 경우를 빼는 것은 -로 쓴다\n"
+        '- "answer": 그 계산의 값인 자연수 하나를 담은 문자열 한 개(숫자만 쓴다)\n'
+    ),
 }
 _HEAD_TAIL = (
     '- "difficulty": 난이도 정수(1 기본 · 2 표준 · '
@@ -450,6 +459,7 @@ _ITEM_FIELDS_BY_TYPE: dict[str, tuple[str, ...]] = {
     "pair": _ITEM_FIELDS,
     "range": tuple("inequality" if k == "equations" else k for k in _ITEM_FIELDS),
     "expression": tuple("expression" if k == "equations" else k for k in _ITEM_FIELDS),
+    "number": tuple("calculation" if k == "equations" else k for k in _ITEM_FIELDS),
 }
 
 
@@ -669,11 +679,51 @@ def fake_call(spec: Spec, seat: str) -> tuple[CallFn, str]:
             "hint1": hint,
         }
 
+    # 수 답 가짜 문항(S72R) — 합의 법칙 · 곱의 법칙 · 두 법칙을 함께를 차례로 돌린다(스펙 세기 규칙
+    # 12·12·6과 같은 세 갈래). 힌트에는 수를 쓰지 않는다(답 수가 힌트에 새지 않게)
+    def _one_number(level: int) -> dict[str, Any]:
+        rule = counter["n"] % 3
+        counter["n"] += 1
+        if rule == 0:
+            a, b = rng.randint(3, 15), rng.randint(3, 15)
+            stem = (
+                f"빨간 구슬 {a}개와 파란 구슬 {b}개가 든 주머니에서 구슬 한 개를 꺼내는 "
+                "경우의 수를 구하시오."
+            )
+            calculation, value = f"{a}+{b}", a + b
+            hint = "두 가지 색의 구슬을 동시에 꺼낼 수 있는지 생각해 볼까요?"
+        elif rule == 1:
+            a, b = rng.randint(2, 12), rng.randint(2, 12)
+            stem = (
+                f"모자 {a}종류와 목도리 {b}종류 중에서 하나씩 골라 함께 착용하는 "
+                "경우의 수를 구하시오."
+            )
+            calculation, value = f"{a}*{b}", a * b
+            hint = "모자를 하나 고를 때마다 목도리를 고르는 방법은 몇 가지씩일까요?"
+        else:
+            a, b, c = rng.randint(2, 9), rng.randint(2, 9), rng.randint(2, 12)
+            stem = (
+                f"윗옷 {a}벌과 바지 {b}벌 중에서 하나씩 골라 입거나, 원피스 {c}벌 중에서 "
+                "한 벌을 골라 입는 경우의 수를 구하시오."
+            )
+            calculation, value = f"{a}*{b}+{c}", a * b + c
+            hint = "윗옷과 바지를 함께 입는 경우와 원피스를 입는 경우를 나누어 세어 볼까요?"
+        return {
+            "stem": stem,
+            "calculation": calculation,
+            "answer": str(value),
+            "difficulty": level,
+            "misconception_ids": [mis_ids[counter["n"] % len(mis_ids)]],
+            "situation": "",
+            "hint1": hint,
+        }
+
     # 답 유형 → 가짜 문항 하나를 만드는 함수(모르는 답 유형이면 부르기 전에 멈춘다)
     makers: dict[str, Callable[[int], dict[str, Any]]] = {
         "pair": _one,
         "range": _one_range,
         "expression": _one_expression,
+        "number": _one_number,
     }
     if spec.answer_type not in makers:
         raise ValueError(f"가짜 생성기가 모르는 answer_type {spec.answer_type!r}")

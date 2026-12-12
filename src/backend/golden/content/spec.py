@@ -2,7 +2,9 @@
 
 (S37 · 인용 F-Q2 · S57에서 range 답 유형의 선택 키 `id_prefix`·`boundary_domain`·
 `inequality_signs`·`similarity_reference`를 읽는 속성을 더했다 — 필수 키는 늘리지 않았다.
-S72에서 답 유형 `expression`과 그 선택 키 `answer_form`·`operations`를 더했다 — 필수 키는 그대로다.)
+S72에서 답 유형 `expression`과 그 선택 키 `answer_form`·`operations`를 더했다 — 필수 키는 그대로다.
+S72R에서 답 유형 `number`를 더했다 — 새 검사 키는 없다. 스펙의 설명 키 `counting_rules`는 검사하지
+않는다(`operations`와 섞지 않는다 — 검증기는 `operations`를 「`÷` 줄 = 나눗셈」으로 읽는다).)
 
 생성기(S37)와 검증기(S38)가 같은 파일을 읽는다. 스펙을 바꾸면 `spec_version`을 올린다.
 `spec_hash`는 파일 내용(yaml을 읽은 값)의 해시라, 같은 판 번호에서 내용만 바뀌어도
@@ -48,7 +50,8 @@ REQUIRED_KEYS: tuple[str, ...] = (
 #: pair  = 순서쌍 (x, y) · 연립일차방정식(2단계 S36)
 #: range = x 하나의 범위(일차부등식의 해) · 일차부등식(3단계 S56·S57)
 #: expression = 문자를 포함한 식(계산해 정리한 다항식) · 네 번째 단원(3단계 S71 스펙 · S72)
-ANSWER_TYPES: tuple[str, ...] = ("pair", "range", "expression")
+#: number = 자연수 하나(세는 계산 `calculation`의 값) · 드라이런 단원(반복 회차 S71R 스펙 · S72R)
+ANSWER_TYPES: tuple[str, ...] = ("pair", "range", "expression", "number")
 
 # 식 답의 정답 글 형태(스펙 `answer_form`) — 검증기(`expression_answer.ANSWER_FORMS`)와 같은 값
 ANSWER_FORMS: frozenset[str] = frozenset({"expanded_simplified"})
@@ -109,7 +112,7 @@ class Spec:
 
     @property
     def answer_type(self) -> str:
-        """답 유형(`pair`·`range`·`expression`).
+        """답 유형(`pair`·`range`·`expression`·`number`).
 
         생성 출력 모양·V1·V2·V3·검토 표시가 이 값으로 갈린다.
         """
