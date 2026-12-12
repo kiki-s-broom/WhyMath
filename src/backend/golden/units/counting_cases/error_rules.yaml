@@ -1,0 +1,16 @@
+# 틀린 답 규칙 표(장부 B5 · S73R — 규칙 언어 데이터만)
+# 행 = 오개념 ID → 단계 목록. 단계 = (연산 이름 · 변형 · op_code). 조건문·식 없음(데이터).
+# 연산은 core 연산 모음(core/sim/errors.py OPERATIONS)의 식 구조 무관 연산이다 — 문항의 계산 칸(calculation)을 읽는다.
+# op_code: 1단계 OP 코드 중 경우의 수 문항에 맞는 것이 없어 미분류 OP_00(misconceptions.json op_code: []와 같은 뜻).
+schema: golden.error_rules.v1
+rules:
+- id: M0599
+  steps:
+  - op: swap_sum_product
+    variant: null
+    op_code: OP_00
+- id: M0418
+  steps:
+  - op: keep_overlap
+    variant: null
+    op_code: OP_00
