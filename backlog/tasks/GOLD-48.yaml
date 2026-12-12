@@ -62,7 +62,7 @@ paths:
   - "src/mobile/test/golden/**"
   - ".claude/hooks/golden_session_register.py"
   - tests/infra/test_golden_session_register.py
-session: golden-p3r/S72R
+session: golden-p3r/S72R-queue
 notes: |-
   Kiki 결정 2026-12-03 ①: 3단계 시작 조건(질문 1·2 모두 예)은 질문 2 아니오로 미충족 — S56은 진행하고 문항 파이프라인 부분 재설계는 S57 전에 한다.
 
