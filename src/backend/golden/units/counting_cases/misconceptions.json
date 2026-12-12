@@ -1,0 +1,49 @@
+{
+  "schema": "golden.misconceptions_counting_cases.v1",
+  "made_by": "S71R (2026-12-12 · 하네스 GOLD-48 · 인용 F-Q3)",
+  "fields_added": "앞 단원 misconceptions_poly_muldiv.v1과 같은 칸 — wrong_answer_rule: 틀린 답(수)을 만드는 규칙 한 줄(문항이 아니라 오개념 규칙 · 숫자 예시 없음 · 주입기 규칙 표 error_rules.yaml은 S73R의 일) · subunit: DB 소단원 · op_code: 2건 모두 []('빈 목록 = 맞는 규칙 없음' — 지금 주입기 연산은 대수 식 구조를 읽는다)",
+  "selection": "DB 843건 중 standard_code가 [9수04-05]이고 school_level이 중학교인 2건(M0418·M0599 — PREREG_R 2번 줄의 「이 코드 2건」과 같은 ID). 소단원이 '경우의 수'인 고등학교 [12직수04-01] 10건(M0086·M0087·M0189~M0192·M0385~M0387·M0784 — 순열·조합 등)과 중학교 [9수04-06] 확률(M0600 · 다음 성취기준 · 확률 값은 이 단원 답이 아니다)은 뺐다",
+  "license_notice": "와이매스 자체 저작물(오개념 서술·distractor 규칙·wrong_answer_rule). statement·student_wrong_thinking·distractor_rule은 DB 원문 그대로. 성취기준·CCSS 코드는 구조 메타(공공·사실).",
+  "count": 2,
+  "note": "N=2(본 성취기준 [9수04-05] 2건). 만들어 채우지 않았다. statement는 DB canonical_statement 원문이다. 두 건 모두 DB 출처 표시가 'AI생성-검수필요(MISC-61)'다. M0418의 student_wrong_thinking은 DB 원문이 '배반사건 혼동' 한 낱말이라 prompt_description에 뜻을 풀어 적었다. 조건부로만 걸리는 것은 wrong_answer_rule에 적었다.",
+  "misconceptions": [
+    {
+      "mis_id": "M0599",
+      "statement": "합의 법칙(또는)과 곱의 법칙(그리고)을 혼동한다. 동시에 일어나는지 여부를 안 따진다.",
+      "student_wrong_thinking": "'또는'(둘 중 하나만 일어남)이면 경우의 수를 더하고 '그리고'(이어서 모두 일어남)이면 곱해야 하는데, 두 일이 동시에 일어나는지를 따지지 않고 덧셈과 곱셈을 바꿔 쓴다.",
+      "distractor_rule": "합의 법칙을 쓸 문항에는 두 경우의 수의 곱을, 곱의 법칙을 쓸 문항에는 두 경우의 수의 합을 오답 보기로 배치",
+      "op_code": [],
+      "standard_code": "[9수04-05]",
+      "subunit": "경우의 수",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "두 일이 동시에 일어나지 않는지(또는) 잇달아 모두 일어나는지(그리고)를 따지지 않고 합의 법칙과 곱의 법칙을 바꿔 쓴다",
+      "keywords": [
+        "합의 법칙",
+        "곱의 법칙",
+        "또는",
+        "그리고",
+        "더해",
+        "곱해"
+      ],
+      "wrong_answer_rule": "합의 법칙을 쓸 문항에는 두 경우의 수의 곱, 곱의 법칙을 쓸 문항에는 두 경우의 수의 합(DB distractor_rule 그대로) — 두 경우의 수가 모두 2이거나 한쪽이 1이면 합과 곱이 같거나 정답과 같아 걸리지 않는다"
+    },
+    {
+      "mis_id": "M0418",
+      "statement": "중복 계산",
+      "student_wrong_thinking": "배반사건 혼동",
+      "distractor_rule": "두 경우가 동시에 일어날 수 있는 문항에서, 겹치는 경우를 두 번 센 합(두 경우의 수를 그냥 더한 값)을 오답 보기로 배치",
+      "op_code": [],
+      "standard_code": "[9수04-05]",
+      "subunit": "경우의 수",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "두 경우가 동시에 일어날 수 있는데 겹치는 경우를 빼지 않고 두 경우의 수를 그냥 더한다",
+      "keywords": [
+        "중복",
+        "겹치는",
+        "두 번",
+        "동시에"
+      ],
+      "wrong_answer_rule": "겹치는 경우가 있는 문항에서 겹치는 경우를 빼지 않고 두 경우의 수를 더한 값(DB distractor_rule 그대로) — 겹치는 경우가 없는 문항에서는 정답과 같아 걸리지 않는다"
+    }
+  ]
+}
