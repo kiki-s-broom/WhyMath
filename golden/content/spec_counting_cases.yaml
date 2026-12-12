@@ -1,0 +1,61 @@
+# 3단계 반복 회차 문항 스펙 — 중2 경우의 수 · 드라이런 단원 (S71R · 2026-12-12 · 하네스 GOLD-48 · 인용 F-Q3)
+# 2단계 형식(spec_sys_eq.yaml)과 앞 단원 선례(spec_linear_ineq.yaml · S56 · spec_poly_muldiv.yaml · S71)를 그대로 따른다.
+# 생성기·검증기가 이 파일 하나를 함께 읽는다(S72R). 문항 예시는 넣지 않는다(공통 규칙 9). 바꾸면 spec_version을 올린다.
+#
+# 단원 이름·ID·접두·성취기준·답 유형은 golden/PREREG_R.md 1번 줄(봉인 커밋 260d1557 · 봉인 판 sha256 059cf5b9…a472 ·
+# S71R이 대조해 일치)을 따른다: 「중2 경우의 수([9수04-05] · 단원 ID counting_cases · 문항 ID 접두 CC-) · 답 유형 number」
+#
+# 새 키 하나(counting_rules)는 경우의 수 문항을 고르게 하려고 생겼다 — 로더(golden.content.spec)의 REQUIRED_KEYS에 없고
+# 로더가 검사하지 않는다(식 답 단원의 operations 키는 검증기가 「÷ 줄 = 나눗셈」으로 읽으므로 같은 이름을 쓰지 않았다).
+# answer_type number를 로더·생성기·검증기가 받게 하는 일은 S72R의 일이다 — 지금 로더의 ANSWER_TYPES는
+# pair·range·expression 셋이라 이 파일을 load_spec으로 읽으면 「모르는 answer_type」으로 멈춘다(S71R 보고 완료 기준 ②).
+spec_version: 1
+unit: counting_cases
+unit_name_ko: 경우의 수
+grade: 중2
+id_prefix: CC-               # 문항 ID 접두(CC-01~CC-30) — PREREG_R 1번 줄
+
+# 성취기준(2022 개정 · data/corpus/standards_v1/standards.json `2022_9수_04_05`에서 원문 확인 · S71R)
+# 같은 파일의 2015 개정 `[9수04-05]` 줄은 영역·소단원이 「기하 · 평면도형의 성질」로 어긋나 있어 쓰지 않았다
+# (조사표 src/backend/golden/core/ANSWER_TYPES.md 11줄과 같은 판단).
+standards:
+  - code: "[9수04-05]"
+    statement: "경우의 수를 구할 수 있다."
+
+answer_type: number          # 답은 자연수 하나 — 조사표 src/backend/golden/core/ANSWER_TYPES.md #20
+count: 30
+difficulty:                  # 1 기본 · 2 표준 · 3 응용
+  1: 8
+  2: 14
+  3: 8
+solution_domain: positive_integer   # 정답은 1 이상의 자연수(경우의 수 · 분수·소수·확률 값 없음)
+# 문항이 주로 쓰는 세기 규칙 — 성취기준의 두 법칙이 고르게(합 30). 두 법칙을 한 문항에서 함께 쓰면 「함께」로 센다.
+counting_rules:
+  "합의 법칙(동시에 일어나지 않는 두 사건 중 하나)": 12
+  "곱의 법칙(잇달아 모두 일어나는 두 사건)": 12
+  "두 법칙을 함께": 6
+misconception_coverage: 1    # 문항당 연계 오개념 최소 1개(golden/data/misconceptions_counting_cases.json의 mis_id)
+misconceptions_path: golden/data/misconceptions_counting_cases.json
+
+style:
+  max_chars: 180             # 본문 길이 상한(V1)
+  situations: original_only  # 상황 설정은 창작만(경우의 수 문항은 상황문이 있어야 선다 — 조사표 #20)
+  numbers: randomized        # 대상의 개수는 난수 — 기출·교재와 같은 조합을 피한다
+
+# 저작권 레일 — 2단계 spec_sys_eq.yaml의 다섯 줄 그대로(앞 단원 스펙과 같다)
+forbidden:
+  - "실존 인물·학교·상표·지명 같은 고유명사를 쓰지 않는다"
+  - "검정 교과서·EBS·평가원 기출·학원/인강 교재의 예제 문장과 상황문을 재현하거나 변형하지 않는다(\"다음 연립방정식을 푸시오\" 같은 정형 지시문은 허용)"
+  - "특정 출판사 교재·문제은행의 계수·상수 조합을 쓰지 않는다"
+  - "그림·그래프가 있어야 풀리는 문항은 내지 않는다(텍스트와 LaTeX만)"
+  - "문항 하나에 소문항을 둘 이상 두지 않는다"
+
+# 재현 방지 대조군 — 순열·조합 은행 160건(자체생성 · WHYMATH_GENERATED · 고교 [12직수04-01] 계열 · licensing_safety.md 등재)은
+# V3 유사도 검사의 대조군으로만 쓴다(앞 단원이 연립일차부등식·다항식 사칙연산 은행을 대조군으로만 쓴 것과 같다).
+similarity_reference: data/corpus/problem_bank_permutation_combination_v0
+
+# 출처 기록(옛 ContentProvenance 어휘)
+provenance:
+  license: WHYMATH_GENERATED
+  source_type: 자체생성
+  generation_type: FULLY_GENERATED
