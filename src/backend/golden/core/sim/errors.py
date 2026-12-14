@@ -506,8 +506,8 @@ def _op08(info: _Info, _variant: str | None) -> list[str]:
 # **맞는 자리를 찾아 틀리게 바꾸기만** 하고, 바꾼 식을 답으로 만드는 일은 답 유형(`answer_kind`)의
 # **바른** 풀기가 한다.
 # 연산은 그 자리가 연립의 한 식인지·부등식인지·다항식인지 모른다 — 같은 함수가 같은 자리를 찾는다.
-# 풀기·쓰기는 답 유형 4종(닫힌 집합 · CONTRACT 4절)에만 매인다. 이 연산들은 `number`를 내지 않는다
-# (본문 일차식 `op01`~`op08`이 맡는다 · DESIGN 6-2 끝 줄).
+# 풀기·쓰기는 답 유형 4종(닫힌 집합 · CONTRACT 4절)에만 매인다. `number`는 계산 칸(`calculation`)이
+# 있을 때만 낸다(없으면 본문 일차식 `op01`~`op08`이 맡는다 · DESIGN 6-2 끝 줄).
 
 
 def _literal_list(problem: Problem, key: str) -> list[str]:
@@ -582,6 +582,8 @@ def _form(problem: Problem) -> _Form:
         ops.append(op)
     if "expression" in problem:
         parts.append(_tree(str(problem["expression"])))
+    if "calculation" in problem:  # S73R: 수 답의 계산 칸(자연수와 +·-·*·괄호)
+        parts.append(_tree(str(problem["calculation"])))
     if not parts:
         raise ValueError(f"{problem.get('id', '?')}: 식 칸이 없다")
     free: set[sympy.Symbol] = set()
@@ -680,6 +682,8 @@ def _solve_form(form: _Form) -> Any:
         return _solve_range(form)
     if form.answer_type == "expression" and not form.ops and len(form.parts) == 1:
         return sympy.expand(form.parts[0])
+    if form.answer_type == "number" and not form.ops and len(form.parts) == 1:
+        return form.parts[0].doit()  # S73R: 계산하지 않은 트리를 계산한 수
     return None
 
 
@@ -929,6 +933,35 @@ class _Operation:
     variants: tuple[str | None, ...] = (None,)
 
 
+def swap_sum_product(form: _Form, _variant: str | None) -> list[Any]:
+    """M0599 합·곱의 법칙 혼동 — 덧셈 자리 하나를 곱셈으로(곱셈이면 덧셈으로) 바꾼다(S73R)."""
+    out: list[Any] = []
+    for index, tree in enumerate(form.parts):
+        for node in sympy.preorder_traversal(tree):
+            minus = any(a.could_extract_minus_sign() for a in node.args)
+            if isinstance(node, sympy.Add) and not minus:  # 빼는 항이 있는 덧셈은 M0418 자리
+                new: Any = sympy.Mul(*node.args, evaluate=False)
+            elif isinstance(node, sympy.Mul) and not node.could_extract_minus_sign():
+                new = sympy.Add(*node.args, evaluate=False)
+            else:
+                continue
+            out.append(_solve_form(form.replaced(index, tree.xreplace({node: new}))))
+    return out
+
+
+def keep_overlap(form: _Form, _variant: str | None) -> list[Any]:
+    """M0418 중복 계산 — 덧셈에서 빼는 항(겹치는 경우)을 빼지 않고 그냥 더한다(S73R)."""
+    out: list[Any] = []
+    for index, tree in enumerate(form.parts):
+        for node in sympy.preorder_traversal(tree):
+            if isinstance(node, sympy.Add):
+                kept = [a for a in node.args if not a.could_extract_minus_sign()]
+                if 0 < len(kept) < len(node.args):
+                    new = sympy.Add(*kept, evaluate=False)
+                    out.append(_solve_form(form.replaced(index, tree.xreplace({node: new}))))
+    return out
+
+
 def _form_operation(
     rule: Callable[[_Form, str | None], list[Any]], variants: tuple[str | None, ...] = (None,)
 ) -> _Operation:
@@ -964,6 +997,8 @@ OPERATIONS: Mapping[str, _Operation] = {
     "keep_direction": _form_operation(keep_direction),
     "flip_on_transpose": _form_operation(flip_on_transpose),
     "first_relation_only": _form_operation(first_relation_only),
+    "swap_sum_product": _form_operation(swap_sum_product),  # S73R
+    "keep_overlap": _form_operation(keep_overlap),  # S73R
 }
 
 

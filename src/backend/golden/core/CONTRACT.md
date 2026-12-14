@@ -90,6 +90,7 @@ rules:
 - 다른 단원 표에만 있는 ID가 들어오면 「이 문항엔 안 맞는다」(None), 어느 표에도 없으면 오타로 보고 멈춘다.
 - 연산 모음(`core/sim/errors.OPERATIONS`)은 단원도 **식 구조도 모른다**(S62R · 설계 `DESIGN.md` 6-2). 단원이 쓸 수 있는 이름은 이것뿐이다:
   - 식 칸 연산(문항 식 칸 `equations` · `inequality` · `expression`을 계산하지 않은 SymPy 트리로 읽어 맞는 자리 하나만 틀리게 바꾸고, 답은 답 유형(`pair` · `range` · `expression`)의 바른 풀기로 낸다): `distribute_first_only`(변형 `mul`·`div` · M0017·M0563) · `distribute_keep_sign`(M0018) · `exponent_product`(M0561) · `transpose_keep_sign`(M0021) · `scale_partial`(변형 `lcm`·`match` · M0022·M0566) · `keep_direction`(M0564·M0028) · `flip_on_transpose`(M0565) · `first_relation_only`(M0029)
+  - 계산 칸 연산(S73R · 수 답 문항의 계산 칸 `calculation`(자연수와 `+`·`-`·`*`·괄호)을 같은 트리로 읽어 한 자리만 바꾸고, 답은 그 트리를 계산한 수로 낸다): `swap_sum_product`(M0599 · 덧셈↔곱셈 한 자리 · 빼는 항이 있는 덧셈은 건드리지 않음) · `keep_overlap`(M0418 · 덧셈에서 빼는 항(겹치는 경우)을 빼지 않음)
   - 본문 일차식 개념 연산(`number`·`expression` 문항 본문의 기울기·절편 읽기 · 일차함수 단원만): `op01`~`op08`
   - 「적용 대상 아님」은 연산이 아니라 빈 단계 `steps: []`다(M0023 · M0228 · M0571 · M0016 · M0562).
 - 같은 오개념 ID는 단원이 달라도 같은 연산 이름이다(예: `M0021` — 연립·부등식 모두 `transpose_keep_sign`). `tests/golden/test_s62r_injector_structure_free.py`가 동결한다.

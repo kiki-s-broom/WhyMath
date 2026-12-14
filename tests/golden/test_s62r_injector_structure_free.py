@@ -37,6 +37,8 @@ FORM_OPERATIONS = (
     "keep_direction",
     "flip_on_transpose",
     "first_relation_only",
+    "swap_sum_product",  # S73R 계산 칸(calculation)
+    "keep_overlap",  # S73R 계산 칸(calculation)
 )
 # 본문 일차식 개념 연산(일차함수 본문 글을 읽는다 · 설계 6-2 끝 줄이 남겼다)
 TEXT_OPERATIONS = tuple(f"op0{n}" for n in range(1, 9))
