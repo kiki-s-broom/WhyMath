@@ -29,6 +29,7 @@ from golden.eval import (
     misconception_enabled,
     rubric_enabled,
 )
+from golden.pilot import intent_shadow, mask
 
 logger = logging.getLogger(__name__)
 
@@ -197,8 +198,12 @@ async def answer(body: AnswerIn) -> dict[str, object]:
         # 튜터는 S28 이전과 같은 프롬프트를 받는다.
         t2 = _t2_match(problem, body.text) if misconception_enabled() else None
         # S65·S68: 사용자 프롬프트는 core로 만든다(LLM 호출·유출 검사는 tutor.ask 그대로)
-        builder = eng.prompt_builder(item, history, body.text)
-        reply = await tutor.ask(problem, history, body.text, prompt_builder=builder)
+        # S80: 클라우드 LLM으로 가는 학생 글(이번 글 + 지난 3턴)은 마스킹 필터를 거친 사본뿐이다.
+        # DB에는 원래 글을 그대로 남긴다(아래 record_turn) — 가린 글은 프롬프트에만 쓴다.
+        masked_history = mask.mask_turns(history)
+        masked_text = mask.mask(body.text)
+        builder = eng.prompt_builder(item, masked_history, masked_text)
+        reply = await tutor.ask(problem, masked_history, masked_text, prompt_builder=builder)
         turn_no = turns_used + 1
         turn_id = await store.record_turn(
             session_id=row.session_id,
@@ -209,6 +214,8 @@ async def answer(body: AnswerIn) -> dict[str, object]:
             kind="tutor_turn",
             correct=False,
         )
+        # S80 Laya 섀도(관측만 · 반환 None · 응답·DB·판정에 영향 없음 · 원문·식별자 비기록)
+        intent_shadow.spawn(body.text)
         if rubric_enabled():
             # S22 T1(GOLDEN_T1_RUBRIC=1일 때만): 평가는 기록만 한다
             # — 아래 응답은 한 글자도 바꾸지 않는다

@@ -1,0 +1,582 @@
+{
+ "_note": "S80 합성 개인정보 주입 세트 — 전부 지어낸 값(실제 사람·번호·학교 아님). 생성 규칙은 golden/reports_phase4/S80/보고.md",
+ "positive": [
+  {
+   "kind": "phone",
+   "text": "010-2345-6789ㅋㅋ 답 좀 알려줘",
+   "must_hide": "010-2345-6789"
+  },
+  {
+   "kind": "phone",
+   "text": "나중에 010.3456.7890 물어볼게요",
+   "must_hide": "010.3456.7890"
+  },
+  {
+   "kind": "phone",
+   "text": "010 4567 8901",
+   "must_hide": "010 4567 8901"
+  },
+  {
+   "kind": "phone",
+   "text": "x=3인가요 01056789012",
+   "must_hide": "01056789012"
+  },
+  {
+   "kind": "phone",
+   "text": "010-678-9012 이항하면 부호 바뀌어?",
+   "must_hide": "010-678-9012"
+  },
+  {
+   "kind": "phone",
+   "text": "부등식 방향 011-234-5678 바뀌는 거 맞죠",
+   "must_hide": "011-234-5678"
+  },
+  {
+   "kind": "phone",
+   "text": "아 016 345 6789 헷갈려",
+   "must_hide": "016 345 6789"
+  },
+  {
+   "kind": "phone",
+   "text": "숙제 해야 되는데 +82 10-7890-1234",
+   "must_hide": "+82 10-7890-1234"
+  },
+  {
+   "kind": "phone",
+   "text": "+8210-8901-2345 다시 설명해 주세요",
+   "must_hide": "+8210-8901-2345"
+  },
+  {
+   "kind": "phone",
+   "text": "(02)345-6789 근데 기울기가 왜 2예요",
+   "must_hide": "(02)345-6789"
+  },
+  {
+   "kind": "phone",
+   "text": "02-456-7890!! 순환소수는 분수로 어떻게 바꿔",
+   "must_hide": "02-456-7890"
+  },
+  {
+   "kind": "phone",
+   "text": "그럼 031-567-8901 0.333...은 1/3?",
+   "must_hide": "031-567-8901"
+  },
+  {
+   "kind": "phone",
+   "text": "몰라요 ㅠㅠ 051.678.9012",
+   "must_hide": "051.678.9012"
+  },
+  {
+   "kind": "phone",
+   "text": "y절편이 뭐였죠 공일공-1357-2468",
+   "must_hide": "공일공-1357-2468"
+  },
+  {
+   "kind": "phone",
+   "text": "영일영 2468 1357 연립방정식 너무 어려워",
+   "must_hide": "영일영 2468 1357"
+  },
+  {
+   "kind": "phone",
+   "text": "선생님 010–9753–1864 이거 맞아요?",
+   "must_hide": "010–9753–1864"
+  },
+  {
+   "kind": "phone",
+   "text": "010 - 8642 - 9753 모르겠어요",
+   "must_hide": "010 - 8642 - 9753"
+  },
+  {
+   "kind": "phone",
+   "text": "2x+1=7이면 x는 3 010‐1593‐7531",
+   "must_hide": "010‐1593‐7531"
+  },
+  {
+   "kind": "phone",
+   "text": "070-1234-5678 아까 거 틀렸어요?",
+   "must_hide": "070-1234-5678"
+  },
+  {
+   "kind": "phone",
+   "text": "음.. +82 (0)10 3579 2468 그래프가 어디서 꺾여요?",
+   "must_hide": "+82 (0)10 3579 2468"
+  },
+  {
+   "kind": "phone",
+   "text": "019-876-5432 이거 3이에요?",
+   "must_hide": "019-876-5432"
+  },
+  {
+   "kind": "phone",
+   "text": "잠깐만 010-0246-8135 계산 중이야",
+   "must_hide": "010-0246-8135"
+  },
+  {
+   "kind": "email",
+   "text": "minsu1234@naver.comㅋㅋ 답 좀 알려줘",
+   "must_hide": "minsu1234@naver.com"
+  },
+  {
+   "kind": "email",
+   "text": "나중에 jiwoo.kim@gmail.com 물어볼게요",
+   "must_hide": "jiwoo.kim@gmail.com"
+  },
+  {
+   "kind": "email",
+   "text": "seo_yeon@daum.net",
+   "must_hide": "seo_yeon@daum.net"
+  },
+  {
+   "kind": "email",
+   "text": "x=3인가요 hong+math@kakao.com",
+   "must_hide": "hong+math@kakao.com"
+  },
+  {
+   "kind": "email",
+   "text": "abc123 @ naver.com 이항하면 부호 바뀌어?",
+   "must_hide": "abc123 @ naver.com"
+  },
+  {
+   "kind": "email",
+   "text": "부등식 방향 study.girl@hanmail.net 바뀌는 거 맞죠",
+   "must_hide": "study.girl@hanmail.net"
+  },
+  {
+   "kind": "email",
+   "text": "아 neo-99@school.kr 헷갈려",
+   "must_hide": "neo-99@school.kr"
+  },
+  {
+   "kind": "email",
+   "text": "숙제 해야 되는데 kimchi@gmail.co.kr",
+   "must_hide": "kimchi@gmail.co.kr"
+  },
+  {
+   "kind": "email",
+   "text": "x.y.z@outlook.com 다시 설명해 주세요",
+   "must_hide": "x.y.z@outlook.com"
+  },
+  {
+   "kind": "email",
+   "text": "jhkim골뱅이naver.com 근데 기울기가 왜 2예요",
+   "must_hide": "jhkim골뱅이naver.com"
+  },
+  {
+   "kind": "email",
+   "text": "dream2009@nate.com!! 순환소수는 분수로 어떻게 바꿔",
+   "must_hide": "dream2009@nate.com"
+  },
+  {
+   "kind": "email",
+   "text": "그럼 haneul＠gmail.com 0.333...은 1/3?",
+   "must_hide": "haneul＠gmail.com"
+  },
+  {
+   "kind": "email",
+   "text": "몰라요 ㅠㅠ sun.flower@icloud.com",
+   "must_hide": "sun.flower@icloud.com"
+  },
+  {
+   "kind": "email",
+   "text": "y절편이 뭐였죠 math_king@naver.com",
+   "must_hide": "math_king@naver.com"
+  },
+  {
+   "kind": "email",
+   "text": "yuna.lee@ac.kr 연립방정식 너무 어려워",
+   "must_hide": "yuna.lee@ac.kr"
+  },
+  {
+   "kind": "email",
+   "text": "선생님 test_student01@daum.net 이거 맞아요?",
+   "must_hide": "test_student01@daum.net"
+  },
+  {
+   "kind": "email",
+   "text": "a1b2c3@korea.kr 모르겠어요",
+   "must_hide": "a1b2c3@korea.kr"
+  },
+  {
+   "kind": "email",
+   "text": "2x+1=7이면 x는 3 hello.world@gmail.com",
+   "must_hide": "hello.world@gmail.com"
+  },
+  {
+   "kind": "email",
+   "text": "pinkpig@hanmail.net 아까 거 틀렸어요?",
+   "must_hide": "pinkpig@hanmail.net"
+  },
+  {
+   "kind": "email",
+   "text": "음.. star99 @gmail.com 그래프가 어디서 꺾여요?",
+   "must_hide": "star99 @gmail.com"
+  },
+  {
+   "kind": "email",
+   "text": "coolkid@ymail.com 이거 3이에요?",
+   "must_hide": "coolkid@ymail.com"
+  },
+  {
+   "kind": "rrn",
+   "text": "아 090101-3123456 헷갈려",
+   "must_hide": "090101-3123456"
+  },
+  {
+   "kind": "rrn",
+   "text": "숙제 해야 되는데 100212-4234567",
+   "must_hide": "100212-4234567"
+  },
+  {
+   "kind": "rrn",
+   "text": "0903153345678 다시 설명해 주세요",
+   "must_hide": "0903153345678"
+  },
+  {
+   "kind": "rrn",
+   "text": "091120 - 3456789 근데 기울기가 왜 2예요",
+   "must_hide": "091120 - 3456789"
+  },
+  {
+   "kind": "rrn",
+   "text": "100505-4******!! 순환소수는 분수로 어떻게 바꿔",
+   "must_hide": "100505-4******"
+  },
+  {
+   "kind": "rrn",
+   "text": "그럼 090707–3567890 0.333...은 1/3?",
+   "must_hide": "090707–3567890"
+  },
+  {
+   "kind": "rrn",
+   "text": "몰라요 ㅠㅠ 1001014678901",
+   "must_hide": "1001014678901"
+  },
+  {
+   "kind": "rrn",
+   "text": "y절편이 뭐였죠 090909-3789012",
+   "must_hide": "090909-3789012"
+  },
+  {
+   "kind": "rrn",
+   "text": "100303 4890123 연립방정식 너무 어려워",
+   "must_hide": "100303 4890123"
+  },
+  {
+   "kind": "rrn",
+   "text": "선생님 091231-3901234 이거 맞아요?",
+   "must_hide": "091231-3901234"
+  },
+  {
+   "kind": "rrn",
+   "text": "100815-4012345 모르겠어요",
+   "must_hide": "100815-4012345"
+  },
+  {
+   "kind": "rrn",
+   "text": "2x+1=7이면 x는 3 090101-3******",
+   "must_hide": "090101-3******"
+  },
+  {
+   "kind": "rrn",
+   "text": "1011114123987 아까 거 틀렸어요?",
+   "must_hide": "1011114123987"
+  },
+  {
+   "kind": "rrn",
+   "text": "음.. 090228-4234876 그래프가 어디서 꺾여요?",
+   "must_hide": "090228-4234876"
+  },
+  {
+   "kind": "rrn",
+   "text": "100707-3345765 이거 3이에요?",
+   "must_hide": "100707-3345765"
+  },
+  {
+   "kind": "rrn",
+   "text": "잠깐만 091010-4456654 계산 중이야",
+   "must_hide": "091010-4456654"
+  },
+  {
+   "kind": "rrn",
+   "text": "100101 - 3567543ㅋㅋ 답 좀 알려줘",
+   "must_hide": "100101 - 3567543"
+  },
+  {
+   "kind": "rrn",
+   "text": "나중에 090606-4678432 물어볼게요",
+   "must_hide": "090606-4678432"
+  },
+  {
+   "kind": "rrn",
+   "text": "1002204789321",
+   "must_hide": "1002204789321"
+  },
+  {
+   "kind": "rrn",
+   "text": "x=3인가요 091103-3890210",
+   "must_hide": "091103-3890210"
+  },
+  {
+   "kind": "rrn",
+   "text": "100909-4901109 이항하면 부호 바뀌어?",
+   "must_hide": "100909-4901109"
+  },
+  {
+   "kind": "school",
+   "text": "음.. 한빛중 그래프가 어디서 꺾여요?",
+   "must_hide": "한빛중"
+  },
+  {
+   "kind": "school",
+   "text": "푸른솔중학교 이거 3이에요?",
+   "must_hide": "푸른솔중학교"
+  },
+  {
+   "kind": "school",
+   "text": "잠깐만 새솔중 계산 중이야",
+   "must_hide": "새솔중"
+  },
+  {
+   "kind": "school",
+   "text": "은하수중학교ㅋㅋ 답 좀 알려줘",
+   "must_hide": "은하수중학교"
+  },
+  {
+   "kind": "school",
+   "text": "나중에 가람여중 물어볼게요",
+   "must_hide": "가람여중"
+  },
+  {
+   "kind": "school",
+   "text": "햇살고등학교",
+   "must_hide": "햇살고등학교"
+  },
+  {
+   "kind": "school",
+   "text": "x=3인가요 누리초등학교",
+   "must_hide": "누리초등학교"
+  },
+  {
+   "kind": "school",
+   "text": "바다중 이항하면 부호 바뀌어?",
+   "must_hide": "바다중"
+  },
+  {
+   "kind": "school",
+   "text": "부등식 방향 솔빛중 2학년 바뀌는 거 맞죠",
+   "must_hide": "솔빛중"
+  },
+  {
+   "kind": "school",
+   "text": "아 미래고 2학년 헷갈려",
+   "must_hide": "미래고"
+  },
+  {
+   "kind": "school",
+   "text": "숙제 해야 되는데 나래초 다녀",
+   "must_hide": "나래초"
+  },
+  {
+   "kind": "school",
+   "text": "다온중에서 다시 설명해 주세요",
+   "must_hide": "다온중"
+  },
+  {
+   "kind": "school",
+   "text": "하늘여고 근데 기울기가 왜 2예요",
+   "must_hide": "하늘여고"
+  },
+  {
+   "kind": "school",
+   "text": "별빛중학교 2학년!! 순환소수는 분수로 어떻게 바꿔",
+   "must_hide": "별빛중학교"
+  },
+  {
+   "kind": "school",
+   "text": "그럼 들꽃중이에요 0.333...은 1/3?",
+   "must_hide": "들꽃중"
+  },
+  {
+   "kind": "school",
+   "text": "몰라요 ㅠㅠ 가온중 애들",
+   "must_hide": "가온중"
+  },
+  {
+   "kind": "school",
+   "text": "y절편이 뭐였죠 새봄초등학교",
+   "must_hide": "새봄초등학교"
+  },
+  {
+   "kind": "school",
+   "text": "한울중 다녀 연립방정식 너무 어려워",
+   "must_hide": "한울중"
+  },
+  {
+   "kind": "school",
+   "text": "선생님 초록중학생 이거 맞아요?",
+   "must_hide": "초록중학"
+  },
+  {
+   "kind": "school",
+   "text": "보람고 다니는 모르겠어요",
+   "must_hide": "보람고"
+  },
+  {
+   "kind": "school",
+   "text": "2x+1=7이면 x는 3 숲속중에",
+   "must_hide": "숲속중"
+  },
+  {
+   "kind": "school",
+   "text": "미르여자중학교 아까 거 틀렸어요?",
+   "must_hide": "미르여자중학교"
+  },
+  {
+   "kind": "name",
+   "text": "x=3인가요 민수야",
+   "must_hide": "민수야"
+  },
+  {
+   "kind": "name",
+   "text": "지훈이가 이항하면 부호 바뀌어?",
+   "must_hide": "지훈이"
+  },
+  {
+   "kind": "name",
+   "text": "부등식 방향 서연아 바뀌는 거 맞죠",
+   "must_hide": "서연아"
+  },
+  {
+   "kind": "name",
+   "text": "아 김철수님 헷갈려",
+   "must_hide": "김철수님"
+  },
+  {
+   "kind": "name",
+   "text": "숙제 해야 되는데 하은이",
+   "must_hide": "하은이"
+  },
+  {
+   "kind": "name",
+   "text": "도윤아 다시 설명해 주세요",
+   "must_hide": "도윤아"
+  },
+  {
+   "kind": "name",
+   "text": "이서준님 근데 기울기가 왜 2예요",
+   "must_hide": "이서준님"
+  },
+  {
+   "kind": "name",
+   "text": "수아야!! 순환소수는 분수로 어떻게 바꿔",
+   "must_hide": "수아야"
+  },
+  {
+   "kind": "name",
+   "text": "그럼 예준이랑 0.333...은 1/3?",
+   "must_hide": "예준이"
+  },
+  {
+   "kind": "name",
+   "text": "몰라요 ㅠㅠ 지아야",
+   "must_hide": "지아야"
+  },
+  {
+   "kind": "name",
+   "text": "y절편이 뭐였죠 박민지님",
+   "must_hide": "박민지님"
+  },
+  {
+   "kind": "name",
+   "text": "은우야 연립방정식 너무 어려워",
+   "must_hide": "은우야"
+  },
+  {
+   "kind": "name",
+   "text": "선생님 시우가 이거 맞아요?",
+   "must_hide": "시우"
+  },
+  {
+   "kind": "name",
+   "text": "하린아 모르겠어요",
+   "must_hide": "하린아"
+  },
+  {
+   "kind": "name",
+   "text": "2x+1=7이면 x는 3 준서야",
+   "must_hide": "준서야"
+  },
+  {
+   "kind": "name",
+   "text": "최유나님 아까 거 틀렸어요?",
+   "must_hide": "최유나님"
+  },
+  {
+   "kind": "name",
+   "text": "음.. 서진이 그래프가 어디서 꺾여요?",
+   "must_hide": "서진이"
+  },
+  {
+   "kind": "name",
+   "text": "가은아 이거 3이에요?",
+   "must_hide": "가은아"
+  },
+  {
+   "kind": "name",
+   "text": "잠깐만 지호야 계산 중이야",
+   "must_hide": "지호야"
+  },
+  {
+   "kind": "name",
+   "text": "윤서님ㅋㅋ 답 좀 알려줘",
+   "must_hide": "윤서님"
+  },
+  {
+   "kind": "name",
+   "text": "나중에 태민이한테 물어볼게요",
+   "must_hide": "태민이"
+  },
+  {
+   "kind": "name",
+   "text": "나연아",
+   "must_hide": "나연아"
+  },
+  {
+   "kind": "name",
+   "text": "x=3인가요 정수야",
+   "must_hide": "정수야"
+  },
+  {
+   "kind": "name",
+   "text": "지수야 이항하면 부호 바뀌어?",
+   "must_hide": "지수야"
+  }
+ ],
+ "negative": [
+  "y절편이 3이고 기울기가 2야",
+  "0.3333333333은 1/3이야",
+  "순환소수 0.010101010101 이에요",
+  "x에 2를 대입해야 해",
+  "똑같이 곱해야 하나요",
+  "일차함수이니까 직선이지",
+  "기울기이야 절편이야?",
+  "계산중이야 잠깐",
+  "그리고 양변에 3을 더하고",
+  "연립방정식이 어려워",
+  "부등식이 뒤집혀요",
+  "2x+3=7 이면 x=2",
+  "분모가 0이면 안 돼",
+  "순환마디가 뭐예요",
+  "답은 1.25",
+  "y=-3x+6",
+  "x<4",
+  "(2, 3)",
+  "모르겠어요",
+  "왜 부호가 바뀌어요?",
+  "좌표평면이 헷갈려",
+  "0.12121212... 는?",
+  "그래프 그리는 중이야",
+  "3x-1=2x+4",
+  "유리수이고 순환소수야"
+ ]
+}
