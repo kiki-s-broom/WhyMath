@@ -1,0 +1,22 @@
+# 파일럿 VM 리버스 프록시(S78) — 도메인·메일은 compose 환경변수에서 읽는다(파일에 값 없음).
+# Caddy는 이 블록만으로 Let's Encrypt 인증서를 받아 HTTPS를 켜고, 만료 전에 스스로 갱신하며,
+# 80번으로 온 요청은 443으로 돌린다.
+{
+	email {$PILOT_ACME_EMAIL}
+}
+
+{$PILOT_DOMAIN} {
+	# 골든 API만 내보낸다 — 다른 경로는 404(옛 앱·관리 경로를 열지 않는다)
+	@golden path /golden/*
+	handle @golden {
+		reverse_proxy app:8000
+	}
+	handle {
+		respond "not found" 404
+	}
+	encode gzip
+	log {
+		output stdout
+		format json
+	}
+}

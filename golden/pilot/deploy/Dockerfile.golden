@@ -1,0 +1,51 @@
+# 파일럿 VM용 골든 API 이미지(S78) — `uvicorn golden.api:app`.
+#
+# 왜 저장소 루트 Dockerfile을 그대로 쓰지 않는가: 루트 Dockerfile은 옛 앱
+# (`whymath_backend.app:create_app`)용이라 `src/backend/golden/`과 `golden/tutor_prompt.md`를
+# 이미지에 넣지 않는다(2026-12-15 실측 — COPY 대상이 whymath_backend뿐). 골든은 옛 모듈을
+# import하므로 둘 다 넣는다. 루트 파일은 고치지 않는다(golden/ 밖 읽기 전용).
+#
+# 빌드(저장소 루트에서 · 컨텍스트 = 루트):
+#   docker build -f golden/pilot/deploy/Dockerfile.golden \
+#     --build-arg GOLDEN_GIT_SHA=$(git rev-parse --short HEAD) -t whymath-golden:<sha> .
+ARG PYTHON_IMAGE=python:3.12-slim
+
+FROM ${PYTHON_IMAGE} AS builder
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends build-essential \
+ && rm -rf /var/lib/apt/lists/*
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}"
+WORKDIR /app
+COPY src/backend/pyproject.toml /app/src/backend/pyproject.toml
+COPY src/backend/whymath_backend /app/src/backend/whymath_backend
+# 골든 패키지(단원 폴더 units/ 포함 — 로더가 패키지 옆 폴더를 읽는다)
+COPY src/backend/golden /app/src/backend/golden
+RUN pip install --upgrade pip \
+ && pip install -e /app/src/backend
+
+FROM ${PYTHON_IMAGE} AS runtime
+# /golden/health가 돌려주는 버전(git short sha). 비면 "unknown" — 불변 태그와 같은 값을 넣는다.
+ARG GOLDEN_GIT_SHA=unknown
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:${PATH}" \
+    GOLDEN_GIT_SHA=${GOLDEN_GIT_SHA}
+RUN useradd --system --create-home --uid 10001 --shell /usr/sbin/nologin appuser
+COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /app/src/backend /app/src/backend
+# 옛 모듈이 읽는 데이터·프롬프트(루트 Dockerfile과 같은 두 폴더)
+COPY data /app/data
+COPY docs/prompts /app/docs/prompts
+# 튜터 시스템 프롬프트 — tutor.py가 parents[3]/golden/tutor_prompt.md(= /app/golden/)를 읽는다
+COPY golden/tutor_prompt.md /app/golden/tutor_prompt.md
+WORKDIR /app/src/backend
+USER appuser
+EXPOSE 8000
+# 컨테이너 헬스체크 = /golden/health(db ping 포함). 외부 가용성 체크도 같은 주소를 본다.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import sys,urllib.request;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/golden/health', timeout=3).status == 200 else 1)"]
+CMD ["uvicorn", "golden.api:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
