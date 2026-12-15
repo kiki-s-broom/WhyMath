@@ -1,0 +1,25 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: GOLD-49
+title: "GOLD-P4 4단계 파일럿 · S76~S105"
+track: math-completion
+stage: S1
+subject: math
+layer: backend
+status: in_progress
+priority: 1
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① 4단계 지시서 묶음(golden/prompts_phase4 · S76~S105) 진행 — 시작 조건(S75 게이트 첫 줄 예) 미충족을 알고 Kiki가 2026-12-14 「4단계 착수해」로 연다 ② 각 세션 tests/golden 초록(`python src/backend/golden/check.py` exit 0) ③ 운영·마감 세션의 `.py`/`.dart` 0줄 원칙은 지시서 공통 규칙 그대로"
+artifacts: []
+paths:
+  - "golden/**"
+  - "src/backend/golden/**"
+  - "tests/golden/**"
+  - "src/mobile/lib/golden/**"
+  - "src/mobile/test/golden/**"
+session: golden-p4/S76
+notes: "4단계 지시서 공통 규칙 17에 따라 S76이 add로 받는다. 3단계(GOLD-48)는 관문 5R 중단으로 닫혔다 — PR #2120"
+updated: 2026-12-14

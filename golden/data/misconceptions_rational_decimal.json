@@ -1,0 +1,46 @@
+{
+  "schema": "golden.misconceptions_rational_decimal.v1",
+  "made_by": "S76 (2026-12-14 · 하네스 GOLD-49 · 인용 F-Q3)",
+  "fields_added": "앞 단원 misconceptions_counting_cases.v1과 같은 칸 — op_code: 2건 모두 [](지금 주입기 연산 중 유리수·순환소수 답에 맞는 것이 없다 · S76 보고 3절)",
+  "selection": "DB 843건 중 standard_code가 [9수01-06]이고 school_level이 중학교인 2건(M0011 · M0549). 선행 유리수 연산 오개념([9수01-03] 4건 · [9수01-04] 5건 · [9수01-05] 3건)과 중3 실수 계열([9수01-09] M0015·M0104·M0313)은 뺐다 — 본 성취기준 코드만 쓰는 앞 단원 규칙과 같다",
+  "license_notice": "와이매스 자체 저작물(오개념 서술·distractor 규칙·wrong_answer_rule). statement·student_wrong_thinking·distractor_rule은 DB 원문 그대로. 성취기준 코드는 구조 메타(공공·사실).",
+  "count": 2,
+  "note": "N=2(본 성취기준 [9수01-06] 2건). 만들어 채우지 않았다. M0549는 DB의 student_wrong_thinking·distractor_rule이 비어(null) 있어 prompt_description에 뜻을 풀어 적었다.",
+  "misconceptions": [
+    {
+      "mis_id": "M0011",
+      "statement": "소수 자릿값",
+      "student_wrong_thinking": "0.5>0.45를 자릿수 많은 게 크다로 0.45 선택",
+      "distractor_rule": "큰 수 비교 함정",
+      "op_code": [],
+      "standard_code": "[9수01-06]",
+      "subunit": "소수",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "소수의 크기를 비교할 때 자릿수가 많은 쪽을 큰 수로 본다",
+      "keywords": [
+        "자릿값",
+        "자릿수",
+        "소수점"
+      ],
+      "wrong_answer_rule": "두 소수 중 소수점 아래 자릿수가 많은 쪽을 큰 수로 고른 값(DB distractor_rule 그대로) — 자릿수가 같으면 걸리지 않는다"
+    },
+    {
+      "mis_id": "M0549",
+      "statement": "0.999…를 1보다 작다고 생각한다(실제로 정확히 1). 순환마디를 잘못 잡는다.",
+      "student_wrong_thinking": null,
+      "distractor_rule": null,
+      "op_code": [],
+      "standard_code": "[9수01-06]",
+      "subunit": "순환소수",
+      "source": "data/corpus/misconceptions_v1/misconceptions.json",
+      "prompt_description": "순환소수 0.999…를 1보다 작은 수로 보거나 순환마디를 잘못 잡아 분수로 고친다",
+      "keywords": [
+        "순환마디",
+        "0.999",
+        "같다",
+        "작다"
+      ],
+      "wrong_answer_rule": "순환마디를 한 자리 짧게(또는 길게) 잡아 분수로 고친 값 — DB 칸이 비어 S76이 statement에서 적었다"
+    }
+  ]
+}
