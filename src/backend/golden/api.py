@@ -30,8 +30,9 @@ from golden.eval import (
     rubric_enabled,
 )
 
-# S79: 파일럿 동의 흐름 — 참여 중단된 학생은 세션·문제·답변이 403(`require_active`)
+# 4단계 파일럿 — S79 동의 흐름(중단된 학생은 세션·문제·답변 403) · S78 health·점검 중
 from golden.pilot import consent as pilot_consent
+from golden.pilot import health as pilot_health
 
 logger = logging.getLogger(__name__)
 
@@ -435,3 +436,6 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="WhyMath Golden Path", lifespan=lifespan)
 app.include_router(pilot_consent.router)  # S79: /pilot/invite · consent · onboard · withdraw
 app.include_router(router)
+# S78: 파일럿 VM 운영 — GET /golden/health(외부 체크 대상) · 점검 중 스위치(PILOT_MAINTENANCE)
+app.include_router(pilot_health.router)
+app.middleware("http")(pilot_health.maintenance_gate)
