@@ -42,6 +42,7 @@ ENTRYPOINTS: dict[str, str] = {
     "golden.driver.next_task": "python -m golden.driver.next_task [--json] (다음 지시문 계산)",
     "golden.llm.sync": "python -m golden.llm.sync (LLM 좌석 동기화)",
     "golden.measure_unreferenced": "python -m golden.measure_unreferenced (미참조 측정)",
+    "golden.pilot.mask_pass": "python -m golden.pilot.mask_pass --human-db <DB> --ai-dir <폴더> --pairs-dir <저장소 밖> (마스킹 통과 검사 · S80)",
     "golden.rescue.ledger": "python -m golden.rescue.ledger (RS-R1 모듈 대장)",
     "golden.rescue.outline": "python -m golden.rescue.outline (RS-R0 목차)",
     "golden.rescue.testmap": "python -m golden.rescue.testmap (RS 테스트 지도)",
