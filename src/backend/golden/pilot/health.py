@@ -53,7 +53,7 @@ async def _db_ok() -> bool:
     try:
         async with get_engine().connect() as conn:
             await asyncio.wait_for(conn.execute(text("select 1")), timeout=DB_PING_TIMEOUT_S)
-    # 접속 거부·DNS(OSError) · 인증·쿼리(SQLAlchemyError) · 제한 시간(TimeoutError)만 다운으로 판정한다
+    # 다운 판정: 접속 거부·DNS(OSError) · 인증·쿼리(SQLAlchemyError) · 제한 시간(TimeoutError)
     except (OSError, SQLAlchemyError, TimeoutError) as exc:
         logger.warning("golden health DB ping 실패: %s", type(exc).__name__)
         return False
