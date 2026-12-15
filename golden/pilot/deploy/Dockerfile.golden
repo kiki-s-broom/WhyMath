@@ -42,6 +42,9 @@ COPY data /app/data
 COPY docs/prompts /app/docs/prompts
 # 튜터 시스템 프롬프트 — tutor.py가 parents[3]/golden/tutor_prompt.md(= /app/golden/)를 읽는다
 COPY golden/tutor_prompt.md /app/golden/tutor_prompt.md
+# S79 동의 흐름 — mail.py·consent.py가 parents[4]/golden/pilot/{templates,LEGAL}(= /app/golden/pilot/)를 읽는다
+COPY golden/pilot/templates /app/golden/pilot/templates
+COPY golden/pilot/LEGAL /app/golden/pilot/LEGAL
 WORKDIR /app/src/backend
 USER appuser
 EXPOSE 8000

@@ -30,6 +30,9 @@ from golden.eval import (
     rubric_enabled,
 )
 
+# S79: 파일럿 동의 흐름 — 참여 중단된 학생은 세션·문제·답변이 403(`require_active`)
+from golden.pilot import consent as pilot_consent
+
 logger = logging.getLogger(__name__)
 
 # 한 문제에서 쓸 수 있는 튜터 되묻기 최대 횟수(공유 계약). 튜터도 "몇 번째 되묻기인지"를
@@ -102,6 +105,7 @@ async def _require_session(raw: str) -> store.SessionRow:
     row = await store.get_session(_parse_session_id(raw))
     if row is None:
         raise HTTPException(status_code=404, detail="알 수 없는 session_id")
+    await pilot_consent.require_active(row.nickname)
     return row
 
 
@@ -115,6 +119,7 @@ async def start_session(body: SessionIn) -> dict[str, object]:
     if body.unit not in eng.known_session_units():
         raise HTTPException(status_code=422, detail=f"모르는 단원: {body.unit}")
     first_unit = eng.pick(body.unit, 0)[0].unit
+    await pilot_consent.require_active(body.nickname)
     session_id, mastery = await store.create_session(body.nickname, body.unit, first_unit)
     return {
         "session_id": str(session_id),
@@ -428,4 +433,5 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="WhyMath Golden Path", lifespan=lifespan)
+app.include_router(pilot_consent.router)  # S79: /pilot/invite · consent · onboard · withdraw
 app.include_router(router)
