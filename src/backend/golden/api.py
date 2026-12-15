@@ -29,6 +29,9 @@ from golden.eval import (
     misconception_enabled,
     rubric_enabled,
 )
+
+# 4단계 파일럿 — S79 동의 흐름(중단된 학생은 세션·문제·답변 403) · S78 health·점검 중
+from golden.pilot import consent as pilot_consent
 from golden.pilot import health as pilot_health
 from golden.pilot import intent_shadow, mask
 
@@ -104,6 +107,7 @@ async def _require_session(raw: str) -> store.SessionRow:
     row = await store.get_session(_parse_session_id(raw))
     if row is None:
         raise HTTPException(status_code=404, detail="알 수 없는 session_id")
+    await pilot_consent.require_active(row.nickname)
     return row
 
 
@@ -117,6 +121,7 @@ async def start_session(body: SessionIn) -> dict[str, object]:
     if body.unit not in eng.known_session_units():
         raise HTTPException(status_code=422, detail=f"모르는 단원: {body.unit}")
     first_unit = eng.pick(body.unit, 0)[0].unit
+    await pilot_consent.require_active(body.nickname)
     session_id, mastery = await store.create_session(body.nickname, body.unit, first_unit)
     return {
         "session_id": str(session_id),
@@ -436,6 +441,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="WhyMath Golden Path", lifespan=lifespan)
+app.include_router(pilot_consent.router)  # S79: /pilot/invite · consent · onboard · withdraw
 app.include_router(router)
 # S78: 파일럿 VM 운영 — GET /golden/health(외부 체크 대상) · 점검 중 스위치(PILOT_MAINTENANCE)
 app.include_router(pilot_health.router)
