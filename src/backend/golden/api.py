@@ -29,6 +29,7 @@ from golden.eval import (
     misconception_enabled,
     rubric_enabled,
 )
+from golden.pilot import health as pilot_health
 from golden.pilot import intent_shadow, mask
 
 logger = logging.getLogger(__name__)
@@ -436,3 +437,6 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="WhyMath Golden Path", lifespan=lifespan)
 app.include_router(router)
+# S78: 파일럿 VM 운영 — GET /golden/health(외부 체크 대상) · 점검 중 스위치(PILOT_MAINTENANCE)
+app.include_router(pilot_health.router)
+app.middleware("http")(pilot_health.maintenance_gate)
