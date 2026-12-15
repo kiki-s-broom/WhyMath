@@ -41,6 +41,22 @@
   힌트에 홀로 선 정수로 있으면 정답 성분으로 본다(`number_answer.hint_mentions_answer`).
 - 성취기준 코드는 식 답 단원과 같은 규칙(스펙 `standards`가 하나면 그 코드 · `concept_for`).
 
+[이어 붙이기(S76G · `--append`)]
+- 기존 단원의 확정 문항을 **그대로 두고** 스펙 `count`(예: 30 → 60)까지 모자란 수만
+  새 후보에서 고른다. 고르는 규칙은 1회차와 같다(합의 통과 → 살린 불일치, 각각 cand_id 순 ·
+  같은 식 금지 · 힌트 누설 금지 · V2 재검산). 같은 식 검사는 **기존 문항까지** 본다
+  (`select(prior=…)` — S58 재실행 회차와 같은 길).
+- 새 문항 ID는 기존 ID 번호 다음부터 스펙 `id_prefix` + 두 자리(`CC-31`…)로 잇는다.
+- 난이도 분포는 **기존 + 새 문항을 합쳐** 스펙과 대조한다
+  (기존이 어느 난이도에서 이미 목표를 넘으면 거부).
+- 기존 문항 파일은 CLI 출력 서식과 바이트까지 같아야 한다(다시 쓸 때 기존 줄이 바뀌지 않게 —
+  `run_regenerate`와 같은 확인). 기존 줄은 한 글자도 바꾸지 않고 뒤에 새 줄만 붙는다.
+- 후보 ID는 회차 머리(`R<N>A-`·`R<N>B-` · N ≥ 2 · 파이프라인 `--round N`)여야 하고 기존 문항의
+  `cand_id`와 겹치면 거부한다(기본 경로의 1회차 후보를 잘못 읽는 것을 막는다).
+- 출처 사이드카는 기존 칸을 그대로 두고 `append_rounds` 목록에 이번 회차 기록을 덧붙인다.
+  `record_count`만 합친 수로 바꾸며 바꾸기 전 값은 그 회차 기록의 `record_count_before`에 남는다.
+- 플래그가 없으면 앞 동작 그대로다(결과 파일이 있으면 거부 · `--force`만 덮어씀).
+
 [S68R1 — 확정 파일 경로 규칙 하나]
 확정 문항·출처 사이드카는 어느 단원이든 단원 폴더(`units/<unit>/problems.json`·
 `problems_provenance.json` · core 로더의 `units_dir()`)에 쓴다. 옛 경로 사본
@@ -244,9 +260,17 @@ def canonical_expression(answer: str) -> str:
 _POSITIVE_INT = re.compile(r"^[1-9]\d*$")
 
 
-def canonical_number(answer: str) -> str:
-    """확정 파일의 수 답 — 자연수 글(앞뒤 공백만 걷음). 자연수가 아니면 ValueError."""
+def canonical_number(answer: str, domain: str = number_answer.DOMAIN_POSITIVE_INTEGER) -> str:
+    """확정 파일의 수 답 — 자연수 글(앞뒤 공백만 걷음). 자연수가 아니면 ValueError.
+
+    해 영역이 `rational`(S76G)이면 정수 또는 기약분수 글(`number_answer.rational_answer_reasons`).
+    """
     text = answer.strip()
+    if domain == number_answer.DOMAIN_RATIONAL:
+        reasons = number_answer.rational_answer_reasons(text)
+        if reasons:
+            raise ValueError(f"수 답이 정수·기약분수가 아님: {reasons[0]}")
+        return text
     if not _POSITIVE_INT.match(text):
         raise ValueError(f"수 답이 자연수가 아님: {answer!r}")
     return text
@@ -343,17 +367,20 @@ EXPR_FIELDS: dict[str, str] = {
 }
 
 
-def _answer_text(cand: dict[str, Any], answer_type: str) -> str:
+def _answer_text(cand: dict[str, Any], answer_type: str, domain: str | None = None) -> str:
     """확정 파일의 `answer` 문자열.
 
-    pair `(x, y)` · range `x <op> <경계>` · expression 후보 글 그대로 · number 자연수 글.
+    pair `(x, y)` · range `x <op> <경계>` · expression 후보 글 그대로 · number 자연수 글
+    (해 영역 `rational`이면 정수·기약분수 글 · S76G).
     """
     if answer_type == "range":
         return canonical_range(str(cand["answer"]))
     if answer_type == "expression":
         return canonical_expression(str(cand["answer"]))
     if answer_type == "number":
-        return canonical_number(str(cand["answer"]))
+        return canonical_number(
+            str(cand["answer"]), domain or number_answer.DOMAIN_POSITIVE_INTEGER
+        )
     x, y = _answer_tokens(cand)
     return f"({x}, {y})"
 
@@ -397,7 +424,9 @@ def select(
     """
     by_id = {str(c["cand_id"]): c for c in candidates}
     chosen: list[dict[str, Any]] = [] if prior is None else list(prior.chosen)
-    keys: set[frozenset[tuple[int | str, ...]]] = {combo_key(c, spec.answer_type) for c in chosen}
+    keys: set[frozenset[tuple[int | str, ...]]] = {
+        combo_key(c, spec.answer_type, spec.number_domain) for c in chosen
+    }
     skipped: list[tuple[str, str]] = []
     shortfall: dict[int, int] = {}
     by_source = {"consensus": 0, "saved": 0}
@@ -412,7 +441,7 @@ def select(
             level = cand.get("difficulty")
             if level not in picked or picked[level] >= spec.difficulty[level]:
                 continue
-            key = combo_key(cand, spec.answer_type)
+            key = combo_key(cand, spec.answer_type, spec.number_domain)
             if key in keys:
                 skipped.append((cid, "이미 고른 문항과 식이 같다"))
                 continue
@@ -440,7 +469,7 @@ def problem_row(cand: dict[str, Any], spec: Spec, problem_id: str) -> dict[str, 
     return {
         "id": problem_id,
         "stem": cand["stem"],
-        "answer": _answer_text(cand, kind),
+        "answer": _answer_text(cand, kind, spec.number_domain),
         "answer_kind": kind,
         "hint1": cand["hint1"],
         "concept": concept_for(cand, spec),
@@ -527,12 +556,22 @@ def _number_row_reasons(p: dict[str, Any], spec: Spec) -> tuple[list[str], bool]
 
     `calculation` 문자열 있음 · 답이 자연수 글 · `pipeline:` · 힌트에 답 수 없음 ·
     V2 재계산(`number_answer.number_reasons` — 계산 값 == 답 · 연산 하나 이상 · 자연수와 +·-·*만).
+    해 영역 `rational`(S76G)이면 답 꼴은 정수·기약분수 글(앞뒤 공백 없음)이고
+    재계산도 유리수 규칙이다.
     """
     pid = p.get("id")
     out: list[str] = []
     if not isinstance(p.get("calculation"), str) or not p["calculation"].strip():
         return [f"{pid}: calculation이 없음"], False
-    if not isinstance(p.get("answer"), str) or not _POSITIVE_INT.match(p["answer"]):
+    answer = p.get("answer")
+    if spec.number_domain == number_answer.DOMAIN_RATIONAL:
+        if (
+            not isinstance(answer, str)
+            or answer != answer.strip()
+            or number_answer.rational_answer_reasons(answer)
+        ):
+            return [f"{pid}: answer가 정수·기약분수 글이 아님"], False
+    elif not isinstance(answer, str) or not _POSITIVE_INT.match(answer):
         return [f"{pid}: answer가 자연수 글이 아님"], False
     if not str(p.get("source", "")).startswith("pipeline:"):
         out.append(f"{pid}: source가 pipeline:으로 시작하지 않음")
@@ -706,7 +745,11 @@ def pick_replacements(
     """
     by_id = {str(c["cand_id"]): c for c in candidates}
     target_ids = {t.problem_id for t in targets}
-    keys = {combo_key(p, spec.answer_type) for p in problems if p["id"] not in target_ids}
+    keys = {
+        combo_key(p, spec.answer_type, spec.number_domain)
+        for p in problems
+        if p["id"] not in target_ids
+    }
     rows = {str(p["id"]): p for p in problems}
     used: set[str] = set()
     picks: list[RegenPick] = []
@@ -725,7 +768,7 @@ def pick_replacements(
                     continue
                 pick.new, pick.bucket = cand, bucket
                 used.add(cid)
-                keys.add(combo_key(cand, spec.answer_type))
+                keys.add(combo_key(cand, spec.answer_type, spec.number_domain))
                 break
             if pick.new is not None:
                 break
@@ -752,7 +795,7 @@ def regen_misfit(
         return ""
     if not set(target.misconception_ids) <= {str(m) for m in cand.get("misconception_ids") or []}:
         return ""
-    if combo_key(cand, spec.answer_type) in keys:
+    if combo_key(cand, spec.answer_type, spec.number_domain) in keys:
         return "남은 문항·앞서 고른 후보와 식이 같다"
     if hint_leaks_answer(cand, spec.answer_type):
         return "힌트가 정답 성분을 말한다"
@@ -889,7 +932,7 @@ def run_regenerate(
         # (golden-reviewer 반례) — 그래서 후보·자리를 하나씩 따로, 넉넉한 쪽으로 잰다.
         unfilled = [t for t, p in zip(targets, trial, strict=True) if p.new is None]
         kept_keys = {
-            combo_key(p, spec.answer_type)
+            combo_key(p, spec.answer_type, spec.number_domain)
             for p in problems
             if p["id"] not in {t.problem_id for t in targets}
         }
@@ -1119,6 +1162,251 @@ def fill_from_extra_round(
     return merged, extra
 
 
+# ── 이어 붙이기(S76G · --append) ─────────────────────────────────────────────
+
+
+class AppendError(ValueError):
+    """이어 붙이기를 계약대로 돌릴 수 없다 — 아무 파일도 쓰지 않고 멈춘다."""
+
+
+@dataclass
+class AppendResult:
+    """이어 붙이기 결과 — 합친 문항 · 새 문항 · 고른 결과 · 새 사이드카(회차 기록을 덧붙인 것)."""
+
+    problems: list[dict[str, Any]]
+    added: list[dict[str, Any]]
+    selection: Selection
+    provenance: dict[str, Any]
+
+
+def _id_number(problem_id: str, prefix: str) -> int | None:
+    """`<접두><숫자>` 꼴 ID의 번호 — 꼴이 아니면 None."""
+    found = re.fullmatch(re.escape(prefix) + r"(\d+)", problem_id)
+    return int(found.group(1)) if found else None
+
+
+def existing_append_reasons(existing: Sequence[dict[str, Any]], spec: Spec) -> list[str]:
+    """기존 문항에 이어 붙일 수 있는가 — 막는 사유 목록(없으면 빈 목록).
+
+    합친 분포를 재려면 모든 기존 문항에 스펙 난이도가 있어야 하고, 같은 식 검사를 하려면 답 유형이
+    스펙과 같고 식 칸이 있어야 한다. ID는 스펙 접두 + 번호 꼴이어야 번호를 이을 수 있다.
+    """
+    out: list[str] = []
+    prefix = id_prefix(spec)
+    if len(existing) >= spec.count:
+        out.append(f"기존 문항 {len(existing)}개가 이미 스펙 count {spec.count} 이상이다")
+    field_name = EXPR_FIELDS[spec.answer_type]
+    counts = {level: 0 for level in spec.difficulty}
+    for p in existing:
+        pid = str(p.get("id"))
+        if _id_number(pid, prefix) is None:
+            out.append(f"{pid}: ID가 {prefix}+번호 꼴이 아님(번호를 이을 수 없다)")
+        if p.get("answer_kind") != spec.answer_type:
+            out.append(f"{pid}: answer_kind {p.get('answer_kind')!r} ≠ 스펙 {spec.answer_type}")
+        if field_name not in p:
+            out.append(f"{pid}: 식 칸 {field_name}이 없음(같은 식 검사를 할 수 없다)")
+        level = p.get("difficulty")
+        if isinstance(level, bool) or level not in counts:
+            levels = sorted(spec.difficulty)
+            out.append(f"{pid}: 난이도 {level!r}가 스펙 {levels} 밖(합친 분포를 잴 수 없다)")
+            continue
+        counts[level] += 1
+    for level, n in sorted(counts.items()):
+        if n > spec.difficulty[level]:
+            target = spec.difficulty[level]
+            out.append(f"난이도 {level}: 기존 {n}개가 스펙 목표 {target}개보다 많다")
+    return out
+
+
+def validate_append(
+    existing: Sequence[dict[str, Any]], added: Sequence[dict[str, Any]], spec: Spec
+) -> list[str]:
+    """이어 붙인 결과 검사 — 새 문항 줄 검사(답 유형별 `_ROW_CHECKS`) + 합친 ID·개수·난이도 분포.
+
+    기존 문항 줄은 다시 검사하지 않는다(확정 때 이미 봤고 이 단계는 그 줄을 바꾸지 않는다).
+    합친 수가 count와 같으면 난이도 분포가 스펙과 정확히 같아야 하고, 모자라면(부족분) 난이도마다
+    목표를 넘지 않아야 한다.
+    """
+    out: list[str] = []
+    combined = [*existing, *added]
+    ids = [str(p.get("id")) for p in combined]
+    if len(set(ids)) != len(ids):
+        out.append("ID 중복")
+    old_cands = {str(p.get("cand_id")) for p in existing if p.get("cand_id")}
+    prefix = id_prefix(spec)
+    for p in added:
+        pid = p.get("id")
+        if not str(pid).startswith(prefix):
+            out.append(f"{pid}: ID 접두가 {prefix}가 아님")
+        if p.get("answer_kind") != spec.answer_type:
+            out.append(f"{pid}: answer_kind가 {spec.answer_type}가 아님")
+        if str(p.get("cand_id")) in old_cands:
+            out.append(f"{pid}: 후보 {p.get('cand_id')}가 기존 문항과 겹친다")
+        reasons, _counted = _ROW_CHECKS[spec.answer_type](p, spec)
+        out += reasons
+    if len(combined) > spec.count:
+        out.append(f"합친 문항 수 {len(combined)} > {spec.count}")
+    counts = {level: 0 for level in spec.difficulty}
+    for p in combined:
+        level = p.get("difficulty")
+        if level in counts:
+            counts[level] += 1
+        else:
+            out.append(f"{p.get('id')}: 난이도 {level!r}")
+    for level, n in sorted(counts.items()):
+        if n > spec.difficulty[level]:
+            out.append(f"난이도 {level}: 합친 {n}개 > 스펙 {spec.difficulty[level]}개")
+    if len(combined) == spec.count and counts != spec.difficulty:
+        out.append(f"합친 난이도 분포 {counts} != {spec.difficulty}")
+    return out
+
+
+def run_append(
+    existing_text: str,
+    provenance: dict[str, Any],
+    candidates: Sequence[dict[str, Any]],
+    consensus: set[str],
+    decisions: Decisions,
+    spec: Spec,
+    today: str,
+    *,
+    candidates_path: Path,
+    extra_round_dir: Path | None = None,
+) -> AppendResult:
+    """이어 붙이기 한 회차 — 합친 문항과 새 사이드카를 돌려준다(파일은 쓰지 않는다 · 호출자가 쓴다).
+
+    계약 위반은 `AppendError`(아무것도 쓰지 않음). 재실행 회차(`extra_round_dir`)를 함께 주면
+    이 회차로 모자란 자리를 그 폴더의 후보로 더 채운다(`fill_from_extra_round` 그대로).
+    """
+    existing: list[dict[str, Any]] = json.loads(existing_text)
+    if not isinstance(existing, list) or _dump_problems(existing) != existing_text:
+        raise AppendError("기존 문항 파일 서식이 CLI 출력과 다르다 — 다시 쓰면 기존 줄도 바뀐다")
+    blocked = existing_append_reasons(existing, spec)
+    if blocked:
+        raise AppendError(f"기존 문항에 이어 붙일 수 없다: {blocked[:5]}")
+    cand_ids = {str(c["cand_id"]) for c in candidates}
+    stray = sorted(cid for cid in cand_ids if not _EXTRA_ROUND_ID.fullmatch(cid))
+    if stray:
+        raise AppendError(
+            "이어 붙이기 후보는 회차 ID(R<N>A-·R<N>B- · 파이프라인 --round N)여야 한다: "
+            f"{stray[:5]}"
+        )
+    old_cands = {str(p.get("cand_id")) for p in existing if p.get("cand_id")}
+    clash = sorted(cand_ids & old_cands)
+    if clash:
+        raise AppendError(f"기존 문항의 후보 ID와 겹친다(다른 --round로 다시 돈다): {clash[:5]}")
+    prior = Selection(
+        chosen=list(existing), shortfall={}, skipped=[], by_source={"consensus": 0, "saved": 0}
+    )
+    selection = select(candidates, consensus, set(decisions.saved), spec, prior=prior)
+    extra: dict[str, Any] | None = None
+    if extra_round_dir is not None:
+        filled = fill_from_extra_round(
+            extra_round_dir, selection, candidates, spec, decisions.minutes
+        )
+        if isinstance(filled, str):
+            raise AppendError(filled)
+        selection, extra = filled
+    new_cands = selection.chosen[len(existing) :]
+    if not new_cands:
+        raise AppendError(f"새로 고른 문항이 0개다(부족 {selection.shortfall}) — 쓸 것이 없다")
+    prefix = id_prefix(spec)
+    start = max(_id_number(str(p["id"]), prefix) or 0 for p in existing) + 1 if existing else 1
+    ordered = sorted(new_cands, key=lambda c: (int(c["difficulty"]), str(c["cand_id"])))
+    added = [
+        problem_row(cand, spec, f"{prefix}{n:02d}") for n, cand in enumerate(ordered, start=start)
+    ]
+    problems_out = validate_append(existing, added, spec)
+    if problems_out:
+        raise AppendError(f"이어 붙인 결과 검사 실패: {problems_out[:5]}")
+    combined = [*existing, *added]
+    after = {level: 0 for level in spec.difficulty}
+    for p in combined:
+        after[int(p["difficulty"])] += 1
+    rounds = list(provenance.get("append_rounds") or [])
+    entry: dict[str, Any] = {
+        "round": len(rounds) + 1,
+        "date": today,
+        "spec_version": spec.version,
+        "spec_hash": spec.hash,
+        "candidates": _rel(candidates_path),
+        "record_count_before": provenance.get("record_count", len(existing)),
+        "existing_problems": len(existing),
+        "added": len(added),
+        "record_count_after": len(combined),
+        "added_ids": [str(p["id"]) for p in added],
+        "added_cand_ids": [str(p["cand_id"]) for p in added],
+        "chosen_from_consensus": selection.by_source.get("consensus", 0),
+        "chosen_from_saved": selection.by_source.get("saved", 0),
+        "saved_disagree": len(decisions.saved),
+        "kiki_review_minutes": decisions.minutes,
+        "kiki_review_minutes_note": (
+            None
+            if decisions.minutes is not None
+            else "측정 실패 — 판정 글의 시작·종료 시각이 같다(실제 검토 시간을 알 수 없다)"
+        ),
+        "kiki_review_cap_minutes": REVIEW_CAP_MINUTES,
+        "shortfall_by_difficulty": {str(k): v for k, v in selection.shortfall.items()},
+        "difficulty_after": {str(k): v for k, v in sorted(after.items())},
+        "difficulty_target": {str(k): v for k, v in sorted(spec.difficulty.items())},
+    }
+    if extra is not None:
+        entry["extra_round"] = extra
+    meta = dict(provenance)
+    meta["record_count"] = len(combined)
+    meta["append_rounds"] = [*rounds, entry]
+    return AppendResult(problems=combined, added=added, selection=selection, provenance=meta)
+
+
+def append_main(args: argparse.Namespace, spec: Spec) -> int:
+    """`--append` 이어 붙이기. 거부는 exit 2(아무것도 쓰지 않음) · Kiki 판정 대기는 exit 3."""
+    missing = [str(p) for p in (args.out, args.provenance) if not p.exists()]
+    if missing:
+        print(f"REVIEW_REFUSED --append는 기존 문항·출처 파일이 있어야 한다(없음): {missing}")
+        return 2
+    try:
+        report: Any = json.loads(args.report.read_text(encoding="utf-8"))
+        reviewed: dict[str, Any] = report["reviewed"]
+        consensus = {cid for cid, v in reviewed.items() if v["bucket"] == "consensus"}
+        disagree = {cid for cid, v in reviewed.items() if v["bucket"] == "disagree"}
+        decisions = parse_decisions(args.decisions.read_text(encoding="utf-8"), disagree)
+        candidates = load_candidates(args.candidates)
+        provenance: Any = json.loads(args.provenance.read_text(encoding="utf-8"))
+        if not isinstance(provenance, dict):
+            raise AppendError("출처 사이드카가 키-값 표가 아니다")
+        result = run_append(
+            args.out.read_text(encoding="utf-8"),
+            provenance,
+            candidates,
+            consensus,
+            decisions,
+            spec,
+            datetime.now(UTC).date().isoformat(),
+            candidates_path=args.candidates,
+            extra_round_dir=args.extra_round,
+        )
+    except (AppendError, DecisionError, ValueError, FileNotFoundError, KeyError) as exc:
+        text = str(exc)
+        shown = (
+            text if text.startswith("REVIEW_") else f"REVIEW_REFUSED {type(exc).__name__}: {text}"
+        )
+        print(shown)
+        return 3 if text.startswith("REVIEW_WAIT_KIKI") else 2
+    args.out.write_text(_dump_problems(result.problems), encoding="utf-8")
+    args.provenance.write_text(
+        json.dumps(result.provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    last = result.provenance["append_rounds"][-1]
+    print(
+        f"REVIEW_APPEND_DONE existing={last['existing_problems']} added={last['added']} "
+        f"total={last['record_count_after']} consensus_used={last['chosen_from_consensus']} "
+        f"saved_used={last['chosen_from_saved']} "
+        f"shortfall_by_level={result.selection.shortfall} ids={last['added_ids'][:1]}…"
+        f"{last['added_ids'][-1:]}"
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI — `python -m golden.content.review --decisions <판정 파일>`(S39 확정) ·
     `--spec golden/content/spec_linear_ineq.yaml`(S58 · 범위 답 단원 확정) ·
@@ -1137,6 +1425,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--provenance", type=Path, default=None, help="기본: 단원 폴더의 problems_provenance.json"
     )
     parser.add_argument("--force", action="store_true", help="이미 있는 문항 파일을 덮어쓴다")
+    parser.add_argument(
+        "--append",
+        action="store_true",
+        help="이어 붙이기(S76G) — 기존 문항을 그대로 두고 스펙 count까지 모자란 수만 새 후보에서 "
+        "골라 ID를 이어 붙인다(--candidates·--report·--decisions는 이번 회차 폴더의 파일)",
+    )
     parser.add_argument(
         "--regenerate",
         default=None,
@@ -1166,8 +1460,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             setattr(args, name, getattr(paths, name))
     args.out = args.out or paths.problems
     args.provenance = args.provenance or paths.provenance
+    if args.append and (args.force or args.regenerate is not None):
+        print("REVIEW_REFUSED --append는 --force·--regenerate와 함께 쓰지 않는다")
+        return 2
     if args.regenerate is not None:
         return regen_main(args)
+    if args.append:
+        return append_main(args, spec)
 
     existing = [p for p in (args.out, args.provenance) if p.exists()]
     if existing and not args.force:

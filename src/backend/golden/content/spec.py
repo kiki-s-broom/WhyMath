@@ -3,8 +3,10 @@
 (S37 · 인용 F-Q2 · S57에서 range 답 유형의 선택 키 `id_prefix`·`boundary_domain`·
 `inequality_signs`·`similarity_reference`를 읽는 속성을 더했다 — 필수 키는 늘리지 않았다.
 S72에서 답 유형 `expression`과 그 선택 키 `answer_form`·`operations`를 더했다 — 필수 키는 그대로다.
-S72R에서 답 유형 `number`를 더했다 — 새 검사 키는 없다. 스펙의 설명 키 `counting_rules`는 검사하지
-않는다(`operations`와 섞지 않는다 — 검증기는 `operations`를 「`÷` 줄 = 나눗셈」으로 읽는다).)
+S72R에서 답 유형 `number`를 더했다 — 새 검사 키는 없다. S76G에서 number의
+`solution_domain`을 검사 키로 읽는다(`positive_integer`·`rational` — 다른 값이면 멈춘다).
+스펙의 설명 키 `counting_rules`는 검사하지 않는다(`operations`와 섞지 않는다 —
+검증기는 `operations`를 「`÷` 줄 = 나눗셈」으로 읽는다).)
 
 생성기(S37)와 검증기(S38)가 같은 파일을 읽는다. 스펙을 바꾸면 `spec_version`을 올린다.
 `spec_hash`는 파일 내용(yaml을 읽은 값)의 해시라, 같은 판 번호에서 내용만 바뀌어도
@@ -55,6 +57,11 @@ ANSWER_TYPES: tuple[str, ...] = ("pair", "range", "expression", "number")
 
 # 식 답의 정답 글 형태(스펙 `answer_form`) — 검증기(`expression_answer.ANSWER_FORMS`)와 같은 값
 ANSWER_FORMS: frozenset[str] = frozenset({"expanded_simplified"})
+
+# 수 답의 해 영역(스펙 `solution_domain` · S76G) — 검사기(`number_answer.NUMBER_DOMAINS`)와 같은 값.
+# positive_integer = 자연수(경우의 수 · S72R) · rational = 정수 또는 기약분수(유리수와 순환소수)
+NUMBER_DOMAINS: tuple[str, ...] = ("positive_integer", "rational")
+DEFAULT_NUMBER_DOMAIN = "positive_integer"
 
 # 범위 답의 정답 부등호 라벨(스펙 `inequality_signs`의 키)
 INEQUALITY_SIGN_KEYS: frozenset[str] = frozenset({"<", ">", "≤", "≥"})
@@ -117,6 +124,16 @@ class Spec:
         생성 출력 모양·V1·V2·V3·검토 표시가 이 값으로 갈린다.
         """
         return str(self.raw["answer_type"])
+
+    @property
+    def number_domain(self) -> str:
+        """수 답의 해 영역(S76G) — 스펙 `solution_domain`, 없으면 `positive_integer`.
+
+        답 유형이 `number`일 때만 뜻이 있다(다른 답 유형의 `solution_domain`은 설명 글이다 —
+        그 값을 받는 검사기는 이 값을 무시한다).
+        """
+        value = self.raw.get("solution_domain")
+        return DEFAULT_NUMBER_DOMAIN if value is None else str(value)
 
     @property
     def id_prefix(self) -> str | None:
@@ -243,6 +260,11 @@ def load_spec(path: Path = SPEC_PATH) -> Spec:
         raise SpecError(f"난이도 배분 합 {sum(spec.difficulty.values())} ≠ count {spec.count}")
     if spec.answer_type not in ANSWER_TYPES:
         raise SpecError(f"모르는 answer_type {spec.answer_type!r} — 아는 값 {list(ANSWER_TYPES)}")
+    if spec.answer_type == "number" and spec.number_domain not in NUMBER_DOMAINS:
+        raise SpecError(
+            f"수 답의 모르는 solution_domain {spec.number_domain!r} — "
+            f"아는 값 {list(NUMBER_DOMAINS)}"
+        )
     if "inequality_signs" in raw:
         if not isinstance(raw["inequality_signs"], dict) or not raw["inequality_signs"]:
             raise SpecError("inequality_signs는 부등호 → 문항 수 표여야 한다")
