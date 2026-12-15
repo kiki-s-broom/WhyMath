@@ -36,6 +36,7 @@ import time
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -298,6 +299,21 @@ _SHAPE_BY_TYPE: dict[str, str] = {
         '- "answer": 그 계산의 값인 자연수 하나를 담은 문자열 한 개(숫자만 쓴다)\n'
     ),
 }
+# 수 답 유리수 해 영역(S76G · 스펙 `solution_domain: rational`) — 자연수 줄(위 `number`)은
+# 그대로 두고 유리수 단원만 이 두 줄을 쓴다. 세는 낱말(경우·잇달아)을 쓰지 않는다.
+# 숫자를 적지 않는다
+# (예시 문항 검사 `assert_no_examples`가 숫자 든 문장을 센다)
+_NUMBER_RATIONAL_SHAPE = (
+    '- "calculation": 답을 구하는 계산을 담은 문자열 한 개. 정수와 +, -, *, /, 괄호만 쓰는 '
+    "산술식이며(문자·거듭제곱·소수점은 쓰지 않는다) 연산자를 하나 이상 쓴다. 분수는 분자/분모로 "
+    "쓰고 음수는 괄호로 묶는다. 순환소수나 소수는 분수로 고친 값으로 계산식에 쓰며, 순환소수를 "
+    "분수로 고치는 문항이면 그 고치는 계산(전체 수에서 순환하지 않는 부분을 빼고 알맞은 수로 "
+    "나누는 계산)을 적는다\n"
+    '- "answer": 그 계산의 값인 유리수 하나를 담은 문자열 한 개. 정수이면 정수로, 아니면 '
+    "기약분수(분자/분모 · 음수면 맨 앞에 -)로 쓴다(소수점·순환마디 표기는 쓰지 않는다)\n"
+)
+# 답 유형 → 해 영역 → 출력 모양을 갈아 끼우는 표(여기 없는 조합은 `_SHAPE_BY_TYPE` 그대로)
+_SHAPE_BY_DOMAIN: dict[tuple[str, str], str] = {("number", "rational"): _NUMBER_RATIONAL_SHAPE}
 _HEAD_TAIL = (
     '- "difficulty": 난이도 정수(1 기본 · 2 표준 · '
     "3 응용)\n"
@@ -316,11 +332,16 @@ _HEAD_TAIL = (
 _SYSTEM_HEAD = _HEAD_INTRO + _SHAPE_BY_TYPE["pair"] + _HEAD_TAIL
 
 
-def system_head(answer_type: str) -> str:
-    """답 유형별 시스템 프롬프트 머리 — 모르는 답 유형이면 ValueError(조용히 pair로 쓰지 않는다)."""
+def system_head(answer_type: str, domain: str | None = None) -> str:
+    """답 유형별 시스템 프롬프트 머리 — 모르는 답 유형이면 ValueError(조용히 pair로 쓰지 않는다).
+
+    `domain`(스펙 `solution_domain` · S76G)이 표 `_SHAPE_BY_DOMAIN`에 있으면 그 출력 모양을 쓴다 —
+    수 답 유리수. 없으면(자연수 · 다른 답 유형) 앞 글 그대로다(프롬프트 해시 그대로).
+    """
     if answer_type not in _SHAPE_BY_TYPE:
         raise ValueError(f"생성기가 모르는 answer_type {answer_type!r}")
-    return _HEAD_INTRO + _SHAPE_BY_TYPE[answer_type] + _HEAD_TAIL
+    shape = _SHAPE_BY_DOMAIN.get((answer_type, str(domain)), _SHAPE_BY_TYPE[answer_type])
+    return _HEAD_INTRO + shape + _HEAD_TAIL
 
 
 def build_prompt(
@@ -335,8 +356,9 @@ def build_prompt(
         f" — 틀린 답이 나오는 방식: {m['wrong_answer_rule']}"
         for m in misconceptions
     )
+    head = system_head(spec.answer_type, spec.number_domain)
     system = (
-        f"{system_head(spec.answer_type)}{mis_lines}\n\n[forbidden — 반드시 지킨다]\n"
+        f"{head}{mis_lines}\n\n[forbidden — 반드시 지킨다]\n"
         f"{forbidden_lines}\n\n"
         f"[스펙]\n{spec_text}\n"
     )
@@ -718,12 +740,52 @@ def fake_call(spec: Spec, seat: str) -> tuple[CallFn, str]:
             "hint1": hint,
         }
 
+    # 수 답 유리수 가짜 문항(S76G · `solution_domain: rational`) — 분수 덧셈 · 순환소수를 분수로 ·
+    # 음수 분수 곱을 차례로 돌린다. 힌트에는 수를 쓰지 않는다(답이 힌트에 새지 않게)
+    def _one_rational(level: int) -> dict[str, Any]:
+        rule = counter["n"] % 3
+        counter["n"] += 1
+        if rule == 0:
+            b, d = rng.randint(2, 9), rng.randint(2, 9)
+            a, c = rng.randint(1, b - 1), rng.randint(1, d - 1)
+            stem = (
+                "다음을 계산하여 기약분수로 나타내시오. "
+                f"$\\frac{{{a}}}{{{b}}} + \\frac{{{c}}}{{{d}}}$"
+            )
+            calculation, value = f"{a}/{b}+{c}/{d}", Fraction(a, b) + Fraction(c, d)
+            hint = "두 분수의 분모를 같게 만든 뒤 분자끼리 더해 볼까요?"
+        elif rule == 1:
+            a = rng.randint(1, 8)
+            b = rng.choice([x for x in range(10) if x != a])
+            stem = f"순환소수 $0.{a}\\dot{{{b}}}$를 기약분수로 나타내시오."
+            calculation, value = f"({10 * a + b}-{a})/90", Fraction(9 * a + b, 90)
+            hint = "순환하지 않는 부분과 순환마디를 나누어 분모를 어떻게 정할지 생각해 볼까요?"
+        else:
+            b, d = rng.randint(2, 9), rng.randint(2, 9)
+            a, c = rng.randint(1, 9), rng.randint(1, 9)
+            stem = (
+                "다음을 계산하여 기약분수로 나타내시오. "
+                f"$\\left(-\\frac{{{a}}}{{{b}}}\\right) \\times \\frac{{{c}}}{{{d}}}$"
+            )
+            calculation, value = f"(-{a}/{b})*{c}/{d}", Fraction(-a, b) * Fraction(c, d)
+            hint = "부호를 먼저 정하고 분자는 분자끼리, 분모는 분모끼리 곱해 볼까요?"
+        return {
+            "stem": stem,
+            "calculation": calculation,
+            "answer": str(value),
+            "difficulty": level,
+            "misconception_ids": [mis_ids[counter["n"] % len(mis_ids)]],
+            "situation": "",
+            "hint1": hint,
+        }
+
     # 답 유형 → 가짜 문항 하나를 만드는 함수(모르는 답 유형이면 부르기 전에 멈춘다)
+    rational = spec.answer_type == "number" and spec.number_domain == "rational"
     makers: dict[str, Callable[[int], dict[str, Any]]] = {
         "pair": _one,
         "range": _one_range,
         "expression": _one_expression,
-        "number": _one_number,
+        "number": _one_rational if rational else _one_number,
     }
     if spec.answer_type not in makers:
         raise ValueError(f"가짜 생성기가 모르는 answer_type {spec.answer_type!r}")

@@ -11,6 +11,8 @@
   정수 계수 다항식이고 `expand(식 - 답) == 0`이며 답 글이 전개·동류항 정리를 마친 꼴인지.
   스펙 `answer_type: number`(S72R)이면 `number_answer.number_reasons` — 세는 계산
   `calculation`(자연수와 +·-·*만)의 값이 자연수 `answer`와 같고 연산이 하나 이상인지.
+  스펙 `solution_domain: rational`(S76G)이면 같은 함수의 유리수 규칙 — 정수와 +·-·*·/만 쓴
+  `calculation`의 정확한 값(분수)이 정수·기약분수 `answer`와 같은지(0으로 나누기 거부).
   답 유형으로 가른다(단원 이름 비교가 아니다 · content/의 변경이지 골든 패스 분기가 아니다).
 - V3 저작권: `forbidden` 정규식 · 후보끼리 상황문 문자 4-gram 자카드 ≥ 0.6이면 둘 다 탈락 ·
   두 생성 모델 사이 계수·상수 조합 완전 일치면 둘 다 탈락 · (제안값) 부등식 은행 600건과의
@@ -170,6 +172,18 @@ _NUMBER_RUBRIC_TEXT: dict[str, str] = {
         "조건이 본문에 모두 있으며, 본문이 calculation·answer와 어긋나지 않는다"
     ),
 }
+# 수 답 유리수(S76G · `solution_domain: rational`) — `standards`의 「세거나」는 경우의 수 낱말이라
+# 유리수 단원에 맞지 않는다. 같은 방식으로 그 한 문장만 바꾼다(단원 이름은 적지 않는다)
+_NUMBER_RATIONAL_RUBRIC_TEXT: dict[str, str] = {
+    **_NUMBER_RUBRIC_TEXT,
+    "standards": (
+        "수를 계산하거나 다른 꼴로 나타내 값 하나를 구하는 문항으로, [성취기준]의 범위 안에 있다"
+    ),
+}
+# (답 유형, 해 영역) → 루브릭 낱말 교체 표(여기 없는 조합은 아래 답 유형 표)
+_RUBRIC_TEXT_BY_DOMAIN: dict[tuple[str, str], dict[str, str]] = {
+    ("number", "rational"): _NUMBER_RATIONAL_RUBRIC_TEXT,
+}
 # 답 유형 → 루브릭 낱말 교체 표(pair는 교체 없음)
 _RUBRIC_TEXT_BY_TYPE: dict[str, dict[str, str]] = {
     "pair": {},
@@ -179,15 +193,19 @@ _RUBRIC_TEXT_BY_TYPE: dict[str, dict[str, str]] = {
 }
 
 
-def rubric_for(answer_type: str) -> tuple[tuple[str, str, str], ...]:
+def rubric_for(answer_type: str, domain: str | None = None) -> tuple[tuple[str, str, str], ...]:
     """답 유형별 루브릭.
 
     pair는 `RUBRIC` 그대로(2단계 바이트 동일) · range·expression·number는 두 항목 낱말만.
+    `domain`(스펙 `solution_domain` · S76G)이 `_RUBRIC_TEXT_BY_DOMAIN`에 있으면 그 표를 쓴다
+    (수 답 유리수) — 없으면 앞 글 그대로다.
     """
     if answer_type == "pair":
         return RUBRIC
     if answer_type in _RUBRIC_TEXT_BY_TYPE:
-        text = _RUBRIC_TEXT_BY_TYPE[answer_type]
+        text = _RUBRIC_TEXT_BY_DOMAIN.get(
+            (answer_type, str(domain)), _RUBRIC_TEXT_BY_TYPE[answer_type]
+        )
         return tuple((key, name, text.get(key, rule)) for key, name, rule in RUBRIC)
     raise ValueError(f"검증기가 모르는 answer_type {answer_type!r}")
 
@@ -374,7 +392,7 @@ def v2_reasons(cand: dict[str, Any], spec: Spec) -> list[str]:
     if spec.answer_type == "expression":
         return v2_expression(cand, spec)
     if spec.answer_type == "number":
-        return v2_number(cand)
+        return v2_number(cand, spec.number_domain)
     exprs: list[sympy.Expr] = []
     for i, text in enumerate(cand["equations"], start=1):
         foreign = sorted(set(_FOREIGN_LETTER.findall(str(text))))
@@ -434,14 +452,17 @@ def v2_expression(cand: dict[str, Any], spec: Spec) -> list[str]:
     )
 
 
-def v2_number(cand: dict[str, Any]) -> list[str]:
-    """수 답 V2(S72R).
+def v2_number(
+    cand: dict[str, Any], domain: str = number_answer.DOMAIN_POSITIVE_INTEGER
+) -> list[str]:
+    """수 답 V2(S72R · 해 영역 S76G).
 
     세는 계산 `calculation`의 값 == 자연수 `answer` · 연산이 하나 이상 · 자연수와 +·-·*만.
+    `domain`이 `rational`이면 정수와 +·-·*·/만 쓴 계산의 정확한 값 == 정수·기약분수 `answer`.
     규칙은 `number_answer.number_reasons`가 정본이다
     (expression이 `expression_answer`를 쓰는 것과 같다).
     """
-    return number_answer.number_reasons(str(cand["calculation"]), str(cand["answer"]))
+    return number_answer.number_reasons(str(cand["calculation"]), str(cand["answer"]), domain)
 
 
 def v2_math(cands: Sequence[dict[str, Any]], spec: Spec) -> StageResult:
@@ -490,15 +511,22 @@ def coefficient_key(equations: Sequence[str]) -> frozenset[tuple[int | str, ...]
     return frozenset(rows)
 
 
-def combo_key(cand: dict[str, Any], answer_type: str) -> frozenset[tuple[int | str, ...]]:
+def combo_key(
+    cand: dict[str, Any], answer_type: str, domain: str | None = None
+) -> frozenset[tuple[int | str, ...]]:
     """후보의 계수·상수 조합 — pair는 두 식(`coefficient_key`), range는 부등식(부등호 방향 포함),
-    expression은 (주 연산, 계산 결과), number는 (세기 규칙, 계산 값, 쓴 정수들)."""
+    expression은 (주 연산, 계산 결과), number는 (세기 규칙, 계산 값, 쓴 정수들).
+
+    `domain`은 수 답의 해 영역(스펙 `number_domain` · S76G) — 없으면 자연수(S72R 그대로).
+    다른 답 유형은 보지 않는다."""
     if answer_type == "range":
         return range_answer.coefficient_key(str(cand["inequality"]))
     if answer_type == "expression":
         return expression_answer.coefficient_key(str(cand["expression"]))
     if answer_type == "number":
-        return number_answer.coefficient_key(str(cand["calculation"]))
+        return number_answer.coefficient_key(
+            str(cand["calculation"]), domain or number_answer.DOMAIN_POSITIVE_INTEGER
+        )
     return coefficient_key(list(cand["equations"]))
 
 
@@ -544,7 +572,7 @@ def v3_copyright(
                 reasons[a].append(f"상황문 유사 {b} (자카드 {score:.2f})")
                 reasons[b].append(f"상황문 유사 {a} (자카드 {score:.2f})")
     # ③ 두 모델 사이 계수·상수 조합 완전 일치 → 둘 다
-    keys = {str(c["cand_id"]): combo_key(c, spec.answer_type) for c in cands}
+    keys = {str(c["cand_id"]): combo_key(c, spec.answer_type, spec.number_domain) for c in cands}
     by_model: dict[str, str] = {str(c["cand_id"]): str(c.get("gen_model")) for c in cands}
     for i, a in enumerate(ids_all := sorted(keys)):
         for b in ids_all[i + 1 :]:
@@ -565,11 +593,13 @@ def v3_copyright(
     return passed, rejects
 
 
-def duplicate_groups(cands: Sequence[dict[str, Any]], answer_type: str = "pair") -> list[list[str]]:
+def duplicate_groups(
+    cands: Sequence[dict[str, Any]], answer_type: str = "pair", domain: str | None = None
+) -> list[list[str]]:
     """같은 계수·상수 조합을 가진 후보 묶음(정보 — 탈락 사유가 아니다 · S39가 고를 때 본다)."""
     groups: dict[frozenset[tuple[int | str, ...]], list[str]] = {}
     for cand in cands:
-        key = combo_key(cand, answer_type)
+        key = combo_key(cand, answer_type, domain)
         groups.setdefault(key, []).append(str(cand["cand_id"]))
     return sorted((sorted(g) for g in groups.values() if len(g) > 1), key=lambda g: g[0])
 
@@ -598,7 +628,7 @@ def build_review_prompt(spec: Spec, cand: dict[str, Any]) -> Prompt:
     """검토 프롬프트 — 고정 부분(루브릭·스펙 요약·오개념)을 예시 문항 검사한 뒤 후보를 붙인다."""
     head = _REVIEW_HEAD_BY_TYPE[spec.answer_type]
     lines = [head, "[루브릭]"]
-    for key, name, rule in rubric_for(spec.answer_type):
+    for key, name, rule in rubric_for(spec.answer_type, spec.number_domain):
         lines.append(f"- {key}({name}): {rule}")
     lines.append("")
     lines.append("[성취기준]")
@@ -977,7 +1007,7 @@ async def run_verify(
         reviewed=reviewed,
         seat_stats=stats,
         stopped_after=stop_after,
-        duplicates=duplicate_groups(p3, spec.answer_type),
+        duplicates=duplicate_groups(p3, spec.answer_type, spec.number_domain),
         bank_checked=len(bank),
         started_at=started,
         finished_at=datetime.now(UTC).isoformat(timespec="seconds"),
@@ -1184,7 +1214,10 @@ def number_shape_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
     """수 답(S72R) 분포 — 세기 규칙(합·곱·함께)을 V2 통과·합의 통과·합의+불일치로 센다.
 
     목표는 스펙 설명 키 `counting_rules`를 묶어 나란히 적는다(기록만 · 강제 안 함).
+    유리수 해 영역(S76G)은 칸이 연산 종류(덧셈·뺄셈 · 곱셈·나눗셈 · 섞어서)다.
     """
+    domain = spec.number_domain
+    labels = number_answer.op_labels(domain)
     failed_early = {r.cand_id for r in res.rejects if r.stage in ("v1", "v2")}
     calcs = {
         str(c["cand_id"]): str(c.get("calculation"))
@@ -1193,8 +1226,8 @@ def number_shape_report(res: VerifyResult, spec: Spec) -> dict[str, Any]:
     }
 
     def _rules(ids: Sequence[str]) -> dict[str, int]:
-        counts = Counter(number_answer.op_label(calcs[cid]) for cid in ids if cid in calcs)
-        return {label: counts.get(label, 0) for label in number_answer.OP_LABELS}
+        counts = Counter(number_answer.op_label(calcs[cid], domain) for cid in ids if cid in calcs)
+        return {label: counts.get(label, 0) for label in labels}
 
     consensus = [cid for cid, v in res.reviewed.items() if v["bucket"] == "consensus"]
     either = [cid for cid, v in res.reviewed.items() if v["bucket"] in ("consensus", "disagree")]
