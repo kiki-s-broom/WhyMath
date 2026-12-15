@@ -60,12 +60,15 @@ class MultiKeyCipher:
 
     def decrypt(self, ciphertext: bytes, nonce: bytes) -> str:
         """primary → fallbacks 순서로 복호. 다 실패하면 InvalidTag."""
+        failures: list[str] = []
         for cipher in (self._primary, *self._fallbacks):
             try:
                 return cipher.decrypt(ciphertext, nonce)
-            except InvalidTag:
-                continue
-        raise InvalidTag("어떤 키로도 복호하지 못했다 — 변조이거나 회전 fallback 누락")
+            except InvalidTag as exc:
+                failures.append(type(exc).__name__)  # 다음 키로 — 다 실패하면 아래에서 올린다
+        raise InvalidTag(
+            f"어떤 키로도 복호하지 못했다({len(failures)}개 시도) — 변조이거나 회전 fallback 누락"
+        )
 
 
 def _key(raw: str) -> SecretCipher:

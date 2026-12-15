@@ -272,3 +272,33 @@ def test_withdrawn_before_onboarding_blocks_code(pilot_env: Any, monkeypatch: An
     code = _invite("early@example.test")["student_code"]
     assert client.post(_link(pilot_env, "withdraw")).status_code == 200
     assert _onboard(code, "중단-먼저", "2011-01").status_code == 403
+
+
+# ---------------------------------------------------------------- Kiki 런북 도구
+
+
+def test_rehearsal_tool_passes_with_local_sink(
+    pilot_env: Any, monkeypatch: Any, capsys: Any
+) -> None:
+    """Kiki 머신 리허설 도구(`rehearse_consent`)가 테스트 수신기에서 9통을 보내고 전부 PASS."""
+    from golden.pilot import rehearse_consent
+
+    # 도구가 os.environ에 직접 쓰는 값 — monkeypatch로 먼저 잡아 두면 끝난 뒤 원래대로 돌아간다
+    for name in (
+        "PILOT_ADMIN_TOKEN",
+        "PILOT_MAIL_ALLOWLIST",
+        "GOLDEN_FAKE_LLM",
+        "GOLDEN_TEST_MODE",
+    ):
+        monkeypatch.setenv(name, "placeholder-restored-after-test")
+    checks = rehearse_consent.run("tester@example.test")
+    assert checks and all(ok for _, ok in checks), checks
+    assert len(pilot_env.messages) == 9
+    assert all(m["To"].startswith("tester+s79-") for m in pilot_env.messages)
+
+
+def test_rehearsal_tool_refuses_bad_input(monkeypatch: Any) -> None:
+    from golden.pilot import rehearse_consent
+
+    monkeypatch.delenv("PILOT_SMTP_URL", raising=False)
+    assert rehearse_consent.main(["--guardian", "tester@example.test"]) == 2
