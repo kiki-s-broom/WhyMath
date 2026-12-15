@@ -1,7 +1,8 @@
 """마스킹 통과 검사(S80 할 일 ② · Kiki 머신에서 돈다) — 세 묶음을 필터에 넣고 건수만 낸다.
 
 묶음:
-- ⓐ 사람 출처(본인·성인) — 로컬 골든 DB의 `golden.turns.student_text` 전부(`--human-db`)
+- ⓐ 사람 출처(본인·성인) — 로컬 골든 DB의 `golden.turns.student_text` 전부(`--human-db`) 그리고/또는
+  사람이 쓴 기록 폴더의 `*.jsonl`(`--human-dir` · 반복 · ⓑ와 같은 읽기 규칙)
 - ⓑ 1~3단계 AI 대체 로그 — 시뮬레이터 결과 폴더의 `*.jsonl` 전부(`--ai-dir`, 여러 번 줄 수 있다).
   줄마다 JSON을 끝까지 내려가 `student`·`student_text` 키의 글을 모은다
 - ⓒ 합성 개인정보 주입 세트 — 저장소 `tests/golden/pilot/fixtures/pii_injection.json`(자동 판정)
@@ -138,6 +139,9 @@ def main(argv: list[str]) -> int:
     """명령줄 진입점 — 종료 코드는 모듈 설명 참고."""
     parser = argparse.ArgumentParser(prog="python -m golden.pilot.mask_pass")
     parser.add_argument("--human-db", help="ⓐ 사람 출처 로그가 든 로컬 골든 DB 주소(asyncpg)")
+    parser.add_argument(
+        "--human-dir", action="append", default=[], help="ⓐ 사람 출처 jsonl 폴더(반복)"
+    )
     parser.add_argument("--ai-dir", action="append", default=[], help="ⓑ AI 대체 로그 폴더(반복)")
     parser.add_argument("--pairs-dir", required=True, help="전후 쌍을 쓸 저장소 밖 폴더")
     args = parser.parse_args(argv)
@@ -146,16 +150,21 @@ def main(argv: list[str]) -> int:
     if _inside_repo(pairs_dir):
         print("거부: --pairs-dir가 저장소 안이다(원문을 저장소에 두지 않는다)", file=sys.stderr)
         return 2
-    if not args.human_db or not args.ai_dir:
-        print("거부: --human-db와 --ai-dir가 둘 다 있어야 한다(세 묶음 전부)", file=sys.stderr)
+    if not (args.human_db or args.human_dir) or not args.ai_dir:
+        print(
+            "거부: 사람 출처(--human-db 또는 --human-dir)와 --ai-dir가 다 있어야 한다",
+            file=sys.stderr,
+        )
         return 2
     dirs = [Path(d) for d in args.ai_dir]
-    missing = [str(d) for d in dirs if not d.is_dir()]
+    human_dirs = [Path(d) for d in args.human_dir]
+    missing = [str(d) for d in [*dirs, *human_dirs] if not d.is_dir()]
     if missing:
         print(f"거부: 폴더가 없다: {missing}", file=sys.stderr)
         return 2
 
-    human = asyncio.run(human_texts(args.human_db))
+    human = asyncio.run(human_texts(args.human_db)) if args.human_db else []
+    human += ai_texts(human_dirs)
     ai = ai_texts(dirs)
     if not human or not ai:
         # 0건 스캔은 통과가 아니다 — 어느 묶음이 비었는지만 말한다

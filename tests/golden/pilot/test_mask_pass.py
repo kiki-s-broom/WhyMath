@@ -92,3 +92,32 @@ def test_human_texts_reads_golden_turns() -> None:
         "/golden/answer", json={"session_id": sid, "problem_id": pid, "text": "s80 통과검사 글"}
     )
     assert "s80 통과검사 글" in asyncio.run(mask_pass.human_texts(_DB))
+
+
+def test_human_dir_bundle_without_db(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """사람 출처를 DB 대신 jsonl 폴더로 줄 수 있다(시연 DB가 일회용이라 기록이 파일로만 남은 경우)."""
+    human = tmp_path / "human"
+    human.mkdir()
+    (human / "self.jsonl").write_text(
+        json.dumps({"student_text": "제 메일은 kim.test@naver.com"}, ensure_ascii=False) + "\n",
+        "utf-8",
+    )
+    code = mask_pass.main(
+        [
+            "--human-dir",
+            str(human),
+            "--ai-dir",
+            str(_ai_dir(tmp_path)),
+            "--pairs-dir",
+            str(tmp_path / "p"),
+        ]
+    )
+    result = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert result["human"] == {
+        "bundle": "사람출처",
+        "total": 1,
+        "masked": 1,
+        "kinds": {"email": 1},
+        "review_candidates": 0,
+    }
