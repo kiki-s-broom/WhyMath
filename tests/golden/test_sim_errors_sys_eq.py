@@ -265,6 +265,6 @@ def test_linear_inputs_on_sys_eq_are_none_and_typos_raise() -> None:
 def test_unit_loader_reads_sys_eq() -> None:
     assert problem_bank.load_problems()[0]["id"].startswith("LF-")
     loaded = problem_bank.load_problems("sys_eq")
-    assert len(loaded) == 30 and loaded[0]["id"] == "SE-01"
+    assert len(loaded) == 60 and loaded[0]["id"] == "SE-01"  # S77: 4단계 60문항(30 + 이어 붙인 30)
     assert problem_bank.unit_spec("sys_eq").root == _SE.root  # S68: 문항 출처는 단원 폴더
     assert e.unit_of(loaded[0]) == "sys_eq"

@@ -27,6 +27,7 @@ import pytest
 from fastapi.testclient import TestClient
 from golden.api import app
 from golden.core.loader import load_all
+from golden.core.sim import errors as core_errors
 from golden.eval import misconception as mc
 from golden.eval.misconception import (
     FLAG_ENV,
@@ -54,7 +55,19 @@ def test_unit_table_matches_loader_and_paths_are_unit_files() -> None:
     specs = load_all()
     # S68R1: 단원 → 표 파일 이름 표는 없다 — 폴더가 있는 단원마다 매칭용 표가 비지 않게 만들어진다
     assert not hasattr(mc, "UNIT_ANSWER_FILES") and not hasattr(mc, "answers_path")
-    assert all(answer_table(unit) for unit in specs)
+    # S77: 유리수와 순환소수(rational_decimal)는 규칙 표 두 행이 전부 「적용 대상 아님」(steps: [])이라
+    # 주입기가 만들 행이 0이다 — 그 단원은 빈 표로 두지 않고 ValueError로 멈추고(측정 실패가 결과처럼
+    # 보이지 않게), 규칙 행이 있는 단원은 전부 표가 비지 않는다
+    no_steps = {
+        unit
+        for unit, spec in specs.items()
+        if not any(rule.steps for rule in core_errors.rules(spec).values())
+    }
+    assert no_steps == {"rational_decimal"}
+    assert all(answer_table(unit) for unit in specs if unit not in no_steps)
+    for unit in no_steps:
+        with pytest.raises(ValueError, match="매칭용 표가 비었다"):
+            answer_table(unit)
     # S68: 오개념 파일은 단원 폴더가 정본(옛 `golden/data/misconceptions_lf.json` 사본은 지웠다)
     for unit, spec in specs.items():
         assert misconceptions_path(unit) == spec.root / "misconceptions.json"
@@ -99,7 +112,12 @@ def test_sys_eq_answer_file_matches_injector_now() -> None:
     assert snapshot["count"] == len(snapshot["answers"]) == 102
     assert not (_REPO / snapshot["file"]).exists()
     rows = [[pid, m, w] for pid, pairs in answer_table("sys_eq").items() for m, w in pairs]
-    assert rows == [[r["problem_id"], r["mis_id"], r["wrong_answer"]] for r in snapshot["answers"]]
+    # S77: 스냅숏은 옛 30문항(SE-01~SE-30)의 표다 — 그 문항의 행은 전건 그대로이고 표 맨 앞에 있다.
+    # 새 문항(SE-31~)의 행은 그 뒤에 이어지며 test_every_sys_eq_wrong_answer_…이 매칭을 본다
+    legacy = {f"SE-{n:02d}" for n in range(1, 31)}
+    want = [[r["problem_id"], r["mis_id"], r["wrong_answer"]] for r in snapshot["answers"]]
+    assert [r for r in rows if r[0] in legacy] == want
+    assert rows[: len(want)] == want
 
 
 def test_sys_eq_table_ids_come_from_the_unit_file() -> None:
@@ -109,7 +127,12 @@ def test_sys_eq_table_ids_come_from_the_unit_file() -> None:
     assert set(used) <= file_ids
     assert len(file_ids) == 9
     # 지금 표(S43 생성 · 102행 · 오개념 6종 — 적용 대상 아님 3종은 행이 없다). 바뀌면 보고도 다시 쓴다
-    assert sum(used.values()) == 102
+    # S77: 31~60을 이어 붙여 표가 192행이 됐다(옛 30문항 몫 102행은 그대로 · 오개념 종류는 같다)
+    assert sum(used.values()) == 192
+    legacy_rows = sum(
+        len(pairs) for pid, pairs in answer_table("sys_eq").items() if int(pid[3:]) <= 30
+    )
+    assert legacy_rows == 102
     assert set(used) == {"M0029", "M0021", "M0566", "M0017", "M0018", "M0022"}
     assert {"M0228", "M0571", "M0023"}.isdisjoint(used)
     # 일차함수 오개념 ID는 연립 표에 없다
@@ -129,7 +152,7 @@ def test_every_sys_eq_wrong_answer_matches_its_first_id() -> None:
             assert match_misconception(problem, wrong) == first, (problem_id, mis_id)
             assert match_misconception(problem, wrong, "sys_eq") == first
             checked += 1
-    assert checked == 102
+    assert checked == 192  # S77: 60문항 표 전체(옛 30문항 몫 102행 + 새 문항 몫 90행)
 
 
 def test_unit_matters_counterexample() -> None:

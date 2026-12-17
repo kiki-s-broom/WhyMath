@@ -33,6 +33,27 @@ _SCORES = {k: 1 for k in ("standards", "unambiguous", "difficulty_fit", "distrac
 _TARGET_60 = {1: 16, 2: 28, 3: 16}
 
 
+def _existing_before_append() -> tuple[str, dict[str, Any]]:
+    """S77: 이어 붙이기 전(30문항) 경우의 수 확정 파일 글과 사이드카 — 이 테스트들의 「기존」 사본.
+
+    S77이 실제 단원 파일에 31~60을 이어 붙였으므로 지금 파일은 이미 60문항이다. 테스트는 30문항
+    상태에서 출발해야 하므로, 회차 기록(`append_rounds`)이 말하는 앞 30문항만 CLI 직렬화기
+    (`_dump_problems`)로 다시 쓰고 사이드카에서 회차 기록을 걷어 낸다(`record_count` 30). 실제 파일이
+    그 30문항 글로 바이트 그대로 시작하는지도 본다 — 실제 이어 붙이기가 기존 바이트를 지켰다는 증거다.
+    """
+    live_text = EXISTING.read_text(encoding="utf-8")
+    rows = json.loads(live_text)
+    meta = json.loads(EXISTING_PROV.read_text(encoding="utf-8"))
+    rounds = meta.pop("append_rounds", None) or []
+    before = rounds[0]["record_count_before"] if rounds else len(rows)
+    assert before == 30
+    assert [p["id"] for p in rows[before:]] == [i for r in rounds for i in r["added_ids"]]
+    meta["record_count"] = before
+    text = rv._dump_problems(rows[:before])
+    assert live_text.startswith(text[: -len("\n]\n")])
+    return text, meta
+
+
 def _spec60(tmp_path: Path, difficulty: dict[int, int] | None = None) -> Path:
     """경우의 수 스펙의 count 60 판(난이도 16/28/16 · 세기 규칙 설명 키는 뺀다)."""
     raw = yaml.safe_load(CC_SPEC.read_text(encoding="utf-8"))
@@ -109,8 +130,10 @@ def _full_round(prefix: str = "R3A", extra: list[dict[str, Any]] | None = None) 
 
 def _copy_existing(tmp_path: Path) -> tuple[Path, Path]:
     out, prov = tmp_path / "problems.json", tmp_path / "problems_provenance.json"
-    out.write_bytes(EXISTING.read_bytes())
-    prov.write_bytes(EXISTING_PROV.read_bytes())
+    # S77: 실제 파일은 이미 60문항이다 — 이어 붙이기 전(30문항) 상태를 되살려 쓴다
+    text, meta = _existing_before_append()
+    out.write_text(text, encoding="utf-8")
+    prov.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return out, prov
 
 
@@ -181,7 +204,7 @@ def test_append_provenance_keeps_old_fields_and_records_round(tmp_path: Path) ->
 
 def test_append_skips_duplicate_of_existing_and_hint_leak(tmp_path: Path) -> None:
     spec = rv.load_spec(_spec60(tmp_path))
-    existing_text = EXISTING.read_text(encoding="utf-8")
+    existing_text, existing_prov = _existing_before_append()  # S77: 30문항 상태
     first = json.loads(existing_text)[0]  # CC-01 · 9+4 · 난이도 1
     # cand_id 순으로 먼저 보이도록 R2 머리(R3보다 앞)를 쓴다
     dup = _cand("R2A-001", 1, 9, 4, calculation="4+9", answer="13")  # 기존 CC-01과 같은 식
@@ -189,7 +212,7 @@ def test_append_skips_duplicate_of_existing_and_hint_leak(tmp_path: Path) -> Non
     cands = _full_round(extra=[dup, leak])
     result = rv.run_append(
         existing_text,
-        json.loads(EXISTING_PROV.read_text(encoding="utf-8")),
+        existing_prov,
         cands,
         {str(c["cand_id"]) for c in cands},
         rv.Decisions(
@@ -375,7 +398,7 @@ def test_refuses_when_existing_already_full(
 def test_combined_distribution_check_flags_overflow() -> None:
     # validate_append — 새 문항 때문에 한 난이도가 목표를 넘으면 걸린다(합친 분포 검사)
     spec = rv.load_spec(CC_SPEC)
-    existing = json.loads(EXISTING.read_text(encoding="utf-8"))[:29]
+    existing = json.loads(_existing_before_append()[0])[:29]  # S77: 30문항 상태의 앞 29개
     extra = {**existing[0], "id": "CC-31", "cand_id": "R3A-001"}
     issues = rv.validate_append(existing, [extra], spec)
     assert any("난이도 1: 합친 9개 > 스펙 8개" in i for i in issues), issues
@@ -385,7 +408,7 @@ def test_combined_distribution_check_flags_overflow() -> None:
 def test_validate_append_rechecks_new_rows() -> None:
     # 새 줄은 답 유형별 문항 줄 검사(재검산 · 힌트 · source)를 다시 받는다 — 기존 줄은 다시 보지 않는다
     spec = rv.load_spec(CC_SPEC)
-    existing = json.loads(EXISTING.read_text(encoding="utf-8"))[:29]
+    existing = json.loads(_existing_before_append()[0])[:29]  # S77: 30문항 상태의 앞 29개
     good = {**existing[1], "id": "CC-31", "cand_id": "R3A-001"}
     wrong = {**good, "answer": str(int(good["answer"]) + 1)}
     issues = rv.validate_append(existing, [wrong], spec)

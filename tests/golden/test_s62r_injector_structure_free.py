@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from golden.core import loader
+from golden.core import grade, loader
 from golden.core.contract import read_problems
 from golden.core.sim import errors as core
 
@@ -73,8 +73,13 @@ def test_injection_matches_snapshot_except_diff_table(unit: str) -> None:
     expected_diff = {(d["problem_id"], d["input"]): d for d in _DIFF if d["unit"] == unit}
     seen_diff: set[tuple[str, str]] = set()
     problems = read_problems(spec.root)
-    assert len(problems) == len(snap["inject"]) == 30
-    for problem in problems:
+    # S77: 스냅숏은 옛 30문항에서 떴다. 연립·부등식·다항식은 31~60을 뒤에 이어 붙여 60문항이 됐다
+    # (일차함수는 30 그대로) — 옛 문항은 파일 맨 앞에 같은 순서로 남아 있고, 그 30문항은 전건 그대로 견준다
+    assert len(snap["inject"]) == 30
+    assert len(problems) == (30 if unit == "linear_fn" else 60)
+    legacy, fresh = problems[:30], problems[30:]
+    assert [p["id"] for p in legacy] == list(snap["inject"])
+    for problem in legacy:
         for mis_id in _BEFORE["inputs"]:
             got = _outcome(lambda p=problem, m=mis_id: core.inject(spec, p, m))
             want = snap["inject"][problem["id"]][mis_id]
@@ -86,6 +91,25 @@ def test_injection_matches_snapshot_except_diff_table(unit: str) -> None:
             else:
                 assert got == want, key
     assert seen_diff == set(expected_diff)  # 표에 적힌 차이가 실제로 났다(남은 줄 없음)
+
+    # S77: 새 문항(31~)은 스냅숏 값이 없다 — 같은 성질을 본다. ①옛 문항 전부에서 ValueError였던 입력은
+    # 새 문항에서도 ValueError ②만든 틀린 답은 채점기가 실제로 오답이라 한다 ③실제로 만들었다
+    always_error = {
+        m
+        for m in _BEFORE["inputs"]
+        if all(snap["inject"][p["id"]][m] == "ValueError" for p in legacy)
+    }
+    assert always_error >= {"M9999", "op01"}
+    made = 0
+    for problem in fresh:
+        for mis_id in _BEFORE["inputs"]:
+            got = _outcome(lambda p=problem, m=mis_id: core.inject(spec, p, m))
+            if mis_id in always_error:
+                assert got == "ValueError", (problem["id"], mis_id)
+            elif isinstance(got, list):
+                assert not grade.is_correct(spec, problem, got[0]), (problem["id"], mis_id)
+                made += 1
+    assert not fresh or made > 0
 
 
 def test_no_structure_specific_operation_left() -> None:
