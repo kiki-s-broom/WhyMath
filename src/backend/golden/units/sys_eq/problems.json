@@ -582,5 +582,585 @@
       "M0029"
     ],
     "cand_id": "A-036"
+  },
+  {
+    "id": "SE-31",
+    "stem": "다음 연립방정식을 푸시오. $x-y=2$, $3x+y=10$",
+    "answer": "(3, 1)",
+    "answer_kind": "pair",
+    "hint1": "첫 번째 식을 $y$에 대하여 정리한 뒤 두 번째 식에 대입해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-004",
+    "unit": "sys_eq",
+    "equations": [
+      "x - y - 2",
+      "3*x + y - 10"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0021"
+    ],
+    "cand_id": "R2A-004"
+  },
+  {
+    "id": "SE-32",
+    "stem": "다음 연립방정식을 푸시오.",
+    "answer": "(3, 3)",
+    "answer_kind": "pair",
+    "hint1": "두 식을 빼서 y를 소거해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-010",
+    "unit": "sys_eq",
+    "equations": [
+      "4*x + y - 15",
+      "x + y - 6"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0021",
+      "M0029"
+    ],
+    "cand_id": "R2A-010"
+  },
+  {
+    "id": "SE-33",
+    "stem": "다음 연립방정식을 푸시오. $\\begin{cases} x+y=5 \\\\ 2x-y=4 \\end{cases}$",
+    "answer": "(3, 2)",
+    "answer_kind": "pair",
+    "hint1": "한 식을 y에 대하여 정리한 뒤 다른 식에 대입해 보세요. 이항할 때 부호가 바뀌는지 확인하세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-013",
+    "unit": "sys_eq",
+    "equations": [
+      "x + y - 5",
+      "2*x - y - 4"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0021",
+      "M0029"
+    ],
+    "cand_id": "R2A-013"
+  },
+  {
+    "id": "SE-34",
+    "stem": "다음 연립방정식을 푸시오. $x+y=9$, $3x+2y=21$",
+    "answer": "(3, 6)",
+    "answer_kind": "pair",
+    "hint1": "두 식 중 한 식을 $y$에 대하여 정리한 뒤, 그 식을 다른 식에 대입해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-016",
+    "unit": "sys_eq",
+    "equations": [
+      "x + y - 9",
+      "3*x + 2*y - 21"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0021"
+    ],
+    "cand_id": "R2A-016"
+  },
+  {
+    "id": "SE-35",
+    "stem": "다음 연립방정식을 푸시오. $3x+y=17$, $2x-y=3$",
+    "answer": "(4, 5)",
+    "answer_kind": "pair",
+    "hint1": "한 식을 $y$에 대하여 정리할 때 이항하는 항의 부호가 어떻게 되는지 확인해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-019",
+    "unit": "sys_eq",
+    "equations": [
+      "3*x + y - 17",
+      "2*x - y - 3"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0021"
+    ],
+    "cand_id": "R2A-019"
+  },
+  {
+    "id": "SE-36",
+    "stem": "다음 연립방정식을 푸시오. $2(x + y) = 16$, $x - y = 2$",
+    "answer": "(5, 3)",
+    "answer_kind": "pair",
+    "hint1": "첫째 식의 괄호를 풀어 $x + y$의 값을 구한 뒤, 둘째 식과 함께 생각해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-025",
+    "unit": "sys_eq",
+    "equations": [
+      "2*(x + y) - 16",
+      "x - y - 2"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0017"
+    ],
+    "cand_id": "R2A-025"
+  },
+  {
+    "id": "SE-37",
+    "stem": "연립방정식 $x + 2y = 8$, $x - y = 2$를 푸시오.",
+    "answer": "(4, 2)",
+    "answer_kind": "pair",
+    "hint1": "두 식을 변끼리 빼면 $x$가 사라지고 $y$만 남는지 확인해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-028",
+    "unit": "sys_eq",
+    "equations": [
+      "x + 2*y - 8",
+      "x - y - 2"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0029",
+      "M0021"
+    ],
+    "cand_id": "R2A-028"
+  },
+  {
+    "id": "SE-38",
+    "stem": "다음 연립방정식을 푸시오. $x+y=6$, $x-y=2$",
+    "answer": "(4, 2)",
+    "answer_kind": "pair",
+    "hint1": "두 식을 변끼리 더하면 $x$의 값을 바로 구할 수 있어요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-031",
+    "unit": "sys_eq",
+    "equations": [
+      "x + y - 6",
+      "x - y - 2"
+    ],
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0029"
+    ],
+    "cand_id": "R2A-031"
+  },
+  {
+    "id": "SE-39",
+    "stem": "다음 연립방정식을 푸시오. $3x+2y=16$, $x-y=2$",
+    "answer": "(4, 2)",
+    "answer_kind": "pair",
+    "hint1": "$x$의 계수를 같게 만들려면 두 번째 식의 양변에 어떤 수를 곱해야 하는지 확인해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-002",
+    "unit": "sys_eq",
+    "equations": [
+      "3*x + 2*y - 16",
+      "x - y - 2"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0566"
+    ],
+    "cand_id": "R2A-002"
+  },
+  {
+    "id": "SE-40",
+    "stem": "다음 연립방정식을 푸시오. $\\begin{cases} x+2y=8 \\\\ 3x-y=3 \\end{cases}$",
+    "answer": "(2, 3)",
+    "answer_kind": "pair",
+    "hint1": "한 미지수의 계수를 같게 만들기 위해 한 식의 양변에 같은 수를 곱해야 합니다.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-011",
+    "unit": "sys_eq",
+    "equations": [
+      "x + 2*y - 8",
+      "3*x - y - 3"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0566",
+      "M0029"
+    ],
+    "cand_id": "R2A-011"
+  },
+  {
+    "id": "SE-41",
+    "stem": "다음 연립방정식을 푸시오. $\\begin{cases} \\frac{x}{2}+y=4 \\\\ x-\\frac{y}{2}=1 \\end{cases}$",
+    "answer": "(12/5, 14/5)",
+    "answer_kind": "pair",
+    "hint1": "분수 계수를 없애기 위해 각 식의 양변에 같은 수를 곱할 때 모든 항에 빠짐없이 곱하세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-014",
+    "unit": "sys_eq",
+    "equations": [
+      "x/2 + y - 4",
+      "x - y/2 - 1"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0022"
+    ],
+    "cand_id": "R2A-014"
+  },
+  {
+    "id": "SE-42",
+    "stem": "다음 연립방정식을 푸시오. $2x+3y=12$, $5x-2y=11$",
+    "answer": "(3, 2)",
+    "answer_kind": "pair",
+    "hint1": "두 식에 각각 알맞은 수를 곱해 $y$의 계수를 절댓값이 같고 부호가 반대가 되도록 만든 뒤 더해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-017",
+    "unit": "sys_eq",
+    "equations": [
+      "2*x + 3*y - 12",
+      "5*x - 2*y - 11"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0566"
+    ],
+    "cand_id": "R2A-017"
+  },
+  {
+    "id": "SE-43",
+    "stem": "다음 연립방정식의 해를 구하시오. $\\frac{1}{2}x+y=8$, $x+\\frac{1}{3}y=6$",
+    "answer": "(4, 6)",
+    "answer_kind": "pair",
+    "hint1": "두 식의 양변에 각각 $2$와 $3$을 곱하면 분수가 사라져요. 이때 모든 항에 빠짐없이 곱했는지 확인하세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-020",
+    "unit": "sys_eq",
+    "equations": [
+      "x/2 + y - 8",
+      "x + y/3 - 6"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0022"
+    ],
+    "cand_id": "R2A-020"
+  },
+  {
+    "id": "SE-44",
+    "stem": "다음 연립방정식을 푸시오. $3x - 2(x - y) = 8$, $x + y = 7$",
+    "answer": "(6, 1)",
+    "answer_kind": "pair",
+    "hint1": "첫째 식의 괄호를 먼저 풀어 간단히 정리한 뒤, 둘째 식과 빼 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-023",
+    "unit": "sys_eq",
+    "equations": [
+      "3*x - 2*(x - y) - 8",
+      "x + y - 7"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0018",
+      "M0017"
+    ],
+    "cand_id": "R2A-023"
+  },
+  {
+    "id": "SE-45",
+    "stem": "어느 전시회의 어른 입장권 가격을 $x$원, 어린이 입장권 가격을 $y$원이라 하자. 어른 입장권 3장과 어린이 입장권 2장의 가격의 합은 2100원이고, 어른 입장권 2장과 어린이 입장권 3장의 가격의 합은 1900원이다. $x$와 $y$의 값을 구하시오.",
+    "answer": "(500, 300)",
+    "answer_kind": "pair",
+    "hint1": "두 식을 그대로 더하면 $x+y$의 값이, 변끼리 빼면 $x-y$의 값이 바로 나온다는 점을 이용해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-026",
+    "unit": "sys_eq",
+    "equations": [
+      "3*x + 2*y - 2100",
+      "2*x + 3*y - 1900"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0566",
+      "M0021"
+    ],
+    "cand_id": "R2A-026"
+  },
+  {
+    "id": "SE-46",
+    "stem": "연립방정식 $3(x - y) + 2y = 5$, $x + y = 3$을 푸시오.",
+    "answer": "(2, 1)",
+    "answer_kind": "pair",
+    "hint1": "첫째 식의 괄호를 풀 때 괄호 앞의 3을 괄호 안의 두 항에 모두 곱해야 합니다.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-029",
+    "unit": "sys_eq",
+    "equations": [
+      "3*(x - y) + 2*y - 5",
+      "x + y - 3"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0017"
+    ],
+    "cand_id": "R2A-029"
+  },
+  {
+    "id": "SE-47",
+    "stem": "다음 연립방정식을 푸시오. $\\frac{1}{2}x+y=5$, $x+y=7$",
+    "answer": "(4, 3)",
+    "answer_kind": "pair",
+    "hint1": "분수 계수가 있는 식의 양변에 2를 곱해 계수를 정수로 만들어 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-035",
+    "unit": "sys_eq",
+    "equations": [
+      "x/2 + y - 5",
+      "x + y - 7"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0022"
+    ],
+    "cand_id": "R2A-035"
+  },
+  {
+    "id": "SE-48",
+    "stem": "다음 연립방정식을 푸시오. $3(x-2)+y=5$, $x+2(y+1)=9$",
+    "answer": "(3, 2)",
+    "answer_kind": "pair",
+    "hint1": "괄호 앞의 수를 괄호 안의 모든 항에 빠짐없이 곱해 각 식을 정리해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-038",
+    "unit": "sys_eq",
+    "equations": [
+      "3*(x - 2) + y - 5",
+      "x + 2*(y + 1) - 9"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0017"
+    ],
+    "cand_id": "R2A-038"
+  },
+  {
+    "id": "SE-49",
+    "stem": "다음 연립방정식을 푸시오. $3(x-1)+2y=11$, $x-4y=0$",
+    "answer": "(4, 1)",
+    "answer_kind": "pair",
+    "hint1": "괄호 앞의 수를 괄호 안의 두 항에 모두 곱해야 해.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-041",
+    "unit": "sys_eq",
+    "equations": [
+      "3*(x-1) + 2*y - 11",
+      "x - 4*y"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0017"
+    ],
+    "cand_id": "R2A-041"
+  },
+  {
+    "id": "SE-50",
+    "stem": "다음 연립방정식을 푸시오. $2x+3y=13$, $3x-y=3$",
+    "answer": "(2, 3)",
+    "answer_kind": "pair",
+    "hint1": "한 미지수의 계수를 같게 만들기 위해 어느 식에 어떤 수를 곱할지 생각해 보자.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-044",
+    "unit": "sys_eq",
+    "equations": [
+      "2*x + 3*y - 13",
+      "3*x - y - 3"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0566"
+    ],
+    "cand_id": "R2A-044"
+  },
+  {
+    "id": "SE-51",
+    "stem": "다음 연립방정식을 푸시오. $\\frac{x}{3}+y=5$, $\\frac{x}{2}-y=0$",
+    "answer": "(6, 3)",
+    "answer_kind": "pair",
+    "hint1": "분수 계수를 없애려면 각 식의 양변에 분모의 최소공배수를 곱해야 합니다. 모든 항에 빠짐없이 곱했는지 확인하세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-050",
+    "unit": "sys_eq",
+    "equations": [
+      "x/3 + y - 5",
+      "x/2 - y - 0"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0022"
+    ],
+    "cand_id": "R2A-050"
+  },
+  {
+    "id": "SE-52",
+    "stem": "두 수 $x$, $y$에 대하여 $x$의 $3$배와 $y$의 $2$배의 합은 $13$이고, $x$의 $5$배에서 $y$의 $3$배를 뺀 값은 $-10$이다. 두 수 $x$, $y$를 구하시오.",
+    "answer": "(1, 5)",
+    "answer_kind": "pair",
+    "hint1": "한 미지수의 계수를 맞추기 위해 식의 양변에 같은 수를 곱해야 해요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-085",
+    "unit": "sys_eq",
+    "equations": [
+      "3*x + 2*y - 13",
+      "5*x - 3*y + 10"
+    ],
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0566"
+    ],
+    "cand_id": "R2A-085"
+  },
+  {
+    "id": "SE-53",
+    "stem": "어느 문구점에서 연필 3자루와 지우개 2개의 값은 3100원이고, 연필 5자루와 지우개 1개의 값은 3300원이다. 연필 한 자루의 값을 $x$원, 지우개 한 개의 값을 $y$원이라 할 때 $x$, $y$의 값을 구하시오.",
+    "answer": "(500, 800)",
+    "answer_kind": "pair",
+    "hint1": "$5x+y=3300$에서 $y$를 $x$에 대한 식으로 나타낼 때 이항한 항의 부호가 어떻게 되는지 확인해 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-003",
+    "unit": "sys_eq",
+    "equations": [
+      "3*x + 2*y - 3100",
+      "5*x + y - 3300"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0021"
+    ],
+    "cand_id": "R2A-003"
+  },
+  {
+    "id": "SE-54",
+    "stem": "다음 연립방정식을 푸시오. $\\begin{cases} 2(x+2)+y=13 \\\\ x-(y-1)=4 \\end{cases}$",
+    "answer": "(4, 1)",
+    "answer_kind": "pair",
+    "hint1": "괄호 앞의 수를 괄호 안의 모든 항에 곱해야 합니다. 괄호 앞이 음수이면 부호도 주의하세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-012",
+    "unit": "sys_eq",
+    "equations": [
+      "2*(x + 2) + y - 13",
+      "x - (y - 1) - 4"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0017",
+      "M0018"
+    ],
+    "cand_id": "R2A-012"
+  },
+  {
+    "id": "SE-55",
+    "stem": "어느 문구점에서 공책 2권과 연필 3자루의 가격은 1600원이고, 공책 4권과 연필 1자루의 가격은 2200원이다. 공책 한 권의 가격을 $x$원, 연필 한 자루의 가격을 $y$원이라 할 때, 연립방정식을 풀어 $x$와 $y$의 값을 구하시오.",
+    "answer": "(500, 200)",
+    "answer_kind": "pair",
+    "hint1": "한 미지수의 계수를 같게 만들기 위해 한 식의 양변에 같은 수를 곱해야 합니다.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-015",
+    "unit": "sys_eq",
+    "equations": [
+      "2*x + 3*y - 1600",
+      "4*x + y - 2200"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0566",
+      "M0029"
+    ],
+    "cand_id": "R2A-015"
+  },
+  {
+    "id": "SE-56",
+    "stem": "문구점에서 한 자루에 300원인 연필과 한 개에 200원인 지우개를 합하여 10개를 샀더니 모두 2400원이었다. 산 연필의 수를 $x$, 지우개의 수를 $y$라 할 때, $x$와 $y$의 값을 구하시오.",
+    "answer": "(4, 6)",
+    "answer_kind": "pair",
+    "hint1": "개수의 합에서 $y = 10 - x$를 얻어 첫째 식에 대입하면 $x$에 대한 일차방정식이 돼요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-021",
+    "unit": "sys_eq",
+    "equations": [
+      "300*x + 200*y - 2400",
+      "x + y - 10"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0566"
+    ],
+    "cand_id": "R2A-021"
+  },
+  {
+    "id": "SE-57",
+    "stem": "농도가 8%인 설탕물 $x$ g과 농도가 18%인 설탕물 $y$ g을 섞어 농도가 12%인 설탕물 500 g을 만들었다. $x$와 $y$의 값을 구하시오.",
+    "answer": "(300, 200)",
+    "answer_kind": "pair",
+    "hint1": "섞기 전 두 설탕물에 들어 있는 설탕의 양의 합과 섞은 후 설탕물에 들어 있는 설탕의 양이 서로 같음을 이용해 식을 세워 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-027",
+    "unit": "sys_eq",
+    "equations": [
+      "x + y - 500",
+      "8*x + 18*y - 6000"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0022",
+      "M0566"
+    ],
+    "cand_id": "R2A-027"
+  },
+  {
+    "id": "SE-58",
+    "stem": "연립방정식 $\\frac{1}{2}x + \\frac{1}{3}y = 6$, $\\frac{1}{4}x + \\frac{1}{2}y = 4$를 푸시오.",
+    "answer": "(10, 3)",
+    "answer_kind": "pair",
+    "hint1": "두 식의 양변에 각각 분모의 최소공배수를 곱해 계수를 정수로 바꾼 뒤 풀어 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-030",
+    "unit": "sys_eq",
+    "equations": [
+      "(1/2)*x + (1/3)*y - 6",
+      "(1/4)*x + (1/2)*y - 4"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0022",
+      "M0021"
+    ],
+    "cand_id": "R2A-030"
+  },
+  {
+    "id": "SE-59",
+    "stem": "어떤 두 수의 합은 17이고, 큰 수에서 작은 수의 2배를 뺀 값은 5이다. 두 수를 구하시오. $x+y=17$, $x-2y=5$",
+    "answer": "(13, 4)",
+    "answer_kind": "pair",
+    "hint1": "큰 수를 $x$, 작은 수를 $y$로 놓고 두 조건을 식으로 나타내 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-033",
+    "unit": "sys_eq",
+    "equations": [
+      "x + y - 17",
+      "x - 2*y - 5"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0021"
+    ],
+    "cand_id": "R2A-033"
+  },
+  {
+    "id": "SE-60",
+    "stem": "어느 매점에서 지난달에 주스 $x$병과 물 $y$병을 팔았다. 지난달에 판 두 음료는 모두 50병이었고, 이번 달에는 주스를 지난달보다 20% 많이, 물을 지난달보다 10% 적게 팔아 모두 51병을 팔았다. 지난달에 판 주스와 물의 병 수를 각각 구하시오.",
+    "answer": "(20, 30)",
+    "answer_kind": "pair",
+    "hint1": "이번 달에 판 주스와 물의 수를 각각 지난달의 $x$, $y$를 써서 나타낸 뒤 등식을 세워 보세요.",
+    "concept": "[9수02-13]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-036",
+    "unit": "sys_eq",
+    "equations": [
+      "x + y - 50",
+      "6*x/5 + 9*y/10 - 51"
+    ],
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0022"
+    ],
+    "cand_id": "R2A-036"
   }
 ]

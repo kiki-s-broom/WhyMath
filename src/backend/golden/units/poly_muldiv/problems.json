@@ -497,5 +497,504 @@
       "M0017"
     ],
     "cand_id": "A-024"
+  },
+  {
+    "id": "PM-31",
+    "stem": "$(10a^2+5a)÷5a$를 계산하여 정리하시오.",
+    "answer": "2*a+1",
+    "answer_kind": "expression",
+    "hint1": "각 항을 5a로 나누어야 해요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-004",
+    "unit": "poly_muldiv",
+    "expression": "(10*a^2+5*a)/(5*a)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-004"
+  },
+  {
+    "id": "PM-32",
+    "stem": "$(6x^2+9x)\\div(3x)$를 계산하시오.",
+    "answer": "2*x+3",
+    "answer_kind": "expression",
+    "hint1": "나누어지는 식의 첫째 항만 나누지 말고 둘째 항도 똑같이 단항식으로 나누어야 합니다.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-010",
+    "unit": "poly_muldiv",
+    "expression": "(6*x^2+9*x)/(3*x)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-010"
+  },
+  {
+    "id": "PM-33",
+    "stem": "다음 식을 전개하여 정리하시오. $8x(11x+12)$",
+    "answer": "88*x^2 + 96*x",
+    "answer_kind": "expression",
+    "hint1": "괄호 앞의 $8x$를 괄호 안의 두 항에 모두 곱해 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-013",
+    "unit": "poly_muldiv",
+    "expression": "8*x*(11*x+12)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0017",
+      "M0561"
+    ],
+    "cand_id": "R2A-013"
+  },
+  {
+    "id": "PM-34",
+    "stem": "다음 식을 계산하여 정리하시오. $(18b^2+27b)\\div9b$",
+    "answer": "2*b+3",
+    "answer_kind": "expression",
+    "hint1": "다항식의 각 항을 나누는 단항식으로 각각 나누어 정리해야 한다.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-019",
+    "unit": "poly_muldiv",
+    "expression": "(18*b^2+27*b)/(9*b)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-019"
+  },
+  {
+    "id": "PM-35",
+    "stem": "다음 식을 전개하여 정리하시오. $7a(2a+9)$",
+    "answer": "14*a^2+63*a",
+    "answer_kind": "expression",
+    "hint1": "괄호 밖의 $7a$를 괄호 안의 두 항에 각각 곱해 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-022",
+    "unit": "poly_muldiv",
+    "expression": "7*a*(2*a+9)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0561",
+      "M0017"
+    ],
+    "cand_id": "R2A-022"
+  },
+  {
+    "id": "PM-36",
+    "stem": "다음 식을 계산하여 정리하시오. $(12x^2+20x) \\div 4x$",
+    "answer": "3*x + 5",
+    "answer_kind": "expression",
+    "hint1": "분수 꼴로 바꾸어 각 항을 $4x$로 나누어 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-034",
+    "unit": "poly_muldiv",
+    "expression": "(12*x^2 + 20*x)/(4*x)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-034"
+  },
+  {
+    "id": "PM-37",
+    "stem": "$2x(3x+5)$를 전개하여 정리하시오.",
+    "answer": "6*x^2 + 10*x",
+    "answer_kind": "expression",
+    "hint1": "괄호 앞의 $2x$를 괄호 안의 모든 항에 각각 곱하세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-037",
+    "unit": "poly_muldiv",
+    "expression": "2*x*(3*x+5)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0017"
+    ],
+    "cand_id": "R2A-037"
+  },
+  {
+    "id": "PM-38",
+    "stem": "$(14m^2 + 21m) \\div 7m$를 계산하여 정리하시오.",
+    "answer": "2*m + 3",
+    "answer_kind": "expression",
+    "hint1": "분모의 $7m$을 괄호 안의 두 항에 각각 나누어 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-040",
+    "unit": "poly_muldiv",
+    "expression": "(14*m^2 + 21*m)/(7*m)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-040"
+  },
+  {
+    "id": "PM-39",
+    "stem": "$(12x^3-8x^2)÷4x$를 계산하여 정리하시오.",
+    "answer": "3*x^2-2*x",
+    "answer_kind": "expression",
+    "hint1": "나눗셈은 다항식의 각 항을 단항식으로 나누어야 해요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-002",
+    "unit": "poly_muldiv",
+    "expression": "(12*x^3-8*x^2)/(4*x)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-002"
+  },
+  {
+    "id": "PM-40",
+    "stem": "$-3x(2x-5)$를 전개하여 정리하시오.",
+    "answer": "-6*x^2+15*x",
+    "answer_kind": "expression",
+    "hint1": "음수를 분배할 때는 괄호 안 모든 항의 부호가 바뀌어요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-005",
+    "unit": "poly_muldiv",
+    "expression": "-3*x*(2*x-5)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0018",
+      "M0017"
+    ],
+    "cand_id": "R2A-005"
+  },
+  {
+    "id": "PM-41",
+    "stem": "가로의 길이가 $5x$인 직사각형 모양의 밭의 넓이가 $15x^3+10x^2$일 때, 이 밭의 세로의 길이를 나타내는 식을 구하시오.",
+    "answer": "3*x^2+2*x",
+    "answer_kind": "expression",
+    "hint1": "다항식을 단항식으로 나눌 때는 다항식의 각 항을 각각 단항식으로 나누어야 합니다.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-008",
+    "unit": "poly_muldiv",
+    "expression": "(15*x^3+10*x^2)/(5*x)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563",
+      "M0016"
+    ],
+    "cand_id": "R2A-008"
+  },
+  {
+    "id": "PM-42",
+    "stem": "다음 식을 계산하여 정리하시오. $(30a^3-25a^2+15a)\\div5a$",
+    "answer": "6*a^2-5*a+3",
+    "answer_kind": "expression",
+    "hint1": "나누는 단항식을 분모로 두고 다항식의 각 항을 각각 나누어야 한다.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-017",
+    "unit": "poly_muldiv",
+    "expression": "(30*a^3-25*a^2+15*a)/(5*a)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-017"
+  },
+  {
+    "id": "PM-43",
+    "stem": "넓이가 $8x^3-12x^2+4x$인 직사각형 모양의 종이가 있다. 가로의 길이가 $4x$일 때, 세로의 길이를 구하시오.",
+    "answer": "2*x^2-3*x+1",
+    "answer_kind": "expression",
+    "hint1": "각 항을 $4x$로 나눌 때 계수는 계수끼리, 문자는 문자끼리 나누어 정리해 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-029",
+    "unit": "poly_muldiv",
+    "expression": "(8*x^3-12*x^2+4*x)/(4*x)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-029"
+  },
+  {
+    "id": "PM-44",
+    "stem": "다음 식을 계산하여 정리하시오. $(10x^3-25x^2) \\div 5x$",
+    "answer": "2*x^2 - 5*x",
+    "answer_kind": "expression",
+    "hint1": "나눗셈을 각 항에 나누어 계산해 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-032",
+    "unit": "poly_muldiv",
+    "expression": "(10*x^3 - 25*x^2)/(5*x)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563",
+      "M0016"
+    ],
+    "cand_id": "R2A-032"
+  },
+  {
+    "id": "PM-45",
+    "stem": "다음 식을 계산하여 정리하시오. $6a(2a-3b)$",
+    "answer": "12*a^2 - 18*a*b",
+    "answer_kind": "expression",
+    "hint1": "분배법칙으로 $6a$를 괄호 안의 두 항에 각각 곱해 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-035",
+    "unit": "poly_muldiv",
+    "expression": "6*a*(2*a - 3*b)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0561",
+      "M0017"
+    ],
+    "cand_id": "R2A-035"
+  },
+  {
+    "id": "PM-46",
+    "stem": "$(12x^3y - 8x^2y^2) \\div 4xy$를 계산하여 정리하시오.",
+    "answer": "3*x^2 - 2*x*y",
+    "answer_kind": "expression",
+    "hint1": "다항식의 각 항을 $4xy$로 각각 나누어 정리하세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-038",
+    "unit": "poly_muldiv",
+    "expression": "(12*x^3*y - 8*x^2*y^2)/(4*x*y)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-038"
+  },
+  {
+    "id": "PM-47",
+    "stem": "가로의 길이가 $6x^2$, 세로의 길이가 $4x-5y$인 직사각형 모양의 화단이 있다. 이 화단의 넓이를 전개하여 정리하시오.",
+    "answer": "24*x^3 - 30*x^2*y",
+    "answer_kind": "expression",
+    "hint1": "단항식을 괄호 안의 각 항에 빠짐없이 곱하고, 같은 문자끼리 곱할 때 지수가 어떻게 변하는지 확인해 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-041",
+    "unit": "poly_muldiv",
+    "expression": "6*x^2*(4*x - 5*y)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0561",
+      "M0017"
+    ],
+    "cand_id": "R2A-041"
+  },
+  {
+    "id": "PM-48",
+    "stem": "다음 식을 계산하여 정리하시오. $(28x^3 - 21x^2 + 14x) \\div 7x$",
+    "answer": "4*x^2 - 3*x + 2",
+    "answer_kind": "expression",
+    "hint1": "세 항을 각각 $7x$로 나누었는지 확인하고, 남은 항들을 함부로 하나로 합치지 않도록 주의하세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-044",
+    "unit": "poly_muldiv",
+    "expression": "(28*x^3 - 21*x^2 + 14*x) / (7*x)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563",
+      "M0016"
+    ],
+    "cand_id": "R2A-044"
+  },
+  {
+    "id": "PM-49",
+    "stem": "다음 식을 간단히 하시오. $(16y^2+24y)\\div(8y)$",
+    "answer": "2*y+3",
+    "answer_kind": "expression",
+    "hint1": "다항식의 각 항을 단항식으로 나누어 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-047",
+    "unit": "poly_muldiv",
+    "expression": "(16*y^2+24*y)/(8*y)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-047"
+  },
+  {
+    "id": "PM-50",
+    "stem": "다음 식을 계산하시오. $(12a^3b-8a^2b^2+4ab) \\div 4ab$",
+    "answer": "3*a^2 - 2*a*b + 1",
+    "answer_kind": "expression",
+    "hint1": "괄호 안의 세 항을 모두 $4ab$로 각각 나눈 뒤, 계수는 계수끼리 문자는 문자끼리 간단히 한다.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-059",
+    "unit": "poly_muldiv",
+    "expression": "(12*a^3*b - 8*a^2*b^2 + 4*a*b)/(4*a*b)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-059"
+  },
+  {
+    "id": "PM-51",
+    "stem": "다음 식을 전개하여 정리하시오. $-4x(3x-7)$",
+    "answer": "-12*x^2+28*x",
+    "answer_kind": "expression",
+    "hint1": "음수 단항식을 괄호 안의 두 항에 각각 곱할 때, 각 항의 부호가 어떻게 되는지 하나씩 따져 보자.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-065",
+    "unit": "poly_muldiv",
+    "expression": "-4*x*(3*x-7)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0018",
+      "M0017"
+    ],
+    "cand_id": "R2A-065"
+  },
+  {
+    "id": "PM-52",
+    "stem": "다음 식을 전개하여 정리하시오. $4x^2(3x-5)$",
+    "answer": "12*x^3-20*x^2",
+    "answer_kind": "expression",
+    "hint1": "괄호 밖의 단항식을 괄호 안 각 항에 빠짐없이 곱한 뒤, 같은 문자의 지수를 더해 보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-071",
+    "unit": "poly_muldiv",
+    "expression": "4*x^2*(3*x-5)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0561",
+      "M0017"
+    ],
+    "cand_id": "R2A-071"
+  },
+  {
+    "id": "PM-53",
+    "stem": "$2x(3x+1)-4x(x-2)$를 전개하여 정리하시오.",
+    "answer": "2*x^2+10*x",
+    "answer_kind": "expression",
+    "hint1": "빼는 쪽 다항식 전체의 부호를 바꾸어 괄호를 풀어야 해요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-003",
+    "unit": "poly_muldiv",
+    "expression": "2*x*(3*x+1)-4*x*(x-2)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0562",
+      "M0017",
+      "M0016"
+    ],
+    "cand_id": "R2A-003"
+  },
+  {
+    "id": "PM-54",
+    "stem": "$2x(3x-5y)-4y(x-2y)$를 전개하여 동류항끼리 정리하시오.",
+    "answer": "6*x^2-14*x*y+8*y^2",
+    "answer_kind": "expression",
+    "hint1": "각각의 곱셈을 먼저 전개한 뒤, 빼는 쪽 식의 모든 항의 부호를 바꾸어 더해야 한다는 점을 확인하세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-006",
+    "unit": "poly_muldiv",
+    "expression": "2*x*(3*x-5*y)-4*y*(x-2*y)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0562",
+      "M0018"
+    ],
+    "cand_id": "R2A-006"
+  },
+  {
+    "id": "PM-55",
+    "stem": "$(8a^3b-12a^2b^2)\\div(4ab)-3a(a-2b)$를 계산하여 정리하시오.",
+    "answer": "-a^2+3*a*b",
+    "answer_kind": "expression",
+    "hint1": "나눗셈을 먼저 계산한 다음, 뺄셈 기호 뒤의 식 전체의 부호를 바꾸어 더하는지 다시 살펴보세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-009",
+    "unit": "poly_muldiv",
+    "expression": "(8*a^3*b-12*a^2*b^2)/(4*a*b)-3*a*(a-2*b)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0562",
+      "M0563"
+    ],
+    "cand_id": "R2A-009"
+  },
+  {
+    "id": "PM-56",
+    "stem": "다음 식을 나누어 정리하시오. $(27x^3y^2 - 18x^2y^3 + 9xy^4) ÷ (9xy)$",
+    "answer": "3*x^2*y - 2*x*y^2 + y^3",
+    "answer_kind": "expression",
+    "hint1": "분모의 $9xy$를 분자의 각 항에 각각 나누어야 해요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-012",
+    "unit": "poly_muldiv",
+    "expression": "(27*x^3*y^2 - 18*x^2*y^3 + 9*x*y^4)/(9*x*y)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0563"
+    ],
+    "cand_id": "R2A-012"
+  },
+  {
+    "id": "PM-57",
+    "stem": "다음 식을 전개하여 정리하시오. $-16x^2(17x^2 - 19x + 21)$",
+    "answer": "-272*x^4 + 304*x^3 - 336*x^2",
+    "answer_kind": "expression",
+    "hint1": "음수를 곱할 때는 괄호 안 각 항의 부호가 어떻게 바뀌는지 확인하세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-015",
+    "unit": "poly_muldiv",
+    "expression": "-16*x^2*(17*x^2 - 19*x + 21)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0018",
+      "M0017"
+    ],
+    "cand_id": "R2A-015"
+  },
+  {
+    "id": "PM-58",
+    "stem": "다음 식을 전개하여 정리하시오. $-2x^2(5x-6y+7)$",
+    "answer": "-10*x^3+12*x^2*y-14*x^2",
+    "answer_kind": "expression",
+    "hint1": "음수 단항식을 곱할 때는 괄호 안 모든 항의 부호가 바뀌는지 확인해야 한다.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-018",
+    "unit": "poly_muldiv",
+    "expression": "-2*x^2*(5*x-6*y+7)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0018",
+      "M0017",
+      "M0561"
+    ],
+    "cand_id": "R2A-018"
+  },
+  {
+    "id": "PM-59",
+    "stem": "두 식 $5x(x+6)$과 $2x(x-9)$의 차를 계산하여 정리하시오.",
+    "answer": "3*x^2+48*x",
+    "answer_kind": "expression",
+    "hint1": "뒤에 있는 식을 뺄 때는 그 식의 모든 항의 부호가 바뀐다는 점을 먼저 확인하자.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-063",
+    "unit": "poly_muldiv",
+    "expression": "5*x*(x+6)-2*x*(x-9)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0562",
+      "M0017"
+    ],
+    "cand_id": "R2A-063"
+  },
+  {
+    "id": "PM-60",
+    "stem": "다음 식을 계산하여 정리하시오. $(10x^3-6x^2)\\div(2x)-(3x^2+9x)\\div(3x)$",
+    "answer": "5*x^2-4*x-3",
+    "answer_kind": "expression",
+    "hint1": "뒤의 나눗셈 결과 전체를 빼는 것이므로, 빼는 식의 각 항의 부호가 모두 바뀌는지 확인하세요.",
+    "concept": "[9수02-10]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-072",
+    "unit": "poly_muldiv",
+    "expression": "(10*x^3-6*x^2)/(2*x)-(3*x^2+9*x)/(3*x)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0562",
+      "M0563"
+    ],
+    "cand_id": "R2A-072"
   }
 ]

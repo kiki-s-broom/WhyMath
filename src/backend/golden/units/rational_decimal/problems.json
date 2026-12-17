@@ -1,0 +1,963 @@
+[
+  {
+    "id": "RD-01",
+    "stem": "순환소수 $0.\\dot{3}$과 유한소수 $0.33$ 중 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "1/3",
+    "answer_kind": "number",
+    "hint1": "두 수를 모두 소수점 아래 여러 자리까지 나타내어 크기를 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-001",
+    "unit": "rational_decimal",
+    "calculation": "(3-0)/9",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-001"
+  },
+  {
+    "id": "RD-02",
+    "stem": "$0.7$ 과 $0.65$ 의 차를 구하시오.",
+    "answer": "1/20",
+    "answer_kind": "number",
+    "hint1": "소수점 아래 자릿수를 맞추어 크기를 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-007",
+    "unit": "rational_decimal",
+    "calculation": "7/10-65/100",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-007"
+  },
+  {
+    "id": "RD-03",
+    "stem": "두 수 $0.\\dot{3}$과 $0.2\\dot{5}$ 중 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "1/3",
+    "answer_kind": "number",
+    "hint1": "$0.2\\dot{5}$가 $0.2555\\cdots$임을 이용하여 $0.\\dot{3}$과 크기를 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-013",
+    "unit": "rational_decimal",
+    "calculation": "3/9",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-013"
+  },
+  {
+    "id": "RD-04",
+    "stem": "순환소수 $0.\\dot{4}$를 기약분수로 나타내시오.",
+    "answer": "4/9",
+    "answer_kind": "number",
+    "hint1": "순환마디가 몇 자리인지 확인하고, 그 자릿수만큼 분모에 9를 놓는 규칙을 떠올려 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-016",
+    "unit": "rational_decimal",
+    "calculation": "4/9",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-016"
+  },
+  {
+    "id": "RD-05",
+    "stem": "두 수 $0.2\\dot{8}$과 $0.3$ 중에서 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "3/10",
+    "answer_kind": "number",
+    "hint1": "순환소수를 소수점 아래 몇 자리까지 늘여 쓰고 $0.3$과 차례로 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-019",
+    "unit": "rational_decimal",
+    "calculation": "3/10",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-019"
+  },
+  {
+    "id": "RD-06",
+    "stem": "순환소수 $0.\\dot{4}\\dot{5}$를 기약분수로 나타내시오.",
+    "answer": "5/11",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리이므로 $100x$에서 $x$를 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-025",
+    "unit": "rational_decimal",
+    "calculation": "(45-0)/99",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-025"
+  },
+  {
+    "id": "RD-07",
+    "stem": "순환소수 $0.\\dot{9}$를 기약분수로 나타내시오.",
+    "answer": "1",
+    "answer_kind": "number",
+    "hint1": "$x=0.\\dot{9}$라 하고 $10x$와 $x$의 차를 구해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-028",
+    "unit": "rational_decimal",
+    "calculation": "9/(10-1)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-028"
+  },
+  {
+    "id": "RD-08",
+    "stem": "순환소수 $0.\\dot{3}\\dot{6}$을 기약분수로 나타내시오.",
+    "answer": "4/11",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리이므로 이 소수에 100을 곱한 수와 원래 수의 차를 이용해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-031",
+    "unit": "rational_decimal",
+    "calculation": "(36-0)/99",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-031"
+  },
+  {
+    "id": "RD-09",
+    "stem": "순환소수 $0.\\dot{8}$을 분수로 나타내시오.",
+    "answer": "8/9",
+    "answer_kind": "number",
+    "hint1": "되풀이되는 숫자가 한 자리일 때, 어떤 수를 곱하면 소수 부분이 서로 같아지는지 생각해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-040",
+    "unit": "rational_decimal",
+    "calculation": "(8-0)/9",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-040"
+  },
+  {
+    "id": "RD-10",
+    "stem": "길이가 각각 $0.35$ m, $0.4$ m인 두 끈이 있다. 두 끈 중 긴 끈의 길이에서 짧은 끈의 길이를 뺀 값을 기약분수로 나타내시오.",
+    "answer": "1/20",
+    "answer_kind": "number",
+    "hint1": "소수의 크기는 자릿수가 아니라 각 자리에 있는 숫자의 값을 비교해야 합니다.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-043",
+    "unit": "rational_decimal",
+    "calculation": "4/10-35/100",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-043"
+  },
+  {
+    "id": "RD-11",
+    "stem": "순환소수 $0.\\dot{6}$을 분수로 나타내시오.",
+    "answer": "2/3",
+    "answer_kind": "number",
+    "hint1": "순환마디가 한 자리일 때는 분모가 9가 되는 것을 이용해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-052",
+    "unit": "rational_decimal",
+    "calculation": "(6-0)/(10-1)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-052"
+  },
+  {
+    "id": "RD-12",
+    "stem": "순환소수 $0.\\dot{3}$을 분수로 나타내시오.",
+    "answer": "1/3",
+    "answer_kind": "number",
+    "hint1": "순환마디가 한 자리인 순환소수는 분모가 9인 분수로 나타낼 수 있어요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-055",
+    "unit": "rational_decimal",
+    "calculation": "(3-0)/(10-1)",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-055"
+  },
+  {
+    "id": "RD-13",
+    "stem": "순환소수 $0.\\dot{2}$를 기약분수로 나타내시오.",
+    "answer": "2/9",
+    "answer_kind": "number",
+    "hint1": "순환마디가 한 자리이므로 분모를 9로 두고 분수를 만들어 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-061",
+    "unit": "rational_decimal",
+    "calculation": "2/9",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-061"
+  },
+  {
+    "id": "RD-14",
+    "stem": "순환소수 $0.\\dot{3}$과 $0.\\dot{6}$의 합을 기약분수로 나타내시오.",
+    "answer": "1",
+    "answer_kind": "number",
+    "hint1": "각 순환소수를 분수로 고친 뒤 더해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-064",
+    "unit": "rational_decimal",
+    "calculation": "3/9+6/9",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-064"
+  },
+  {
+    "id": "RD-15",
+    "stem": "두 수 $0.8$과 $0.35$ 중에서 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "4/5",
+    "answer_kind": "number",
+    "hint1": "소수점 아래 자릿수가 많은 수가 더 큰 수는 아니에요. 각 수를 분수로 고쳐 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-067",
+    "unit": "rational_decimal",
+    "calculation": "80/100",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-067"
+  },
+  {
+    "id": "RD-16",
+    "stem": "두 수 $0.9$와 $0.72$ 중에서 더 작은 수를 기약분수로 나타내시오.",
+    "answer": "18/25",
+    "answer_kind": "number",
+    "hint1": "0.9는 소수점 아래가 한 자리, 0.72는 두 자리예요. 자릿수가 아니라 값을 비교하세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-070",
+    "unit": "rational_decimal",
+    "calculation": "72/100",
+    "difficulty": 1,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-070"
+  },
+  {
+    "id": "RD-17",
+    "stem": "순환소수 $0.\\dot{6}$과 유한소수 $0.66$ 중 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "2/3",
+    "answer_kind": "number",
+    "hint1": "두 수를 모두 소수점 아래 여러 자리까지 나타내어 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-005",
+    "unit": "rational_decimal",
+    "calculation": "(6-0)/9",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-005"
+  },
+  {
+    "id": "RD-18",
+    "stem": "$0.\\dot{3} \\times 0.\\dot{6}$ 을 기약분수로 나타내시오.",
+    "answer": "2/9",
+    "answer_kind": "number",
+    "hint1": "순환소수를 분수로 고친 후 곱셈을 하세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-008",
+    "unit": "rational_decimal",
+    "calculation": "(3-0)/9*(6-0)/9",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-008"
+  },
+  {
+    "id": "RD-19",
+    "stem": "두 수 $0.4\\dot{7}$과 $0.47\\dot{3}$ 중 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "43/90",
+    "answer_kind": "number",
+    "hint1": "두 순환소수의 소수점 아래 자리를 비교하여 어느 쪽이 더 큰지 판단해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-011",
+    "unit": "rational_decimal",
+    "calculation": "(47-4)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-011"
+  },
+  {
+    "id": "RD-20",
+    "stem": "순환소수 $0.4\\dot{9}$를 기약분수로 나타내시오.",
+    "answer": "1/2",
+    "answer_kind": "number",
+    "hint1": "순환소수를 분수로 고칠 때, 순환하지 않는 부분과 순환마디를 정확히 구분해야 해.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-014",
+    "unit": "rational_decimal",
+    "calculation": "(49-4)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-014"
+  },
+  {
+    "id": "RD-21",
+    "stem": "순환소수 $0.\\dot{5}\\dot{4}$를 기약분수로 나타내시오.",
+    "answer": "6/11",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리이면 분모에 어떤 수가 오는지 먼저 확인해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-017",
+    "unit": "rational_decimal",
+    "calculation": "54/99",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-017"
+  },
+  {
+    "id": "RD-22",
+    "stem": "두 수 $\\frac{3}{8}$과 $\\frac{2}{7}$을 각각 소수로 나타내었을 때, 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "3/8",
+    "answer_kind": "number",
+    "hint1": "두 분수를 각각 소수로 나타낸 뒤, 소수점 아래 자리끼리 차례로 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-020",
+    "unit": "rational_decimal",
+    "calculation": "3/8",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-020"
+  },
+  {
+    "id": "RD-23",
+    "stem": "어떤 액체의 부피가 $0.2\\dot{3}$ L로 측정되었다. 이 부피를 기약분수로 나타내시오.",
+    "answer": "7/30",
+    "answer_kind": "number",
+    "hint1": "순환하지 않는 소수 부분이 한 자리이므로 $10x$와 $100x$를 만들어 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-023",
+    "unit": "rational_decimal",
+    "calculation": "(23-2)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-023"
+  },
+  {
+    "id": "RD-24",
+    "stem": "순환소수 $0.\\dot{5}\\dot{4}$를 기약분수로 나타내시오.",
+    "answer": "6/11",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리이므로 $x=0.\\dot{5}\\dot{4}$라 하고 $100x$를 구해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-026",
+    "unit": "rational_decimal",
+    "calculation": "54/(100-1)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-026"
+  },
+  {
+    "id": "RD-25",
+    "stem": "$0.1\\dot{6}$과 $0.17$ 중 더 큰 수에서 작은 수를 뺀 값을 구하시오.",
+    "answer": "1/300",
+    "answer_kind": "number",
+    "hint1": "두 수를 분수로 나타내어 크기를 비교한 뒤, 큰 수에서 작은 수를 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-029",
+    "unit": "rational_decimal",
+    "calculation": "(17/100)-(1/6)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-029"
+  },
+  {
+    "id": "RD-26",
+    "stem": "순환소수 $0.1\\dot{8}$을 기약분수로 나타내시오.",
+    "answer": "17/90",
+    "answer_kind": "number",
+    "hint1": "소수점 아래 첫째 자리는 순환하지 않고 둘째 자리부터 순환하므로 분모가 어떻게 되는지 확인해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-032",
+    "unit": "rational_decimal",
+    "calculation": "(18-1)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-032"
+  },
+  {
+    "id": "RD-27",
+    "stem": "순환소수 $0.2\\dot{7}\\dot{0}$을 기약분수로 나타내시오.",
+    "answer": "134/495",
+    "answer_kind": "number",
+    "hint1": "순환하지 않는 부분이 한 자리이고 순환마디가 두 자리일 때 분모가 무엇이 되는지 생각해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-035",
+    "unit": "rational_decimal",
+    "calculation": "(270-2)/990",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-035"
+  },
+  {
+    "id": "RD-28",
+    "stem": "순환소수 $0.\\dot{5}\\dot{7}$을 기약분수로 나타내시오.",
+    "answer": "19/33",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리인 순환소수의 분모는 99입니다.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-044",
+    "unit": "rational_decimal",
+    "calculation": "57/99",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-044"
+  },
+  {
+    "id": "RD-29",
+    "stem": "순환소수 $0.2\\dot{4}$를 기약분수로 나타내시오.",
+    "answer": "11/45",
+    "answer_kind": "number",
+    "hint1": "순환하지 않는 부분이 한 자리인지 확인하세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-050",
+    "unit": "rational_decimal",
+    "calculation": "(24 - 2)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-050"
+  },
+  {
+    "id": "RD-30",
+    "stem": "두 수 $0.2$와 $0.19$ 중 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "1/5",
+    "answer_kind": "number",
+    "hint1": "소수점 아래 자릿수가 많은 수가 항상 큰 것은 아니야. 두 수를 같은 자릿수까지 나타내어 비교해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-056",
+    "unit": "rational_decimal",
+    "calculation": "2/10",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-056"
+  },
+  {
+    "id": "RD-31",
+    "stem": "순환소수 $0.\\dot{2}\\dot{7}$을 기약분수로 나타내시오.",
+    "answer": "3/11",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리이면 분모에 9를 두 번 쓴 수를 놓는 규칙을 이용해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-059",
+    "unit": "rational_decimal",
+    "calculation": "(27-0)/99",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-059"
+  },
+  {
+    "id": "RD-32",
+    "stem": "두 수 $0.8$과 $0.79$ 중 큰 수에서 작은 수를 뺀 값을 기약분수로 나타내시오.",
+    "answer": "1/100",
+    "answer_kind": "number",
+    "hint1": "소수점 아래 자릿수가 많다고 해서 항상 큰 수는 아니에요. 각 수를 분수로 고쳐 크기를 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-062",
+    "unit": "rational_decimal",
+    "calculation": "8/10-79/100",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-062"
+  },
+  {
+    "id": "RD-33",
+    "stem": "순환소수 $0.\\dot{1}2\\dot{3}$를 기약분수로 나타내시오.",
+    "answer": "41/333",
+    "answer_kind": "number",
+    "hint1": "순환마디가 세 자리이므로 분모를 999로 두고 분수를 만들어 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-065",
+    "unit": "rational_decimal",
+    "calculation": "123/999",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-065"
+  },
+  {
+    "id": "RD-34",
+    "stem": "순환소수 $0.1\\dot{4}\\dot{5}$를 기약분수로 나타내시오.",
+    "answer": "8/55",
+    "answer_kind": "number",
+    "hint1": "소수점 아래에서 되풀이되지 않는 부분과 순환마디를 구분한 뒤, 순환마디의 길이만큼 10을 거듭제곱한 수를 곱해 두 식을 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-071",
+    "unit": "rational_decimal",
+    "calculation": "(145-1)/990",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-071"
+  },
+  {
+    "id": "RD-35",
+    "stem": "순환소수 $0.5\\dot{8}$을 기약분수로 나타내시오.",
+    "answer": "53/90",
+    "answer_kind": "number",
+    "hint1": "소수점 아래 어느 자리부터 같은 숫자가 되풀이되는지 확인하고, 순환마디의 길이를 먼저 구해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-074",
+    "unit": "rational_decimal",
+    "calculation": "(58-5)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-074"
+  },
+  {
+    "id": "RD-36",
+    "stem": "어떤 용액의 부피가 $0.\\dot{8}\\dot{1}$ L이고, 그중 $0.\\dot{5}\\dot{4}$ L를 덜어냈다. 남은 부피를 기약분수로 나타내시오.",
+    "answer": "3/11",
+    "answer_kind": "number",
+    "hint1": "두 순환소수를 각각 분수로 고친 뒤 분모가 같은지 확인하고 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-075",
+    "unit": "rational_decimal",
+    "calculation": "81/99-54/99",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-075"
+  },
+  {
+    "id": "RD-37",
+    "stem": "순환소수 $0.2\\dot{7}$을 기약분수로 나타내면?",
+    "answer": "5/18",
+    "answer_kind": "number",
+    "hint1": "순환소수를 분수로 고칠 때, 순환하지 않는 부분을 빼는 식을 세워 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-076",
+    "unit": "rational_decimal",
+    "calculation": "(27-2)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-076"
+  },
+  {
+    "id": "RD-38",
+    "stem": "두 수 $0.6\\dot{7}$과 $0.7$ 중 더 큰 수를 기약분수로 나타내면?",
+    "answer": "7/10",
+    "answer_kind": "number",
+    "hint1": "순환소수를 분수로 고친 후 두 수의 크기를 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-080",
+    "unit": "rational_decimal",
+    "calculation": "7/10",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-080"
+  },
+  {
+    "id": "RD-39",
+    "stem": "순환소수 $0.3\\dot{6}\\dot{8}$을 기약분수로 나타내시오.",
+    "answer": "73/198",
+    "answer_kind": "number",
+    "hint1": "소수점 아래에서 반복되는 부분이 어디부터 어디까지인지 먼저 표시해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-081",
+    "unit": "rational_decimal",
+    "calculation": "((368-3)/5)/(990/5)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-081"
+  },
+  {
+    "id": "RD-40",
+    "stem": "두 수 $0.58\\dot{3}$과 $0.6$ 중 더 큰 수를 기약분수로 나타내시오.",
+    "answer": "3/5",
+    "answer_kind": "number",
+    "hint1": "두 수의 소수점 아래 자리를 맞추어 비교해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-082",
+    "unit": "rational_decimal",
+    "calculation": "(6/2)/(10/2)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-082"
+  },
+  {
+    "id": "RD-41",
+    "stem": "순환소수 $0.\\dot{1}\\dot{2}\\dot{3}$을 기약분수로 나타내시오.",
+    "answer": "41/333",
+    "answer_kind": "number",
+    "hint1": "순환마디가 몇 자리인지 확인하고, 분모에 9를 몇 개 쓸지 생각해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-083",
+    "unit": "rational_decimal",
+    "calculation": "((123-0)/3)/(999/3)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-083"
+  },
+  {
+    "id": "RD-42",
+    "stem": "순환소수 $0.4\\dot{5}$를 기약분수로 나타내시오.",
+    "answer": "41/90",
+    "answer_kind": "number",
+    "hint1": "순환하지 않는 부분과 순환마디를 구분하여 분자를 만들어 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-084",
+    "unit": "rational_decimal",
+    "calculation": "(45-4)/90",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-084"
+  },
+  {
+    "id": "RD-43",
+    "stem": "순환소수 $0.\\dot{3}\\dot{6}$을 기약분수로 나타내시오.",
+    "answer": "4/11",
+    "answer_kind": "number",
+    "hint1": "순환마디의 길이에 따라 분모에 9를 몇 개 놓을지 정해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-085",
+    "unit": "rational_decimal",
+    "calculation": "((36-0)/9)/(99/9)",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-085"
+  },
+  {
+    "id": "RD-44",
+    "stem": "다음 순환소수를 분수로 고치시오: $0.\\dot{1}\\dot{2}$",
+    "answer": "4/33",
+    "answer_kind": "number",
+    "hint1": "순환소수의 분수로 고치기 위해서는 전체 수에서 순환하지 않는 부분을 빼고, 자릿수에 맞게 9를 쓴다.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:qwen3-coder:30b:B-029",
+    "unit": "rational_decimal",
+    "calculation": "(12-0)/99",
+    "difficulty": 2,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "B-029"
+  },
+  {
+    "id": "RD-45",
+    "stem": "$0.\\dot{9} + 0.\\dot{1}\\dot{8}$ 을 기약분수로 나타내시오.",
+    "answer": "13/11",
+    "answer_kind": "number",
+    "hint1": "순환소수를 분수로 고칠 때는 순환마디의 길이에 따라 분모를 9, 99 등으로 만듭니다.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-006",
+    "unit": "rational_decimal",
+    "calculation": "(9-0)/9+(18-0)/99",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-006"
+  },
+  {
+    "id": "RD-46",
+    "stem": "$0.\\dot{1}\\dot{2} \\div 0.\\dot{4}$ 을 기약분수로 나타내시오.",
+    "answer": "3/11",
+    "answer_kind": "number",
+    "hint1": "나누는 수의 역수를 곱하여 계산하세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-009",
+    "unit": "rational_decimal",
+    "calculation": "((12-0)/99)/((4-0)/9)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-009"
+  },
+  {
+    "id": "RD-47",
+    "stem": "순환소수 $0.2\\dot{9}$를 기약분수로 나타내시오.",
+    "answer": "3/10",
+    "answer_kind": "number",
+    "hint1": "반복되는 숫자가 무엇인지 확인하고, 순환소수를 분수로 고치는 방법을 사용하세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-012",
+    "unit": "rational_decimal",
+    "calculation": "(29-2)/90",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-012"
+  },
+  {
+    "id": "RD-48",
+    "stem": "순환소수 $0.1\\dot{2}\\dot{3}$을 기약분수로 나타내시오.",
+    "answer": "61/495",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리인 경우 분모가 어떻게 되는지 생각해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-015",
+    "unit": "rational_decimal",
+    "calculation": "(123-1)/990",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-015"
+  },
+  {
+    "id": "RD-49",
+    "stem": "순환소수 $0.3\\dot{6}$을 기약분수로 나타내시오.",
+    "answer": "11/30",
+    "answer_kind": "number",
+    "hint1": "순환하지 않는 부분이 있는 순환소수는 분자와 분모에서 각각 무엇을 빼야 하는지 생각해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-018",
+    "unit": "rational_decimal",
+    "calculation": "(36-3)/90",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-018"
+  },
+  {
+    "id": "RD-50",
+    "stem": "두 수 $0.\\dot{4}$와 $0.43$ 중 더 큰 수에서 더 작은 수를 뺀 값을 기약분수로 나타내시오.",
+    "answer": "13/900",
+    "answer_kind": "number",
+    "hint1": "$0.\\dot{4}$를 분수로 고친 뒤, 두 분수의 크기를 통분하여 비교해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-033",
+    "unit": "rational_decimal",
+    "calculation": "4/9-43/100",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0011"
+    ],
+    "cand_id": "A-033"
+  },
+  {
+    "id": "RD-51",
+    "stem": "어떤 수를 소수로 나타내었더니 $0.2\\dot{7}\\dot{9}$가 되었다. 이 수를 기약분수로 나타내시오.",
+    "answer": "277/990",
+    "answer_kind": "number",
+    "hint1": "소수점 아래에서 되풀이가 시작되는 지점을 찾고, 되풀이되지 않는 부분과 되풀이되는 부분의 자릿수를 각각 세어 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-036",
+    "unit": "rational_decimal",
+    "calculation": "(279-2)/990",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-036"
+  },
+  {
+    "id": "RD-52",
+    "stem": "순환소수 $0.1\\dot{4}\\dot{2}$을 기약분수로 나타내시오.",
+    "answer": "47/330",
+    "answer_kind": "number",
+    "hint1": "순환마디가 두 자리이므로 분모에 9가 두 개 들어가는 수를 생각해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-042",
+    "unit": "rational_decimal",
+    "calculation": "(142-1)/990",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-042"
+  },
+  {
+    "id": "RD-53",
+    "stem": "$0.\\dot{9}-0.\\dot{3}$을 계산하여 기약분수로 나타내시오.",
+    "answer": "2/3",
+    "answer_kind": "number",
+    "hint1": "순환소수를 각각 분수로 고친 뒤 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-045",
+    "unit": "rational_decimal",
+    "calculation": "9/9-3/9",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-045"
+  },
+  {
+    "id": "RD-54",
+    "stem": "순환소수 $0.12\\dot{5}$를 기약분수로 나타내시오.",
+    "answer": "113/900",
+    "answer_kind": "number",
+    "hint1": "소수점 아래에서 순환하지 않는 부분이 몇 자리인지 확인하세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-048",
+    "unit": "rational_decimal",
+    "calculation": "(125 - 12)/900",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-048"
+  },
+  {
+    "id": "RD-55",
+    "stem": "$0.\\dot{9} - 0.999$를 계산하시오.",
+    "answer": "1/1000",
+    "answer_kind": "number",
+    "hint1": "$0.\\dot{9}$가 어떤 수와 같은지 생각해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-054",
+    "unit": "rational_decimal",
+    "calculation": "(9-0)/(10-1) - 999/1000",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549",
+      "M0011"
+    ],
+    "cand_id": "A-054"
+  },
+  {
+    "id": "RD-56",
+    "stem": "순환소수 $0.1\\dot{3}$를 기약분수로 나타내시오.",
+    "answer": "2/15",
+    "answer_kind": "number",
+    "hint1": "소수점 아래에서 순환하지 않는 부분과 순환마디를 구분한 뒤, 분수를 만드는 규칙을 적용해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-057",
+    "unit": "rational_decimal",
+    "calculation": "(13-1)/90",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-057"
+  },
+  {
+    "id": "RD-57",
+    "stem": "순환소수 $0.2\\dot{4}\\dot{5}$를 기약분수로 나타내시오.",
+    "answer": "27/110",
+    "answer_kind": "number",
+    "hint1": "소수점 아래에 순환하지 않는 부분이 있으면, 그 부분을 빼고 9와 0으로 이루어진 수를 분모로 놓는 규칙을 이용해 보자.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-060",
+    "unit": "rational_decimal",
+    "calculation": "(245-2)/990",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-060"
+  },
+  {
+    "id": "RD-58",
+    "stem": "순환소수 $0.1\\dot{2}3\\dot{4}$를 기약분수로 나타내시오.",
+    "answer": "137/1110",
+    "answer_kind": "number",
+    "hint1": "순환하지 않는 부분과 순환마디를 구분하고, 소수점을 각각 10배, 10000배 한 두 식을 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-063",
+    "unit": "rational_decimal",
+    "calculation": "(1234-1)/(10000-10)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-063"
+  },
+  {
+    "id": "RD-59",
+    "stem": "순환소수 $0.4\\dot{7}\\dot{2}$를 기약분수로 나타내시오.",
+    "answer": "26/55",
+    "answer_kind": "number",
+    "hint1": "순환마디가 몇 자리인지 확인하고, 소수점을 오른쪽으로 옮긴 두 식을 빼 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-066",
+    "unit": "rational_decimal",
+    "calculation": "(472-4)/(1000-10)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-066"
+  },
+  {
+    "id": "RD-60",
+    "stem": "$0.3\\dot{1}\\dot{8} + 0.\\dot{4}\\dot{5}$를 기약분수로 나타내시오.",
+    "answer": "17/22",
+    "answer_kind": "number",
+    "hint1": "각 순환소수를 분수로 고친 뒤 통분하여 더해 보세요.",
+    "concept": "[9수01-06]",
+    "source": "pipeline:deepseek/deepseek-v4.1-flash:A-069",
+    "unit": "rational_decimal",
+    "calculation": "(318-3)/(1000-10) + (45-0)/(99-0)",
+    "difficulty": 3,
+    "misconception_ids": [
+      "M0549"
+    ],
+    "cand_id": "A-069"
+  }
+]
