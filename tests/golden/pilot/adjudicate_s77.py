@@ -1,9 +1,9 @@
 """S77 AI 판정자 — 불일치 후보를 「살림/탈락」으로 판정하고, Kiki의 지난 판정과 얼마나 맞는지 잰다.
 
 실행(저장소 루트 기준 · OpenRouter 좌석 · 라우터 경유 `verify.cloud_review_call`):
-  cd src/backend && python ../../golden/pilot/adjudicate/adjudicate.py measure
+  cd src/backend && python ../../tests/golden/pilot/adjudicate_s77.py measure
     (지난 판정 대조 · 2·3단계)
-  cd src/backend && python ../../golden/pilot/adjudicate/adjudicate.py judge
+  cd src/backend && python ../../tests/golden/pilot/adjudicate_s77.py judge
     (S77 검토지 후보 판정)
 
 - 판정자는 Kiki 라벨을 보지 않는다(프롬프트에 후보 칸만 들어간다 · 블라인드).
@@ -24,7 +24,9 @@ sys.path.insert(0, str(ROOT / "src" / "backend"))
 
 from golden.content.verify import Prompt, cloud_review_call  # noqa: E402
 
-HERE = Path(__file__).resolve().parent
+HERE = (
+    ROOT / "golden" / "pilot" / "adjudicate"
+)  # 기준·판정 결과 폴더(스크립트는 lint가 덮는 tests/golden/pilot에 둔다)
 # 단원 → 답 유형별 식 칸
 FORMULA = {
     "sys_eq": "equations",
