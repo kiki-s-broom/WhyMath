@@ -298,7 +298,7 @@ def test_inequality_letter_comes_from_the_field() -> None:
 def test_every_confirmed_problem_gets_an_injection_for_p3() -> None:
     # S68: 확정 30문항은 단원 폴더에 있다(옛 `golden/data` 경로 대기 skip을 지웠다 — 파일은 S58 뒤로 늘 있다)
     problems = problem_bank.load_problems("linear_ineq")
-    assert len(problems) == 30
+    assert len(problems) == 60  # S77: 4단계 60문항(30 + 이어 붙인 30)
     for problem in problems:
         wrong = run.pick_injection(problem, "P3", 1)
         assert wrong is not None, problem["id"]

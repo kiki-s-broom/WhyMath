@@ -112,9 +112,18 @@ def _setup(tmp_path: Path) -> tuple[Path, Path]:
     (tmp_path / "regen").mkdir()
     problems = tmp_path / "problems_linear_ineq.json"
     provenance = tmp_path / "problems_linear_ineq_provenance.json"
-    problems.write_bytes(_PROBLEMS.read_bytes())
     prov: dict[str, Any] = json.loads(_PROVENANCE.read_text(encoding="utf-8"))
     prov.pop("regeneration", None)
+    # S77: 4단계가 31~60을 뒤에 이어 붙였다. 재생성은 30문항 확정 파일(3단계 스펙 count 30) 위의 일이라
+    # 이어 붙이기 전 상태(앞 30문항 · 회차 기록 없음 · `record_count` 30)를 되살려 쓴다
+    rounds = prov.pop("append_rounds", None) or []
+    before = rounds[0]["record_count_before"] if rounds else prov["record_count"]
+    rows = json.loads(_PROBLEMS.read_text(encoding="utf-8"))
+    assert before == 30 and [p["id"] for p in rows[before:]] == [
+        i for r in rounds for i in r["added_ids"]
+    ]
+    prov["record_count"] = before
+    problems.write_text(rv._dump_problems(rows[:before]), encoding="utf-8")
     provenance.write_text(json.dumps(prov, ensure_ascii=False, indent=2) + "\n", "utf-8")
     return problems, provenance
 
@@ -300,7 +309,8 @@ def test_committed_r3_failure_agrees_with_the_live_file() -> None:
     assert result["failed"][0]["id"] == _DEFECT
     assert "결과를 바꿀 수 없다" in result["kiki_review_minutes_note"]
     live = {p["id"]: p for p in json.loads(_PROBLEMS.read_text(encoding="utf-8"))}
-    assert len(live) == 30 and live[_DEFECT]["cand_id"] == "A-009"
+    # S77: 4단계가 31~60을 이어 붙여 60문항이다(결함 자리 LI-24는 그 전 30문항 안에 그대로)
+    assert len(live) == 60 and live[_DEFECT]["cand_id"] == "A-009"
     # 교체되지 않은 까닭이 기록과 같다 — 후보 넷 모두 자리의 슬롯 둘을 함께 갖지 않는다
     slots = set(live[_DEFECT]["misconception_ids"])
     cands = rv.load_candidates(run / "candidates.jsonl")

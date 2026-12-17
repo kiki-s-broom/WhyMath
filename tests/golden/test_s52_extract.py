@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ from typing import Any
 import pytest
 
 # S68: 단원별 bkt_initial(unit)·update(…, unit)를 지웠다 — 세 단원 값이 같아 core 상수가 정본
+from golden.content.review import _dump_problems
 from golden.core import mastery as core_mastery
 from golden.tutor import FAKE_PREFIX
 
@@ -34,13 +36,45 @@ _EXPECT_PICK = "SE-06,SE-09,SE-22,SE-23,SE-30"
 _FIRST_CORRECT_BKT = 0.6705882352941176
 
 
+_UNITS_DIR = _REPO / "src" / "backend" / "golden" / "units"
+
+
+def _legacy_units(root: Path) -> Path:
+    """S77: 실행 당시(30문항 은행) 단원 폴더 사본 — 추출기가 `GOLDEN_UNITS_DIR`로 읽는다.
+
+    S52 실행은 연립 30문항 은행에서 돌았다. S77이 31~60을 뒤에 이어 붙였으므로(앞 30문항은 바이트
+    그대로) 회차 기록(`append_rounds`)이 말하는 만큼 앞 문항만 CLI 직렬화기로 다시 쓰고 사이드카에서
+    회차 기록을 걷어 내 그때 은행을 되살린다. S77에 새로 생긴 단원(유리수와 순환소수)은 뺀다.
+    """
+    target = root / "legacy_units"
+    if target.is_dir():
+        return target
+    shutil.copytree(_UNITS_DIR, target, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(target / "rational_decimal")
+    for unit in sorted(target.iterdir()):
+        prov = unit / "problems_provenance.json"
+        if not prov.is_file():
+            continue
+        meta = json.loads(prov.read_text(encoding="utf-8"))
+        rounds = meta.pop("append_rounds", None)
+        if not rounds:
+            continue
+        before = rounds[0]["record_count_before"]
+        rows = json.loads((unit / "problems.json").read_text(encoding="utf-8"))
+        # 회차 기록이 실제 파일과 맞는다 — 뒤 문항이 회차마다 더한 ID 그대로다
+        assert [p["id"] for p in rows[before:]] == [i for r in rounds for i in r["added_ids"]]
+        meta["record_count"] = before
+        (unit / "problems.json").write_text(_dump_problems(rows[:before]), encoding="utf-8")
+        prov.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
+
+
 def _problems() -> list[dict[str, Any]]:
-    data = json.loads(
-        (_REPO / "src" / "backend" / "golden" / "units" / "sys_eq" / "problems.json").read_text(
-            "utf-8"
-        )
-    )  # S68R1: 단원 폴더
-    return list(data["problems"] if isinstance(data, dict) else data)
+    # S77: 실행 당시 은행 = 단원 폴더 파일의 앞 30문항(31~60은 S77이 이어 붙였다)
+    data = json.loads((_UNITS_DIR / "sys_eq" / "problems.json").read_text("utf-8"))  # S68R1
+    rows = list(data["problems"] if isinstance(data, dict) else data)
+    assert [p["id"] for p in rows[:30]] == [f"SE-{n:02d}" for n in range(1, 31)]
+    return rows[:30]
 
 
 def _row(persona: str, problem: dict[str, Any], correct: bool = True) -> dict[str, Any]:
@@ -151,6 +185,8 @@ def _extract(
         "PYTHONPATH": str(_BACKEND),
         "GOLDEN_SIM_SEED_DIR": str(seed_dir),
         "PATH": "/usr/bin:/bin",
+        # S77: 추출기는 실행 당시(30문항) 은행으로 검산한다 — 지금 60문항 은행이 아니다
+        "GOLDEN_UNITS_DIR": str(_legacy_units(tmp_path)),
     }
     if provenance is not None:
         env["GOLDEN_S52_PROVENANCE"] = str(provenance)

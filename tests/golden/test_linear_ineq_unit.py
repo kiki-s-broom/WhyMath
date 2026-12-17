@@ -128,7 +128,7 @@ def test_range_does_not_change_other_answer_kinds() -> None:
 
 
 def test_every_confirmed_answer_is_a_range_and_matches_itself() -> None:
-    assert len(LI) == 30
+    assert len(LI) == 60  # S77: 4단계 60문항(30 + 이어 붙인 30)
     flip = str.maketrans({"<": ">", ">": "<"})
     for problem in LI.values():
         assert problem["answer_kind"] == "range" and problem["unit"] == _UNIT
@@ -157,7 +157,12 @@ def test_answer_file_matches_injector_now() -> None:
     assert head["count"] == len(head["answers"]) == 81
     assert not (_REPO / head["file"]).exists()
     rows = [[pid, m, w] for pid, pairs in answer_table(_UNIT).items() for m, w in pairs]
-    assert rows == [[r["problem_id"], r["mis_id"], r["wrong_answer"]] for r in head["answers"]]
+    # S77: 스냅숏은 옛 30문항(LI-01~LI-30)의 표다 — 그 문항의 행은 전건 그대로이고 표 맨 앞에 있다.
+    # 새 문항(LI-31~)의 행은 그 뒤에 이어지며 test_every_wrong_answer_is_wrong_…이 오답인지 본다
+    legacy = {f"LI-{n:02d}" for n in range(1, 31)}
+    want = [[r["problem_id"], r["mis_id"], r["wrong_answer"]] for r in head["answers"]]
+    assert [r for r in rows if r[0] in legacy] == want
+    assert rows[: len(want)] == want
 
 
 def test_every_wrong_answer_is_wrong_and_matches_its_first_id() -> None:
@@ -170,7 +175,9 @@ def test_every_wrong_answer_is_wrong_and_matches_its_first_id() -> None:
             first = next(m for m, w in pairs if grade.is_correct({**problem, "answer": w}, wrong))
             assert match_misconception(problem, wrong) == first, (problem_id, mis_id)
             checked += 1
-    assert checked == 81
+    # S77: 지금 표 전체(60문항)는 167행이다 — 그중 옛 30문항 행은 스냅숏과 같은 81행
+    assert checked == 167
+    assert sum(len(pairs) for pid, pairs in table.items() if int(pid[3:]) <= 30) == 81
     # 정답은 어떤 오개념에도 잡히지 않는다
     assert all(match_misconception(p, p["answer"]) is None for p in LI.values())
 

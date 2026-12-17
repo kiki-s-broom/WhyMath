@@ -53,8 +53,10 @@ def test_user_prompt_matches_old_for_every_problem(unit: str) -> None:
     problems = read_problems(spec.root)
     assert problems
     frozen = _SNAPSHOT["units"][unit]["prompts"]
-    assert set(frozen) == {p["id"] for p in problems}  # 스냅숏 문항 = 지금 문항
-    for problem in problems:
+    # S77: 스냅숏은 옛 30문항 위에서 떴다 — 그 문항들은 파일 맨 앞에 같은 순서로 남아 있어야 한다
+    legacy, fresh = problems[: len(frozen)], problems[len(frozen) :]
+    assert {p["id"] for p in legacy} == set(frozen)  # 스냅숏 문항 = 옛 문항 전부
+    for problem in legacy:
         for n in range(5):  # 0턴 · 마지막 되묻기(2턴) · 상한 넘김(4턴 — 최근 3턴만)
             history = _history(n)
             want = frozen[problem["id"]][n]
@@ -62,6 +64,14 @@ def test_user_prompt_matches_old_for_every_problem(unit: str) -> None:
             # 서버 경로(`golden.tutor.build_user_prompt` — 옛 모양 문항 · 단원은 `unit_of`)도 같다
             served = facade.build_user_prompt(as_problem(problem), history, _STUDENT_TEXT)
             assert served == want
+    # S77: 새 문항(31~)은 스냅숏 값이 없다 — 서버 경로가 core와 같은 프롬프트를 만들고, 그 프롬프트가
+    # 그 단원 용어 줄과 학생 입력을 실제로 담는지 본다
+    for problem in fresh:
+        for n in range(5):
+            history = _history(n)
+            got = core.build_user_prompt(spec, problem, history, _STUDENT_TEXT)
+            assert facade.build_user_prompt(as_problem(problem), history, _STUDENT_TEXT) == got
+            assert core.glossary(spec) in got and _STUDENT_TEXT in got, problem["id"]
 
 
 def test_only_one_unit_slot_in_template() -> None:

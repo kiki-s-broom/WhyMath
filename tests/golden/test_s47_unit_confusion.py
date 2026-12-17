@@ -206,7 +206,8 @@ def test_runner_unit_choices_and_mixed_bank() -> None:
     # S68: 단원은 폴더 이름 순(`load_all`) — 옛 표 순(linear_fn·sys_eq·linear_ineq)에서 순서만 바뀌었다
     assert run.unit_choices() == (*load_all(), "mixed")  # S73: 폴더가 늘면 는다
     # S64R: 혼합 은행 = 단원 폴더 전부의 30문항씩(DESIGN 3절 · 넷째 단원부터 혼합에 든다)
-    assert len(run.session_bank("mixed")) == 30 * len(load_all())
+    # S77: 단원마다 문항 수가 다르다(4단계 60 · 일차함수 30) — 혼합 은행 = 단원 폴더 문항 전부
+    assert len(run.session_bank("mixed")) == sum(len(problems.load_problems(u)) for u in load_all())
     assert set(run.session_bank("sys_eq")) == {p["id"] for p in problems.load_problems("sys_eq")}
 
 

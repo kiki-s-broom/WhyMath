@@ -20,6 +20,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 from fractions import Fraction
@@ -28,6 +29,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from golden.content.review import _dump_problems
 from golden.core.contract import read_problems
 from golden.core.loader import load_all
 
@@ -43,7 +45,42 @@ _HEAD = "a" * 40
 _ENGINES = ("legacy", "core")
 _UNITS = ("linear_fn", "sys_eq", "linear_ineq")
 _PERSONAS = list(student.PERSONAS)
-_BANK = {u: read_problems(load_all()[u].root) for u in _UNITS}
+# S77: 실행 당시 은행 = 단원마다 앞 30문항(연립·부등식의 31~60은 S77이 뒤에 이어 붙였다)
+_BANK = {u: read_problems(load_all()[u].root)[:30] for u in _UNITS}
+assert all(len(b) == 30 for b in _BANK.values())
+
+
+_UNITS_DIR = _BACKEND / "golden" / "units"
+
+
+def _legacy_units(root: Path) -> Path:
+    """S77: 실행 당시(30문항 은행) 단원 폴더 사본 — 추출기가 `GOLDEN_UNITS_DIR`로 읽는다.
+
+    과거 실행은 단원마다 30문항 은행에서 돌았다. S77이 31~60을 뒤에 이어 붙였으므로(앞 30문항은 바이트
+    그대로) 회차 기록(`append_rounds`)이 말하는 만큼 앞 문항만 CLI 직렬화기로 다시 쓰고 사이드카에서
+    회차 기록을 걷어 내 그때 은행을 되살린다. S77에 새로 생긴 단원(유리수와 순환소수)은 뺀다.
+    """
+    target = root / "legacy_units"
+    if target.is_dir():
+        return target
+    shutil.copytree(_UNITS_DIR, target, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(target / "rational_decimal")
+    for unit in sorted(target.iterdir()):
+        prov = unit / "problems_provenance.json"
+        if not prov.is_file():
+            continue
+        meta = json.loads(prov.read_text(encoding="utf-8"))
+        rounds = meta.pop("append_rounds", None)
+        if not rounds:
+            continue
+        before = rounds[0]["record_count_before"]
+        rows = json.loads((unit / "problems.json").read_text(encoding="utf-8"))
+        # 회차 기록이 실제 파일과 맞는다 — 뒤 문항이 회차마다 더한 ID 그대로다
+        assert [p["id"] for p in rows[before:]] == [i for r in rounds for i in r["added_ids"]]
+        meta["record_count"] = before
+        (unit / "problems.json").write_text(_dump_problems(rows[:before]), encoding="utf-8")
+        prov.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return target
 
 
 def _tutor(n: int) -> dict[str, Any]:
@@ -167,6 +204,8 @@ def _root(tmp_path: Path, **per_run: dict[str, Any]) -> Path:
 def _extract(tmp_path: Path, root: Path, *extra: str) -> tuple[int, str]:
     out = tmp_path / "summary.txt"
     env = dict(os.environ, PYTHONPATH=str(_BACKEND), PYTHONUTF8="1")
+    # S77: 추출기는 실행 당시(30문항) 은행으로 검산한다 — 지금 60문항 은행이 아니다
+    env["GOLDEN_UNITS_DIR"] = str(_legacy_units(tmp_path))
     proc = subprocess.run(
         [sys.executable, str(_SCRIPT), str(root), str(out), *extra],
         capture_output=True,
@@ -653,6 +692,8 @@ def test_allow_fake_reads_fake_runs_but_never_passes(tmp_path: Path) -> None:
 @pytest.mark.parametrize("args", [[], ["only-one"], ["a", "b", "c"]])
 def test_usage_exit_2(tmp_path: Path, args: list[str]) -> None:
     env = dict(os.environ, PYTHONPATH=str(_BACKEND), PYTHONUTF8="1")
+    # S77: 추출기는 실행 당시(30문항) 은행으로 검산한다 — 지금 60문항 은행이 아니다
+    env["GOLDEN_UNITS_DIR"] = str(_legacy_units(tmp_path))
     proc = subprocess.run(
         [sys.executable, str(_SCRIPT), *args],
         capture_output=True,

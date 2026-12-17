@@ -21,9 +21,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from golden.content.review import _dump_problems
 from golden.content.spec import REPO_ROOT, load_spec
 from golden.eval import misconception as mc
-from golden.problems import load_problems
+from golden.problems import is_correct, load_problems
 
 from golden.content import generate as gen
 from golden.content import review as rv
@@ -47,6 +48,37 @@ def _rel(path: Path) -> str:
     return path.resolve().relative_to(REPO_ROOT).as_posix()
 
 
+def _before_append_sha(problems_path: Path, provenance_path: Path) -> tuple[str, str]:
+    """S77: 이어 붙이기(`review --append`) 전 문항 파일·사이드카 글의 sha256.
+
+    S77이 문항 31~60을 뒤에 이어 붙이고 사이드카에 `append_rounds`를 더했다(`record_count`도 늘었다).
+    이어 붙이기는 앞 문항을 바이트 그대로 두므로, 회차 기록이 말하는 만큼 앞 문항만 CLI 직렬화기로 다시
+    쓰고 사이드카에서 회차 기록을 걷어 내면 스냅숏을 뜰 때의 글이 된다. 이어 붙인 적이 없으면 지금 글.
+    """
+    rows = json.loads(problems_path.read_text(encoding="utf-8"))
+    meta = json.loads(provenance_path.read_text(encoding="utf-8"))
+    rounds = meta.pop("append_rounds", None)
+    if not rounds:
+        return _sha(problems_path), _sha(provenance_path)
+    before = rounds[0]["record_count_before"]
+    # 회차 기록이 실제 파일과 맞는다 — 뒤 문항이 회차마다 더한 ID 그대로이고 수도 맞다
+    assert [p["id"] for p in rows[before:]] == [i for r in rounds for i in r["added_ids"]]
+    assert meta["record_count"] == len(rows) == rounds[-1]["record_count_after"]
+    meta["record_count"] = before
+    prov_text = json.dumps(meta, ensure_ascii=False, indent=2) + "\n"
+    return (
+        hashlib.sha256(_dump_problems(rows[:before]).encode("utf-8")).hexdigest(),
+        hashlib.sha256(prov_text.encode("utf-8")).hexdigest(),
+    )
+
+
+def _legacy_ids(unit: str) -> list[str]:
+    """S77: 스냅숏이 본 옛 30문항 ID(파일 순서) — 은행이 자라도 맨 앞에 같은 순서로 남는다."""
+    ids = list(_T2["units"][unit]["match"])
+    assert [p["id"] for p in load_problems(unit)][: len(ids)] == ids
+    return ids
+
+
 # ── ① T2 매칭 ────────────────────────────────────────────────────────────────
 
 
@@ -68,19 +100,41 @@ def test_answer_table_rows_match_snapshot(unit: str) -> None:
     want: dict[str, list[list[str]]] = {}
     for row in _T2["units"][unit]["answers"]:
         want.setdefault(row["problem_id"], []).append([row["mis_id"], row["wrong_answer"]])
-    got = {pid: [list(pair) for pair in pairs] for pid, pairs in mc.answer_table(unit).items()}
+    table = mc.answer_table(unit)
+    # S77: 스냅숏은 옛 30문항에서 떴다 — 옛 문항의 행은 전건 그대로 견준다
+    legacy = set(_legacy_ids(unit))
+    got = {pid: [list(pair) for pair in pairs] for pid, pairs in table.items() if pid in legacy}
     assert got == want
+    # S77: 새 문항(31~)의 행도 표에 들어왔고, 그 틀린 답은 채점기가 실제로 오답이라 한다
+    problems = {p["id"]: p for p in load_problems(unit)}
+    fresh = set(problems) - legacy
+    assert set(table) - legacy <= fresh
+    for pid in set(table) - legacy:
+        for _mis_id, wrong in table[pid]:
+            assert not is_correct(problems[pid], wrong), (pid, wrong)
+    assert not fresh or set(table) - legacy  # 새 문항이 있으면 새 행도 실제로 있다
 
 
 @pytest.mark.parametrize("unit", sorted(_T2["units"]))
 def test_match_misconception_matches_snapshot(unit: str) -> None:
     snapshot: dict[str, dict[str, Any]] = _T2["units"][unit]["match"]
     problems = {p["id"]: p for p in load_problems(unit)}
-    assert set(snapshot) == set(problems)
+    # S77: 스냅숏 문항 = 옛 30문항(은행 맨 앞) — 그 문항은 전건 그대로 견준다
+    assert list(snapshot) == _legacy_ids(unit)
     for pid, cases in snapshot.items():
         for text, want in cases.items():
             assert mc.match_misconception(problems[pid], text) == want, (pid, text)
             assert mc.match_misconception(problems[pid], text, unit) == want, (pid, text)
+    # S77: 새 문항(31~) — 스냅숏과 같은 꼴의 입력(정답 · 「모르겠어요」 · 표의 틀린 답 전부)으로 같은 성질을
+    # 본다: 정답·모르겠어요는 None, 표의 틀린 답은 그 문항 표에 있는 오개념 ID로 잡힌다
+    table = mc.answer_table(unit)
+    for pid in set(problems) - set(snapshot):
+        problem = problems[pid]
+        assert mc.match_misconception(problem, problem["answer"]) is None, pid
+        assert mc.match_misconception(problem, "모르겠어요", unit) is None, pid
+        listed = {mis_id for mis_id, _ in table.get(pid, ())}
+        for _mis_id, wrong in table.get(pid, ()):
+            assert mc.match_misconception(problem, wrong, unit) in listed, (pid, wrong)
 
 
 # ── ② 지표 단원 혼동 ─────────────────────────────────────────────────────────
@@ -140,7 +194,9 @@ def test_regen_inputs_match_snapshot(unit: str) -> None:
     assert snap["unit_problems_path"] == f"golden/data/problems_{unit}.json"
     assert _rel(problems_path) == f"{_UNITS_REL}/{unit}/problems.json"
     assert not (REPO_ROOT / snap["unit_problems_path"]).exists()
-    assert _sha(problems_path) == snap["unit_problems_sha256"]
+    # S77: 31~60을 이어 붙였다 — 이어 붙이기 전 글(옛 30문항)이 바이트까지 스냅숏과 같다
+    provenance_path = rv.unit_paths(spec).provenance
+    assert _before_append_sha(problems_path, provenance_path)[0] == snap["unit_problems_sha256"]
     targets = gen.load_regen_targets(problems_path, list(snap["regen_targets"]))
     assert {
         t.problem_id: {"difficulty": t.difficulty, "misconception_ids": list(t.misconception_ids)}
@@ -173,7 +229,10 @@ def test_regen_and_review_paths_match_snapshot(unit: str) -> None:
         assert _rel(getattr(paths, key)) == moved[key], key
         if moved[key] != old:
             assert not (REPO_ROOT / old).exists(), old
-    assert _sha(paths.provenance) == snap["review_provenance_sha256"]
+    # S77: 이어 붙이기가 사이드카에 회차 기록만 더했다 — 걷어 낸 글이 스냅숏과 같다
+    assert (
+        _before_append_sha(paths.problems, paths.provenance)[1] == snap["review_provenance_sha256"]
+    )
 
 
 def test_committed_r1_record_files_match_snapshot() -> None:

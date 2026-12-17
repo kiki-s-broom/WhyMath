@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from golden.core import loader
+from golden.core import grade, loader
 from golden.core.contract import UnitSpec, read_problems
 from golden.core.sim import errors as core
 
@@ -59,6 +59,21 @@ def _outcome(call: object) -> object:
     return [result.text, result.op_code, result.misconception_id]
 
 
+def _split_legacy(spec: UnitSpec, frozen_ids: object) -> tuple[list[dict], list[dict]]:
+    """S77: 단원 파일을 (스냅숏이 본 옛 문항, 그 뒤에 이어 붙은 새 문항)으로 나눈다.
+
+    스냅숏은 옛 30문항 위에서 떴다. S77이 문항 31~60을 뒤에 이어 붙였으므로 옛 문항은 파일 맨 앞에
+    같은 순서로 남아 있어야 하고(그래야 비교가 정확하다), 새 문항은 스냅숏과 견줄 수 없으니 따로 돌려준다.
+    """
+    problems = read_problems(spec.root)
+    ids = set(frozen_ids)  # type: ignore[call-overload]
+    legacy = problems[: len(ids)]
+    assert {p["id"] for p in legacy} == ids  # 옛 문항이 하나도 빠지지 않고 파일 맨 앞에 있다
+    fresh = problems[len(ids) :]
+    assert not ids & {p["id"] for p in fresh}  # 새 문항은 옛 ID를 다시 쓰지 않는다
+    return legacy, fresh
+
+
 def _all_inputs() -> list[str]:
     """스냅숏이 돌린 입력 목록(세 단원 표의 ID 정렬 + 표에 없는 입력 셋)."""
     inputs: list[str] = _SNAPSHOT["inputs"]
@@ -89,16 +104,33 @@ def test_every_problem_every_input_matches_old(unit: str) -> None:
     inputs = _all_inputs()
     compared = made = 0
     frozen = _SNAPSHOT["units"][unit]["inject"]
-    for problem in read_problems(spec.root):
+    # S77: 스냅숏은 옛 30문항만 안다 — 옛 문항은 전건 그대로 견주고, 새 문항은 아래에서 따로 본다
+    legacy, fresh = _split_legacy(spec, frozen)
+    for problem in legacy:
         for mis_id in inputs:
             want = frozen[problem["id"]][mis_id]
             got = _outcome(lambda: core.inject(spec, problem, mis_id))  # noqa: B023 — 바로 부른다
             assert got == want, (problem["id"], mis_id)
             compared += 1
             made += isinstance(got, list)
-    assert compared == len(read_problems(spec.root)) * len(inputs)
-    assert set(frozen) == {p["id"] for p in read_problems(spec.root)}  # 스냅숏 문항 = 지금 문항
+    assert compared == len(legacy) * len(inputs)
+    assert set(frozen) == {p["id"] for p in legacy}  # 스냅숏 문항 = 옛 문항 전부
     assert made > 0  # 틀린 답을 실제로 만들었다(전부 None이면 비교가 공허하다)
+
+    # S77: 새 문항(31~) — 스냅숏 값은 없지만 같은 성질을 본다. ①옛 문항 전부에서 ValueError였던 입력
+    # (어느 표에도 없는 오타)은 새 문항에서도 ValueError ②만든 틀린 답은 채점기가 실제로 오답이라 한다
+    always_error = {m for m in inputs if all(frozen[p["id"]][m] == "ValueError" for p in legacy)}
+    assert always_error >= {"M9999", "op01"}  # 오타 입력이 실제로 들어 있다
+    fresh_made = 0
+    for problem in fresh:
+        for mis_id in inputs:
+            got = _outcome(lambda: core.inject(spec, problem, mis_id))  # noqa: B023 — 바로 부른다
+            if mis_id in always_error:
+                assert got == "ValueError", (problem["id"], mis_id)
+            elif isinstance(got, list):
+                assert not grade.is_correct(spec, problem, got[0]), (problem["id"], mis_id)
+                fresh_made += 1
+    assert not fresh or fresh_made > 0  # 새 문항이 있으면 틀린 답도 실제로 만들었다
 
 
 @pytest.mark.parametrize("unit", sorted(_UNITS))
@@ -106,25 +138,44 @@ def test_topic_misconception_matches_old(unit: str) -> None:
     spec = _UNITS[unit]
     picked = 0
     frozen = _SNAPSHOT["units"][unit]["topic"]
-    for problem in read_problems(spec.root):
+    legacy, fresh = _split_legacy(spec, frozen)  # S77: 스냅숏은 옛 30문항만 안다
+    for problem in legacy:
         want = frozen[problem["id"]]
         assert core.topic_misconception(spec, problem) == want, problem["id"]
         picked += want is not None
     assert picked > 0
+    # S77: 새 문항의 주제 오개념도 같은 규칙 — 문항 칸에 있고 그 단원 표에 있는 첫 ID(또는 None)
+    table = set(core.inputs_for(spec))
+    for problem in fresh:
+        got = core.topic_misconception(spec, problem)
+        listed = [m for m in problem.get("misconception_ids", []) if m in table]
+        assert got == (listed[0] if listed else None), problem["id"]
 
 
 @pytest.mark.parametrize("unit", sorted(_UNITS))
 def test_answer_rows_match_committed_matching_table(unit: str) -> None:
     spec = _UNITS[unit]
     committed = _T2_SNAPSHOT[unit]
-    rows = core.answer_rows(spec, read_problems(spec.root))
+    # S77: 커밋본 표는 옛 30문항으로 만들었다 — 옛 문항으로 만든 행이 그 표와 전건 같다
+    legacy, fresh = _split_legacy(spec, _SNAPSHOT["units"][unit]["inject"])
+    rows = core.answer_rows(spec, legacy)
     assert rows == committed["answers"]
     assert len(rows) == committed["count"] > 0
+    # S77: 단원 파일 전체로 만든 표는 옛 표로 시작하고, 이어지는 새 행도 전부 실제 오답이다
+    full = core.answer_rows(spec, read_problems(spec.root))
+    assert full[: len(rows)] == rows
+    by_id = {p["id"]: p for p in fresh}
+    for row in full[len(rows) :]:
+        assert not grade.is_correct(spec, by_id[row["problem_id"]], row["wrong_answer"]), row
 
 
 def test_matching_tables_total_253_rows() -> None:
     # DESIGN 2절 — 지금 파일 셋(70 · 102 · 81행)과 같은지 S64가 확인한다
-    total = sum(len(core.answer_rows(s, read_problems(s.root))) for s in _UNITS.values())
+    # S77: 253행은 옛 30문항 표의 합이다 — 스냅숏이 본 옛 문항으로만 센다
+    total = sum(
+        len(core.answer_rows(s, _split_legacy(s, _SNAPSHOT["units"][n]["inject"])[0]))
+        for n, s in _UNITS.items()
+    )
     assert total == 253
 
 
@@ -256,7 +307,7 @@ def test_rule_table_is_data_only() -> None:
 def test_cli_counts_without_printing_answers(capsys: pytest.CaptureFixture[str]) -> None:
     assert core.main(["linear_ineq"]) == 0
     out = capsys.readouterr().out
-    assert "문항 30" in out
+    assert "문항 60" in out  # S77: linear_ineq 단원이 30 → 60문항으로 늘었다
     assert "x <" not in out and "x >" not in out  # 틀린 답 글은 찍지 않는다
 
 
