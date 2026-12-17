@@ -1,0 +1,2 @@
+{"seat": "A", "batch": 2, "prompt_hash": "c4bfb86e9348", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-12-15T05:49:44+00:00"}
+{"seat": "A", "batch": 3, "prompt_hash": "31342db46bb5", "reason": "호출 실패 — TimeoutError", "raw_head": "", "at": "2026-12-15T05:51:44+00:00"}

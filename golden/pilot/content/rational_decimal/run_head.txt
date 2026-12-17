@@ -1,0 +1,8 @@
+S76_UNIT rational_decimal
+S76_HEAD eee6dc0f1c04e27ff73b8a748ece9482d39387d3
+S76_FILES candidates_sha256=9323548e5f0066bd7c388b5a9e5e7240b4bf69ec3ccf0d1a0ba93a36c4478d22 candidates_lines=175 report_sha256=55a02f192ce89d3060ac73cdd67e06005ae17805ee08ef635e7ff2277e51e183 review_log_lines=180 review_errors=4 generate_rejects=3
+PIPELINE_START spec=C:\Users\kiki\Desktop\__AI\WhyMath-cal\golden\pilot\content\spec_rational_decimal.yaml unit=rational_decimal answer_type=number spec_hash=217314ab2e9f out_dir=C:\Users\kiki\Desktop\__AI\content-s76\rational_decimal n_per_seat=90 round=1
+GEN_DONE seat=A model=deepseek/deepseek-v4.1-flash method=llm spec_version=1 spec_hash=217314ab2e9f requested=90 written=85 calls=20 rejected_batches=3 extra_dropped=0 non_object_items=0 tokens_in=24531 tokens_out=154782 tokens_unknown_calls=0 elapsed_s=1316.2 stopped_early=no
+GEN_DONE seat=B model=qwen3-coder:30b method=llm spec_version=1 spec_hash=217314ab2e9f requested=90 written=90 calls=30 rejected_batches=0 extra_dropped=0 non_object_items=0 tokens_in=43521 tokens_out=12731 tokens_unknown_calls=0 elapsed_s=184.2 stopped_early=no
+VERIFY_DONE candidates=175 v1_fail=56 v2_fail=10 v3_fail=19 reached_v4=90 consensus=14 disagree=71 reject=5 yield=0.08 auto_pass=0.1556 disagree_rate=0.7889 tok_A=72234/12295 err_A=1 tok_B=76158/7065 err_B=3 stopped_after=v4
+PIPELINE_DONE gen_A=0 gen_B=0 candidates=175 verify=0 exit=0
