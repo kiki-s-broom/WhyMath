@@ -1,0 +1,52 @@
+# [4단계 S77 홀드아웃 · golden/pilot/content/holdout] 사전·사후 평가용 추가 후보(난이도 1·2만) — 학습 스펙 golden/pilot/content/spec_rational_decimal.yaml 사본에서
+# count·difficulty만 바꿨다(Kiki 결정 2026-12-17 「추가 생성으로 학습 300 유지」 · 홀드아웃 = 학습 문항과 겹치지 않는 단원당 8문항).
+# [4단계 S76 · golden/pilot/content] 새 단원 — golden/content/spec_rational_decimal.yaml(S76 정본 · 이미 60문항)과 값이 같은 사본이다(지시서 폴더 배치 「golden/pilot/content/ spec 5개」 · 4단계 실행은 이 폴더의 다섯 파일만 읽는다).
+# 4단계 문항 스펙 — 중2 유리수와 순환소수 · 다섯 번째 콘텐츠 확장 단원 (S76 · 2026-12-14 · 하네스 GOLD-49 · 인용 F-Q3)
+# 앞 단원 스펙(spec_counting_cases.yaml · S71R)의 모양을 그대로 따른다. 문항 예시는 넣지 않는다. 바꾸면 spec_version을 올린다.
+#
+# S76 당시(2026-12-14) 이 스펙은 파이프라인으로 돌릴 수 없었다(S76 보고 3절 · core/CONTRACT.md 「4단계 S76 갭」):
+#   답 유형 number의 생성·V2 검사가 경우의 수 전용(자연수 + 자연수와 +·-·* 만 쓴 계산)이었다.
+# S76G(2026-12-15)부터 solution_domain: rational을 읽는다 — 답은 정수 또는 기약분수, calculation은 정수와
+#   +·-·*·/·괄호만 쓴 계산(golden.content.number_answer 「해 영역 두 가지」 · 생성 지시·V2·V4 낱말·확정 재검산 공통).
+spec_version: 3               # S77 홀드아웃 — count 8 · 난이도 1·2만(4/4) · 그 밖의 칸은 4단계 학습 스펙(spec_version 2)과 같다
+unit: rational_decimal
+unit_name_ko: 유리수와 순환소수
+grade: 중2
+id_prefix: RD-               # 문항 ID 접두(RD-01~RD-60)
+
+# 성취기준(2022 개정 · data/corpus/standards_v1/standards.json `2022_9수_01_06`에서 원문 확인 · S76)
+# 지시서가 함께 제안한 [9수01-07]은 원문이 「제곱근의 뜻과 성질 … 대소 관계」(중3 범위)라 넣지 않았다.
+standards:
+  - code: "[9수01-06]"
+    statement: "순환소수의 뜻을 알고, 유리수와 순환소수의 관계를 설명할 수 있다."
+
+answer_type: number          # 답은 유리수 하나(분수 꼴) — 조사표 src/backend/golden/core/ANSWER_TYPES.md
+count: 8
+difficulty:                  # 1 기본 · 2 표준 · 3 응용 (지시서 S76 할 일 3 · 16/28/16)
+  1: 4
+  2: 4
+solution_domain: rational    # 정답은 유리수 하나 — 기약분수 또는 정수(순환소수 답은 분수로 고쳐 쓴다)
+notation:
+  repeating: "\\dot"         # 순환마디 표기 — 본문에서 LaTeX \dot{}(첫·끝 숫자 위 점)
+misconception_coverage: 1    # 문항당 연계 오개념 최소 1개(golden/data/misconceptions_rational_decimal.json의 mis_id)
+misconceptions_path: golden/data/misconceptions_rational_decimal.json
+
+style:
+  max_chars: 180
+  situations: original_only
+  numbers: randomized
+
+# 저작권 레일 — 2단계 spec_sys_eq.yaml의 다섯 줄 그대로(앞 단원 스펙과 같다 · 지시서 「forbidden 2단계 그대로」)
+forbidden:
+  - "실존 인물·학교·상표·지명 같은 고유명사를 쓰지 않는다"
+  - "검정 교과서·EBS·평가원 기출·학원/인강 교재의 예제 문장과 상황문을 재현하거나 변형하지 않는다(\"다음 연립방정식을 푸시오\" 같은 정형 지시문은 허용)"
+  - "특정 출판사 교재·문제은행의 계수·상수 조합을 쓰지 않는다"
+  - "그림·그래프가 있어야 풀리는 문항은 내지 않는다(텍스트와 LaTeX만)"
+  - "문항 하나에 소문항을 둘 이상 두지 않는다"
+
+# 재현 방지 대조군 — 저장소에 유리수·순환소수 문제은행이 없다(data/corpus/problem_bank_* 41개 판정일 실측) · 키를 두지 않으면 기본 대조군을 쓴다
+
+provenance:
+  license: WHYMATH_GENERATED
+  source_type: 자체생성
+  generation_type: FULLY_GENERATED
