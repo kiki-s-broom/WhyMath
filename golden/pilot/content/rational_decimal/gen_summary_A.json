@@ -1,0 +1,23 @@
+{
+  "seat": "A",
+  "gen_model": "deepseek/deepseek-v4.1-flash",
+  "generation_method": "llm",
+  "spec_version": 1,
+  "spec_hash": "217314ab2e9f",
+  "requested": 90,
+  "written": 85,
+  "calls": 20,
+  "rejected_batches": 3,
+  "extra_items_dropped": 0,
+  "non_object_items": 0,
+  "input_tokens": 24531,
+  "output_tokens": 154782,
+  "tokens_unknown_calls": 0,
+  "elapsed_s": 1316.25,
+  "reject_reasons": [
+    "호출 실패 — TimeoutError",
+    "호출 실패 — TimeoutError",
+    "호출 실패 — TimeoutError"
+  ],
+  "stopped_early": ""
+}
