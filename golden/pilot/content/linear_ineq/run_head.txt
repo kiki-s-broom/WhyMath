@@ -1,0 +1,8 @@
+S76_UNIT linear_ineq
+S76_HEAD eee6dc0f1c04e27ff73b8a748ece9482d39387d3
+S76_FILES candidates_sha256=b6da74a4af03801a58de683b30a30bda1eadf221908c0f69cdae03ccc7c4bc67 candidates_lines=132 report_sha256=f9741e2cda464b5486173d44ca432ab5e2058cbb235a6e7cf5e5c129b7062905 review_log_lines=196 review_errors=1 generate_rejects=18
+PIPELINE_START spec=C:\Users\kiki\Desktop\__AI\WhyMath-cal\golden\pilot\content\spec_linear_ineq.yaml unit=linear_ineq answer_type=range spec_hash=01a54497984d out_dir=C:\Users\kiki\Desktop\__AI\content-s76\linear_ineq n_per_seat=90 round=2
+GEN_DONE seat=A model=deepseek/deepseek-v4.1-flash method=llm spec_version=2 spec_hash=01a54497984d requested=90 written=90 calls=18 rejected_batches=0 extra_dropped=0 non_object_items=0 tokens_in=33606 tokens_out=133520 tokens_unknown_calls=0 elapsed_s=697.5 stopped_early=no
+GEN_DONE seat=B model=qwen3-coder:30b method=llm spec_version=2 spec_hash=01a54497984d requested=90 written=42 calls=32 rejected_batches=18 extra_dropped=0 non_object_items=0 tokens_in=60311 tokens_out=14301 tokens_unknown_calls=0 elapsed_s=208.8 stopped_early=no
+VERIFY_DONE candidates=132 v1_fail=5 v2_fail=14 v3_fail=15 reached_v4=98 consensus=30 disagree=67 reject=1 yield=0.2273 auto_pass=0.3061 disagree_rate=0.6837 tok_A=128171/12203 err_A=1 tok_B=135949/6960 err_B=0 stopped_after=v4
+PIPELINE_DONE gen_A=0 gen_B=0 candidates=132 verify=0 exit=0
