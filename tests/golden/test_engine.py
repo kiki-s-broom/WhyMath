@@ -235,7 +235,24 @@ def test_pick_order_matches_legacy_snapshot(
     for cursor in _CURSORS:
         b, pb, tb = new.pick(session_unit, cursor)
         if len(members) == 1:
-            assert [b.problem["id"], b.unit, pb, tb] == frozen[cursor], cursor
+            # S77: 스냅숏은 옛 30문항 은행에서 떴다(문항 수 = 스냅숏 4번째 칸). 은행이 60문항으로 자란
+            # 단원은 커서 30 이상에서 새 문항(31~)이 나오므로 행을 그대로 견줄 수 없다. 대신 ①스냅숏이
+            # 「커서 % 옛 문항 수 자리의 옛 문항」 규칙 그대로임을 확인하고 ②지금 엔진이 같은 규칙을
+            # 지금 은행 크기로 따르는지 본다 ③은행이 그대로인 단원(일차함수)은 행 전체가 스냅숏과 같다
+            ids = [p["id"] for p in read_problems(load_all()[session_unit].root)]
+            old_n, now_n = frozen[0][3], len(ids)
+            assert old_n <= now_n
+            assert frozen[cursor] == [ids[cursor % old_n], session_unit, cursor % old_n, old_n]
+            assert [b.problem["id"], b.unit, pb, tb] == [
+                ids[cursor % now_n],
+                session_unit,
+                cursor % now_n,
+                now_n,
+            ], cursor
+            if cursor < old_n:
+                assert [b.problem["id"], b.unit, pb] == frozen[cursor][:3], cursor
+            if old_n == now_n:
+                assert [b.problem["id"], b.unit, pb, tb] == frozen[cursor], cursor
         else:
             # S64R(DESIGN 3절): 혼합 구성원이 단원 폴더 전부(폴더 이름 순)가 되어 옛 표 순서 스냅숏과
             # 갈린다 — 규칙(커서 % N 단원 · 커서 // N 위치)을 단원 하나짜리 pick(위에서 스냅숏 대조)로 맞춘다

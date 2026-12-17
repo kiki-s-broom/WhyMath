@@ -59,7 +59,14 @@ def test_ninety_cases_cover_every_problem_of_the_frozen_units() -> None:
         assert unit in _SPECS, unit
         ids_now = [p["id"] for p in read_problems(_SPECS[unit].root)]
         ids_frozen = [c["problem_id"] for c in _CASES if c["unit"] == unit]
-        assert ids_frozen == ids_now, unit  # 30문항 전부 · 문항 파일 순서 그대로
+        assert len(ids_frozen) == 30, unit
+        # S77: 스냅숏은 옛 30문항 전부를 문항 파일 순서 그대로 덮는다. 연립·부등식은 31~60을 뒤에 이어
+        # 붙여 60문항이 됐으므로(일차함수는 30 그대로) 옛 30문항이 파일 맨 앞에 같은 순서로 남았는지 본다
+        assert ids_frozen == ids_now[: len(ids_frozen)], unit
+        assert len(ids_now) == (30 if unit == "linear_fn" else 60), unit
+        # S77: 스냅숏이 덮지 못하는 새 문항(31~)도 채점기가 자기 정답 칸을 정답으로 받는다
+        for problem in read_problems(_SPECS[unit].root)[len(ids_frozen) :]:
+            assert core_grade.is_correct(_SPECS[unit], problem, problem["answer"]), problem["id"]
 
 
 def test_each_case_has_one_correct_variant_and_one_wrong() -> None:

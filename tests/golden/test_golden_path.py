@@ -21,7 +21,9 @@ client = TestClient(app)
 # S59: 세 번째 단원(일차부등식 · 답 유형 range)을 더해 e2e 3단원
 # S73: 단원 = 폴더(`load_all`)에서 자동 발견 — 폴더가 늘면 e2e가 는다. 접두는 첫 문항 ID(`LF-01` → `LF-`)
 UNITS = [
-    (u, read_problems(s.root)[0]["id"].split("-")[0] + "-", f"테스트학생-{u}")
+    # S77: 닉네임은 API 상한 20자(api.py `max_length=20`)에서 자른다 — 단원 이름이 긴 rational_decimal은
+    # 22자라 세션 시작이 422였다(테스트 쪽 길이 · 기존 단원 닉네임은 20자 이하라 그대로)
+    (u, read_problems(s.root)[0]["id"].split("-")[0] + "-", f"테스트학생-{u}"[:20])
     for u, s in load_all().items()
 ]
 

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from golden.content.review import _dump_problems
 from golden.core import contract, loader
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -187,13 +188,41 @@ def test_hidden_and_underscore_folders_are_skipped(tmp_path: Path) -> None:
 # ── ④ 옛 경로와 두 벌이 같다 ─────────────────────────────────────────────────
 
 
+def _before_append(unit: str) -> tuple[str, str]:
+    """S77: 이어 붙이기(`review --append`) 전의 문항 글·사이드카 글을 되살린다.
+
+    S77이 문항 31~60을 파일 뒤에 이어 붙이고 사이드카에 `append_rounds`를 더했다(`record_count`도
+    늘었다). 이어 붙이기는 앞 문항을 바이트 그대로 두고 회차 기록만 더하므로, 회차 기록이 말하는 만큼
+    앞 문항만 CLI 직렬화기로 다시 쓰고 사이드카에서 회차 기록을 걷어 내면 이어 붙이기 전 글이 된다.
+    이어 붙인 적이 없으면 지금 글을 그대로 돌려준다.
+    """
+    problems_text = (_UNITS / unit / "problems.json").read_text(encoding="utf-8")
+    prov_path = _UNITS / unit / "problems_provenance.json"
+    prov_text = prov_path.read_text(encoding="utf-8") if prov_path.is_file() else ""
+    meta = json.loads(prov_text) if prov_text else {}
+    rounds = meta.pop("append_rounds", None)
+    if not rounds:
+        return problems_text, prov_text
+    rows = json.loads(problems_text)
+    before = rounds[0]["record_count_before"]
+    # 회차 기록이 실제 파일과 맞는다 — 뒤 문항이 회차마다 더한 ID 그대로이고 수도 맞다
+    assert [p["id"] for p in rows[before:]] == [i for r in rounds for i in r["added_ids"]]
+    assert meta["record_count"] == len(rows) == rounds[-1]["record_count_after"]
+    meta["record_count"] = before
+    return (
+        _dump_problems(rows[:before]),
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+    )
+
+
 def _old_problems_text(unit: str) -> str:
     """단원 폴더 `problems.json`에서 S64가 더한 칸을 걷어 낸 글 — 옛 경로 파일과 글자까지 같아야 한다.
 
     S64(설계 `core/DESIGN.md` 1절 「개념 오개념 고르기」): 옛 주입기가 본문 유형으로 고르던 개념 오개념을
     문항 `misconception_ids` 칸으로 옮겼다(일차함수만 · 칸이 이미 있는 단원은 옛 파일 그대로).
     """
-    text = (_UNITS / unit / "problems.json").read_text(encoding="utf-8")
+    # S77: 이어 붙인 단원은 이어 붙이기 전 글(옛 30문항)로 견준다
+    text = _before_append(unit)[0]
     if unit != _DELETED_UNIT:
         return text
     rows = json.loads(text)
@@ -253,7 +282,9 @@ def test_provenance_sidecar_travels_with_generated_problems(unit: str) -> None:
     assert not old.exists()
     assert new.is_file() == (unit in _CONTENT_SNAPSHOT)
     if unit in _CONTENT_SNAPSHOT:
-        assert hashlib.sha256(new.read_bytes()).hexdigest() == (
+        # S77: 이어 붙이기가 사이드카에 회차 기록만 더했다 — 걷어 낸 글이 지우기 직전 지문과 같다
+        before = _before_append(unit)[1]
+        assert hashlib.sha256(before.encode("utf-8")).hexdigest() == (
             _CONTENT_SNAPSHOT[unit]["review_provenance_sha256"]
         )
 

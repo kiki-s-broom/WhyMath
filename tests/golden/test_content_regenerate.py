@@ -44,8 +44,19 @@ def _spec() -> Spec:
 _ARCHIVE = _REPO / "golden" / "content" / "replaced" / "SE-06_A-022.json"
 
 
+def _before_append_count() -> int:
+    """S77: 이어 붙이기 전 문항 수 — 사이드카 첫 이어 붙이기 회차의 `record_count_before`(없으면 전부)."""
+    meta = json.loads(_PROVENANCE.read_text(encoding="utf-8"))
+    rounds = meta.get("append_rounds") or []
+    return int(rounds[0]["record_count_before"]) if rounds else int(meta["record_count"])
+
+
 def _problems() -> list[dict[str, Any]]:
     data: list[dict[str, Any]] = json.loads(_PROBLEMS.read_text(encoding="utf-8"))
+    # S77: 4단계가 31~60을 뒤에 이어 붙였다. 재생성은 30문항 확정 파일(3단계 스펙 count 30) 위의 일이라
+    # 이어 붙이기 전 앞 30문항만 쓴다
+    data = data[: _before_append_count()]
+    assert len(data) == 30
     if _ARCHIVE.is_file():
         before = json.loads(_ARCHIVE.read_text(encoding="utf-8"))["problem"]
         data = [before if p["id"] == before["id"] else p for p in data]
@@ -56,6 +67,9 @@ def _provenance_before() -> dict[str, Any]:
     """교체 전 사이드카 — 회차 기록(`regeneration`) 칸을 뺀 사본."""
     data: dict[str, Any] = json.loads(_PROVENANCE.read_text(encoding="utf-8"))
     data.pop("regeneration", None)
+    # S77: 이어 붙이기 회차 기록도 뺀다(그 전 30문항 상태 · `record_count`도 그때 값)
+    data["record_count"] = _before_append_count()
+    data.pop("append_rounds", None)
     return data
 
 
@@ -603,11 +617,13 @@ def test_committed_r1_replacement_agrees_with_the_live_file() -> None:
     # 기록 안의 `regen_dir`은 쓸 때의 경로(옮기기 전) 그대로다 — 기록은 고치지 않는다
     assert result["regen_dir"] == "golden/content/regen/r1"
     live = {p["id"]: p for p in json.loads(_PROBLEMS.read_text(encoding="utf-8"))}
-    assert len(live) == 30
+    # S77: 4단계가 31~60을 이어 붙여 60문항이다 — r1 교체 자리는 그 전 30문항 안에 있다
+    assert len(live) == 60 and _before_append_count() == 30
     for item in result["replaced"]:
+        assert int(item["id"][3:]) <= 30
         assert live[item["id"]]["cand_id"] == item["new_cand_id"]
         archived = json.loads((_REPO / item["archive"]).read_text(encoding="utf-8"))
         assert archived["problem"]["id"] == item["id"]
         assert archived["problem"]["cand_id"] == item["old_cand_id"]
     meta = json.loads(_PROVENANCE.read_text(encoding="utf-8"))
-    assert meta["record_count"] == 30 and "regeneration" in meta
+    assert meta["record_count"] == len(live) and "regeneration" in meta  # S77: 60
