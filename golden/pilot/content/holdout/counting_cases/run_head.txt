@@ -1,0 +1,8 @@
+S77H_UNIT counting_cases
+S77H_HEAD 95efba8259cb5d76043b45b70d76a344d9994d0a
+S77H_FILES candidates_sha256=2214d4454b94eb30dae6c26a8cf9ffb0f0f344180ca8092b20eafc3d67805324 candidates_lines=35 report_sha256=c790ffe30152ab9d2eb2ea876181187312f9e2486f385613f1c080740ecc91b1 review_log_lines=48 review_errors=0 generate_rejects=3
+PIPELINE_START spec=C:\Users\kiki\Desktop\__AI\WhyMath-cal\golden\pilot\content\holdout\spec_counting_cases.yaml unit=counting_cases answer_type=number spec_hash=6cc89567132f out_dir=C:\Users\kiki\Desktop\__AI\content-s77h\counting_cases n_per_seat=20 round=3
+GEN_DONE seat=A model=deepseek/deepseek-v4.1-flash method=llm spec_version=3 spec_hash=6cc89567132f requested=20 written=15 calls=6 rejected_batches=3 extra_dropped=0 non_object_items=0 tokens_in=4440 tokens_out=19128 tokens_unknown_calls=0 elapsed_s=606.7 stopped_early=no
+GEN_DONE seat=B model=qwen3-coder:30b method=llm spec_version=3 spec_hash=6cc89567132f requested=20 written=20 calls=7 rejected_batches=0 extra_dropped=0 non_object_items=0 tokens_in=10196 tokens_out=3063 tokens_unknown_calls=0 elapsed_s=44.9 stopped_early=no
+VERIFY_DONE candidates=35 v1_fail=1 v2_fail=5 v3_fail=5 reached_v4=24 consensus=5 disagree=19 reject=0 yield=0.1429 auto_pass=0.2083 disagree_rate=0.7917 tok_A=21617/3875 err_A=0 tok_B=22544/1381 err_B=0 stopped_after=v4
+PIPELINE_DONE gen_A=0 gen_B=0 candidates=35 verify=0 exit=0
