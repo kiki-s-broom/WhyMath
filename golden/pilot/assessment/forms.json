@@ -1,0 +1,49 @@
+{
+  "schema": "golden.pilot.forms.v1",
+  "made_by": "S82 — python -m golden.pilot.assessment_forms (손으로 고치지 않는다)",
+  "holdout": "golden/pilot/assessment/holdout.json",
+  "holdout_sha256": "1b5b89480995de1e575809c76067d7c0b8d564daf3e6b71142c40b051d93d975",
+  "rule": "단원(holdout sources 순서)마다 난이도 1·2를 ID 순으로 줄 세워 첫째 → A, 둘째 → B · 각 10문항(5단원 × 2) · 튜터 없음 · 판정만 · 되돌아가기 없음 · 점수 0~10",
+  "overlap_check": {
+    "against": "src/backend/golden/units/*/problems.json (전 단원)",
+    "fields": [
+      "cand_id(같은 단원)",
+      "stem",
+      "식 칸 글자(같은 단원)",
+      "combo_key(같은 단원)"
+    ],
+    "learning_checked": 330,
+    "overlaps": 0
+  },
+  "assignment": {
+    "method": "sha256(salt|student_id) 첫 바이트 짝수 → AB(사전 A·사후 B), 홀수 → BA",
+    "salt": "whymath-s82-ab-order-v1",
+    "recorded_in": "golden.assessment_result.form (phase=pre 행)"
+  },
+  "forms": {
+    "A": [
+      "HRD-01",
+      "HRD-05",
+      "HCC-01",
+      "HCC-05",
+      "HLI-01",
+      "HLI-05",
+      "HPM-01",
+      "HPM-05",
+      "HSE-01",
+      "HSE-05"
+    ],
+    "B": [
+      "HRD-02",
+      "HRD-06",
+      "HCC-02",
+      "HCC-06",
+      "HLI-02",
+      "HLI-06",
+      "HPM-02",
+      "HPM-06",
+      "HSE-02",
+      "HSE-06"
+    ]
+  }
+}
