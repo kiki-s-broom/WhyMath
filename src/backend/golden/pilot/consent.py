@@ -350,6 +350,8 @@ async def onboard(body: OnboardIn) -> dict[str, object]:
         "student_id": str(student_id),
         "nickname": body.nickname,
         "guardian_consent_required": age < GUARDIAN_AGE,
+        # S82: 온보딩 다음 단계는 사전 평가 10문항(앱은 GET /golden/assessment/pending으로도 안다)
+        "next_step": "assessment_pre",
     }
 
 

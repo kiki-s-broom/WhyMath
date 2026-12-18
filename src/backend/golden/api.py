@@ -35,6 +35,9 @@ from golden.pilot import consent as pilot_consent
 from golden.pilot import health as pilot_health
 from golden.pilot import intent_shadow, mask
 
+# S82 사전·사후 평가(접두 /golden/assessment — 튜터 없음 · 판정만 · 되돌아가기 없음)
+from golden.pilot.assessment import router as pilot_assessment_router
+
 logger = logging.getLogger(__name__)
 
 # 한 문제에서 쓸 수 있는 튜터 되묻기 최대 횟수(공유 계약). 튜터도 "몇 번째 되묻기인지"를
@@ -443,6 +446,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="WhyMath Golden Path", lifespan=lifespan)
 app.include_router(pilot_consent.router)  # S79: /pilot/invite · consent · onboard · withdraw
 app.include_router(router)
+app.include_router(pilot_assessment_router)  # S82: /golden/assessment/* 평가 화면 API
 # S78: 파일럿 VM 운영 — GET /golden/health(외부 체크 대상) · 점검 중 스위치(PILOT_MAINTENANCE)
 app.include_router(pilot_health.router)
 app.middleware("http")(pilot_health.maintenance_gate)
