@@ -1,0 +1,1 @@
+{"ts": "2026-12-18T14:37:15+00:00", "actor": "golden-p4/S82-runbook-guard", "action": "push_mirror_waiver", "id": "-", "head": "bff88b655e1bd5d46152e3f39f9f6f6dfafca0bc", "reason": "런북 문서 한 블록 가드 — 코드 변경 없음", "code": "other_commit", "mirror_state": "unknown", "missing_jobs": ["infra-contracts", "infra-shell", "policy-guard", "harness-integrity", "declared-unwired-audit"]}
