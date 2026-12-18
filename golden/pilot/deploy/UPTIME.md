@@ -11,5 +11,5 @@
 | 간격 | 5분 |
 | 알림 조건 | 연속 실패 2회(= 10분) 뒤 알림 |
 | 알림 채널 | UptimeRobot 휴대폰 앱 푸시(Kiki 휴대폰) |
-| 설정한 날 | (Kiki가 런북 H를 마치면 적는다) |
-| 다운 주입 확인 | (런북 H — `docker stop whymath-pilot-app` 시각 · 알림 받은 시각 · 복구 시각) |
+| 설정한 날 | 2026-12-18 (Kiki · Google 계정으로 가입 · 모니터 이름·간격은 기본값 — 간격 5분 · 연속 실패 횟수 칸은 무료 화면에 없어 기본값) |
+| 다운 주입 확인 | 2026-12-18 KST — `docker stop whymath-pilot-app` 23:03 → 휴대폰 Down 알림 23:10경 → `docker start` 23:12 · `HEALTH_HTTP=200` → Up 알림 23:15. 감지 약 7분 · 복구 감지 약 3분(Kiki 기록) |
