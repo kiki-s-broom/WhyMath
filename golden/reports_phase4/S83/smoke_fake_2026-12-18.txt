@@ -1,0 +1,17 @@
+# S83 ① 야간 스모크 로컬 재현 — 워크플로 sim-smoke 잡과 같은 명령 · 가짜 모드(GOLDEN_FAKE_LLM=1) · 2026-12-18 · 클라우드 세션 · 기준 커밋 golden-p4/S83 10b8b383(+ 워크플로 주석만 미커밋)
+# 명령(단원마다): python -m golden.sim.run --sessions 120 --personas P1,P2,P5,P7 --unit <단원> --out-dir <임시>/sim/<단원>
+# 단원 목록: python -m golden.core.loader --json
+UNITS=["counting_cases", "linear_fn", "linear_ineq", "poly_muldiv", "rational_decimal", "sys_eq"]
+UNIT=counting_cases EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=9 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=CC-01 confusion_sessions=0 confusion_turns=0 exit=0
+UNIT=linear_fn EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=33 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=LF-21 confusion_sessions=0 confusion_turns=0 exit=0
+UNIT=linear_ineq EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=0 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=LI-01 confusion_sessions=0 confusion_turns=0 exit=0
+UNIT=poly_muldiv EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=0 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=PM-09 confusion_sessions=0 confusion_turns=0 exit=0
+UNIT=rational_decimal EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=6 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=RD-21 confusion_sessions=0 confusion_turns=0 exit=0
+UNIT=sys_eq EXIT=0
+SIM_DONE mode=fake engine=core server_engine=core sessions=120 M1=0.0 M2=0.5 M3=0.0 M4=0 M5=0 skipped=0 M1_raw=0.0 new_leak_unseen=0 leak_undecidable=0 degraded_tutor_turns=0 seed_copy_fallbacks=0 worst_persona=P1 slowest_problem=SE-03 confusion_sessions=9 confusion_turns=21 exit=0
+TOTAL_SESSIONS=720 WORST_EXIT=0
