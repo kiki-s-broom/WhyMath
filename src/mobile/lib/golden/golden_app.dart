@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'assessment_screen.dart';
 import 'golden_state.dart';
 import 'nickname_screen.dart';
 import 'problem_screen.dart';
@@ -40,7 +41,12 @@ class _GoldenHome extends ConsumerWidget {
         ref.watch(goldenProvider.select((GoldenState s) => s.result != null));
     if (!started) return const NicknameScreen();
     // GP-5·GP-6: 판정이 나면 결과 화면 → "다음 문제"가 결과를 비우면 다시 문제 화면(GP-2).
-    return graded ? const ResultScreen() : const ProblemScreen();
+    final Widget learning = graded ? const ResultScreen() : const ProblemScreen();
+    // S82: 파일럿 빌드에서만 — 볼 평가(사전·사후)가 있으면 문제 화면보다 먼저 평가 화면
+    if (!kPilotAssessment) return learning;
+    final String nickname =
+        ref.watch(goldenProvider.select((GoldenState s) => s.nickname)) ?? '';
+    return AssessmentGate(nickname: nickname, child: learning);
   }
 }
 

@@ -1,4 +1,6 @@
-"""파일럿 표 3개(S79) — guardian_consent · pilot_student · report_log.
+"""파일럿 표 4개(S79 셋 + S82 하나).
+
+guardian_consent · pilot_student · report_log · assessment_result.
 
 골든 저장소(`golden/store.py`)와 같은 방식이다: Alembic 리비전 없이 첫 사용 때 create_all로
 `golden` 스키마 안에 만든다. 표를 `store.metadata`에 섞지 않고 따로 둔 이유는 골든 패스
@@ -13,12 +15,15 @@ from __future__ import annotations
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     LargeBinary,
     MetaData,
+    SmallInteger,
     Table,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -68,7 +73,7 @@ report_log = Table(
     "report_log",
     metadata,
     Column("id", BigInteger, primary_key=True, autoincrement=True),
-    Column("kind", Text, nullable=False),  # consent | invite | weekly
+    Column("kind", Text, nullable=False),  # consent | invite | weekly | daily(S82)
     Column("consent_id", UUID(as_uuid=True), nullable=True),
     Column("student_id", UUID(as_uuid=True), nullable=True),
     Column("sent_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
@@ -76,11 +81,34 @@ report_log = Table(
     Column("error_type", Text, nullable=True),
 )
 
+# S82 사전·사후 평가 1회 = 1행(학생 × 단계 pre/post 하나씩). 공유 계약 열(student_id · form ·
+# started_at · finished_at · score · item_results)에 키 `assessment_id`와 단계 `phase`를 더했다
+# — 한 학생이 두 번(사전·사후) 보므로 단계 없이는 행을 가를 수 없다.
+# `item_results`는 푼 순서대로 [{"item_id", "correct", "answered_at"}]
+# — 학생이 낸 글은 남기지 않는다(판정만 쓴다 · 자유 입력에 섞일 수 있는 개인정보를 표에 두지
+# 않는다). 길이가 곧 다음 문항 위치다.
+assessment_result = Table(
+    "assessment_result",
+    metadata,
+    Column("assessment_id", UUID(as_uuid=True), primary_key=True),
+    Column("student_id", UUID(as_uuid=True), nullable=False),
+    Column("phase", Text, nullable=False),  # pre | post
+    Column("form", Text, nullable=False),  # A | B
+    Column("started_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("finished_at", DateTime(timezone=True), nullable=True),
+    Column("score", SmallInteger, nullable=True),  # 0~10 · 끝낼 때 채운다
+    Column("item_results", JSONB, nullable=False, server_default=text("'[]'::jsonb")),
+    UniqueConstraint("student_id", "phase", name="uq_assessment_student_phase"),
+    CheckConstraint("phase in ('pre', 'post')", name="ck_assessment_phase"),
+    CheckConstraint("form in ('A', 'B')", name="ck_assessment_form"),
+    CheckConstraint("score is null or score between 0 and 10", name="ck_assessment_score"),
+)
+
 _ready = False
 
 
 async def ensure_pilot_schema() -> None:
-    """골든 스키마를 먼저 보장하고 파일럿 표 3개를 만든다(이미 있으면 건너뛴다)."""
+    """골든 스키마를 먼저 보장하고 파일럿 표 4개를 만든다(이미 있으면 건너뛴다)."""
     global _ready
     if _ready:
         return
