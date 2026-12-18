@@ -1,0 +1,704 @@
+{
+  "schema": "golden.pilot.holdout.v1",
+  "made_by": "S77(4단계 · 하네스 GOLD-49) — tests/golden/pilot/build_holdout_s77.py",
+  "rule": "단원당 8문항 · 난이도 1: 4 · 2: 4 · 학습 문항(units/*/problems.json)과 겹침 0",
+  "sources": {
+    "rational_decimal": [
+      "golden/pilot/content/holdout/rational_decimal"
+    ],
+    "counting_cases": [
+      "golden/pilot/content/counting_cases",
+      "golden/content/counting_cases",
+      "golden/pilot/content/holdout/counting_cases"
+    ],
+    "linear_ineq": [
+      "golden/pilot/content/linear_ineq/relabel_r4",
+      "golden/pilot/content/holdout/linear_ineq"
+    ],
+    "poly_muldiv": [
+      "golden/pilot/content/poly_muldiv"
+    ],
+    "sys_eq": [
+      "golden/pilot/content/sys_eq",
+      "golden/content/sys_eq"
+    ]
+  },
+  "count": 40,
+  "problems": [
+    {
+      "id": "HRD-01",
+      "stem": "순환소수 $0.\\dot{7}$을 기약분수로 나타내시오.",
+      "answer": "7/9",
+      "answer_kind": "number",
+      "hint1": "순환마디가 한 자리인 순환소수는 순환마디를 분자로, 9를 분모로 놓고 약분해 보세요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-001",
+      "unit": "rational_decimal",
+      "calculation": "7/9",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0549"
+      ],
+      "cand_id": "R2A-001"
+    },
+    {
+      "id": "HRD-02",
+      "stem": "순환소수 $0.\\dot{4}\\dot{5}$을 기약분수로 나타내시오.",
+      "answer": "5/11",
+      "answer_kind": "number",
+      "hint1": "순환마디 두 자리를 분모가 99인 분수로 고친 뒤 공약수로 나누어 약분해요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-005",
+      "unit": "rational_decimal",
+      "calculation": "45/99",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0549"
+      ],
+      "cand_id": "R2A-005"
+    },
+    {
+      "id": "HRD-03",
+      "stem": "$0.1\\dot{6}$을 분수로 나타내시오.",
+      "answer": "1/6",
+      "answer_kind": "number",
+      "hint1": "순환하지 않는 부분과 순환마디를 구분하여 분수로 고치는 방법을 떠올려 보세요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-007",
+      "unit": "rational_decimal",
+      "calculation": "(16-1)/90",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0549"
+      ],
+      "cand_id": "R2A-007"
+    },
+    {
+      "id": "HRD-04",
+      "stem": "순환소수 $0.\\dot{6}$을 기약분수로 나타내면 얼마인가?",
+      "answer": "2/3",
+      "answer_kind": "number",
+      "hint1": "순환마디가 한 자리인 순환소수는 분모를 9로 놓은 분수로 고칠 수 있어요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-011",
+      "unit": "rational_decimal",
+      "calculation": "6/9",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0549"
+      ],
+      "cand_id": "R2A-011"
+    },
+    {
+      "id": "HRD-05",
+      "stem": "순환소수 $0.3\\dot{8}$을 기약분수로 나타내시오.",
+      "answer": "7/18",
+      "answer_kind": "number",
+      "hint1": "소수점 아래 순환하지 않는 부분이 있으면, 전체 수에서 순환하지 않는 부분을 뺀 수를 분자로 놓아요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-002",
+      "unit": "rational_decimal",
+      "calculation": "(38-3)/90",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0549"
+      ],
+      "cand_id": "R2A-002"
+    },
+    {
+      "id": "HRD-06",
+      "stem": "두 수 $0.\\dot{8}$과 $0.35$ 중 더 큰 수를 기약분수로 나타내시오.",
+      "answer": "8/9",
+      "answer_kind": "number",
+      "hint1": "순환소수를 분수로 고쳐 비교하거나, 소수점 아래 자릿수를 맞추어 크기를 비교해 보세요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-004",
+      "unit": "rational_decimal",
+      "calculation": "8/9",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0011"
+      ],
+      "cand_id": "R2A-004"
+    },
+    {
+      "id": "HRD-07",
+      "stem": "$0.3$과 $0.29$의 차를 분수로 나타내시오.",
+      "answer": "1/100",
+      "answer_kind": "number",
+      "hint1": "소수점 아래 자릿수를 맞추어 두 수의 크기를 비교해 보세요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-006",
+      "unit": "rational_decimal",
+      "calculation": "(30-29)/100",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0011"
+      ],
+      "cand_id": "R2A-006"
+    },
+    {
+      "id": "HRD-08",
+      "stem": "길이가 $0.\\dot{2}\\dot{7}$ m인 리본이 있다. 이 리본의 길이를 기약분수로 나타내면 몇 m인가?",
+      "answer": "3/11",
+      "answer_kind": "number",
+      "hint1": "순환마디가 두 자리이면 분모는 9를 두 번 쓴 99가 되고, 분자는 순환마디 두 자리 수예요.",
+      "concept": "[9수01-06]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-012",
+      "unit": "rational_decimal",
+      "calculation": "27/99",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0549"
+      ],
+      "cand_id": "R2A-012"
+    },
+    {
+      "id": "HCC-01",
+      "stem": "파란색, 빨간색, 초록색 공 3개를 한 줄로 나열할 때, 첫 번째 위치에 파란색 공이 오는 경우의 수는 몇 가지인가?",
+      "answer": "2",
+      "answer_kind": "number",
+      "hint1": "첫 번째 위치에 파란색 공이 오도록 하려면, 첫 번째 자리에는 파란색 공만 올 수 있습니다.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:qwen3-coder:30b:B-010",
+      "unit": "counting_cases",
+      "calculation": "2*1*1",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0599"
+      ],
+      "cand_id": "B-010"
+    },
+    {
+      "id": "HCC-02",
+      "stem": "한 상자에 사탕 $11$개와 초콜릿 $13$개가 들어 있다. 이 중에서 사탕 하나 또는 초콜릿 하나를 고르는 경우의 수는?",
+      "answer": "24",
+      "answer_kind": "number",
+      "hint1": "사탕을 고르는 경우와 초콜릿을 고르는 경우가 동시에 일어날 수 있는지 생각해 보세요.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-070",
+      "unit": "counting_cases",
+      "calculation": "11+13",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0599"
+      ],
+      "cand_id": "R2A-070"
+    },
+    {
+      "id": "HCC-03",
+      "stem": "어느 가게에서 국수 $6$가지와 덮밥 $4$가지 중에서 $1$가지를 고르려고 한다. 고를 수 있는 경우의 수는?",
+      "answer": "10",
+      "answer_kind": "number",
+      "hint1": "국수를 고르는 경우와 덮밥을 고르는 경우가 동시에 일어나는지 따져 보세요.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R3A-003",
+      "unit": "counting_cases",
+      "calculation": "6+4",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0599"
+      ],
+      "cand_id": "R3A-003"
+    },
+    {
+      "id": "HCC-04",
+      "stem": "한 식당에서 국수 요리 8가지와 밥 요리 4가지가 있다. 이 중에서 한 가지만 주문하는 경우의 수는?",
+      "answer": "12",
+      "answer_kind": "number",
+      "hint1": "국수 요리를 주문하는 경우와 밥 요리를 주문하는 경우가 동시에 일어날 수 있는지 생각해 보세요.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R3A-013",
+      "unit": "counting_cases",
+      "calculation": "8+4",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0599"
+      ],
+      "cand_id": "R3A-013"
+    },
+    {
+      "id": "HCC-05",
+      "stem": "서로 다른 5개의 숫자 중에서 3개를 뽑아 일렬로 나열할 때, 경우의 수는 몇 가지인가?",
+      "answer": "60",
+      "answer_kind": "number",
+      "hint1": "뽑은 숫자를 일렬로 나열하므로 순서가 중요한 경우의 수를 고려해야 해요.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:qwen3-coder:30b:B-037",
+      "unit": "counting_cases",
+      "calculation": "5*4*3",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0599"
+      ],
+      "cand_id": "B-037"
+    },
+    {
+      "id": "HCC-06",
+      "stem": "서로 다른 연필 10자루와 서로 다른 지우개 9개 중에서 하나를 고르는 경우의 수를 구하시오.",
+      "answer": "19",
+      "answer_kind": "number",
+      "hint1": "연필을 고르는 경우와 지우개를 고르는 경우가 동시에 일어날 수 있는지 생각해 보세요.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-023",
+      "unit": "counting_cases",
+      "calculation": "10+9",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0599"
+      ],
+      "cand_id": "R2A-023"
+    },
+    {
+      "id": "HCC-07",
+      "stem": "한 식당에서 $A$ 코스는 국수 $2$가지 중 $1$가지와 음료 $3$가지 중 $1$가지를, $B$ 코스는 덮밥 $4$가지 중 $1$가지와 음료 $2$가지 중 $1$가지를 고르는 것이다. $A$ 코스 또는 $B$ 코스 중 하나를 고를 때, 나올 수 있는 경우의 수는?",
+      "answer": "14",
+      "answer_kind": "number",
+      "hint1": "코스 안에서는 두 가지를 함께 고르고, 코스끼리는 동시에 고를 수 없다는 점을 구분하세요.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R3A-004",
+      "unit": "counting_cases",
+      "calculation": "(2*3)+(4*2)",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0599"
+      ],
+      "cand_id": "R3A-004"
+    },
+    {
+      "id": "HCC-08",
+      "stem": "1부터 70까지의 자연수 중에서 6의 배수 또는 10의 배수인 수의 개수를 구하시오.",
+      "answer": "16",
+      "answer_kind": "number",
+      "hint1": "6의 배수와 10의 배수에 모두 속하는 수를 따로 찾아 빼야 하는지 생각해 보자.",
+      "concept": "[9수04-05]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R3A-008",
+      "unit": "counting_cases",
+      "calculation": "11+7-2",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0418"
+      ],
+      "cand_id": "R3A-008"
+    },
+    {
+      "id": "HLI-01",
+      "stem": "어떤 수 $x$의 5배에서 4를 뺀 값은 16 이상이다. 이 조건을 만족하는 $x$의 범위를 구하시오.",
+      "answer": "x >= 4",
+      "answer_kind": "range",
+      "hint1": "$-4$를 오른쪽으로 옮길 때 부호가 어떻게 되는지 확인한 뒤, 양변을 $5$로 나누어 보세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R4A-049",
+      "unit": "linear_ineq",
+      "inequality": "5*x - 4 >= 16",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0021",
+        "M0565"
+      ],
+      "cand_id": "R4A-049"
+    },
+    {
+      "id": "HLI-02",
+      "stem": "어떤 수 $x$에 7을 더한 값의 2배는 20 이상이다. 이 조건을 만족하는 $x$의 범위를 구하시오.",
+      "answer": "x >= 3",
+      "answer_kind": "range",
+      "hint1": "먼저 분배법칙으로 괄호를 풀어 일차부등식을 정리한 뒤 상수항을 옮겨 보세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R4A-064",
+      "unit": "linear_ineq",
+      "inequality": "2*(x + 7) >= 20",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0021"
+      ],
+      "cand_id": "R4A-064"
+    },
+    {
+      "id": "HLI-03",
+      "stem": "다음 부등식을 푸시오. $2x+1>7$",
+      "answer": "x > 3",
+      "answer_kind": "range",
+      "hint1": "양변에서 1을 빼서 x가 있는 항만 남겨 보세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R5A-001",
+      "unit": "linear_ineq",
+      "inequality": "2*x + 1 > 7",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0021"
+      ],
+      "cand_id": "R5A-001"
+    },
+    {
+      "id": "HLI-04",
+      "stem": "다음 부등식을 푸시오. $8x-4 \\ge 12$",
+      "answer": "x >= 2",
+      "answer_kind": "range",
+      "hint1": "양변에 4를 더한 후, x의 계수 8로 나누어 보세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R5A-005",
+      "unit": "linear_ineq",
+      "inequality": "8*x - 4 >= 12",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0021"
+      ],
+      "cand_id": "R5A-005"
+    },
+    {
+      "id": "HLI-05",
+      "stem": "일차부등식 $2(x - 3) < x + 4$를 푸시오.",
+      "answer": "x < 10",
+      "answer_kind": "range",
+      "hint1": "먼저 괄호를 풀어 좌변을 정리한 뒤 $x$를 포함한 항을 한쪽으로 모아 보세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R4A-008",
+      "unit": "linear_ineq",
+      "inequality": "2*(x - 3) < x + 4",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0021",
+        "M0565"
+      ],
+      "cand_id": "R4A-008"
+    },
+    {
+      "id": "HLI-06",
+      "stem": "다음 부등식을 푸시오. $-3x+5 \\le -7$",
+      "answer": "x >= 4",
+      "answer_kind": "range",
+      "hint1": "x의 계수가 음수이므로 양변을 음수로 나눌 때 부등호 방향이 바뀌는지 확인하세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R5A-002",
+      "unit": "linear_ineq",
+      "inequality": "-3*x + 5 <= -7",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0564",
+        "M0028"
+      ],
+      "cand_id": "R5A-002"
+    },
+    {
+      "id": "HLI-07",
+      "stem": "다음 부등식을 푸시오. $\\frac{x}{2}+3>6$",
+      "answer": "x > 6",
+      "answer_kind": "range",
+      "hint1": "양변에 2를 곱할 때 상수항 3에도 빠짐없이 곱했는지 확인하세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R5A-004",
+      "unit": "linear_ineq",
+      "inequality": "x/2 + 3 > 6",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0022"
+      ],
+      "cand_id": "R5A-004"
+    },
+    {
+      "id": "HLI-08",
+      "stem": "부등식 $-3x+5<2$를 풀어 $x$의 범위를 구하시오.",
+      "answer": "x > 1",
+      "answer_kind": "range",
+      "hint1": "양변에서 5를 빼서 $x$가 있는 항을 한쪽에 모아 보세요.",
+      "concept": "[9수02-12]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R5A-006",
+      "unit": "linear_ineq",
+      "inequality": "-3*x + 5 < 2",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0564",
+        "M0028"
+      ],
+      "cand_id": "R5A-006"
+    },
+    {
+      "id": "HPM-01",
+      "stem": "다음 식을 전개하여 정리하시오. $-7x(3x-8)$",
+      "answer": "-21*x^2 + 56*x",
+      "answer_kind": "expression",
+      "hint1": "괄호 앞의 음의 계수까지 괄호 안 두 항에 모두 분배해야 합니다.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-043",
+      "unit": "poly_muldiv",
+      "expression": "-7*x*(3*x - 8)",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0018",
+        "M0017"
+      ],
+      "cand_id": "R2A-043"
+    },
+    {
+      "id": "HPM-02",
+      "stem": "다음 식을 간단히 하시오. $(21c^2-14c)\\div(7c)$",
+      "answer": "3*c-2",
+      "answer_kind": "expression",
+      "hint1": "각 항을 $7c$로 나눈 뒤 정리하세요.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-049",
+      "unit": "poly_muldiv",
+      "expression": "(21*c^2-14*c)/(7*c)",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0563"
+      ],
+      "cand_id": "R2A-049"
+    },
+    {
+      "id": "HPM-03",
+      "stem": "다음 식을 간단히 하시오. $(36x^2 + 48x) \\div 4x$",
+      "answer": "9*x + 12",
+      "answer_kind": "expression",
+      "hint1": "분모의 단항식을 분자 다항식의 각 항에 각각 나누어 계산한다.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-052",
+      "unit": "poly_muldiv",
+      "expression": "(36*x^2 + 48*x)/(4*x)",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0563"
+      ],
+      "cand_id": "R2A-052"
+    },
+    {
+      "id": "HPM-04",
+      "stem": "다음 식을 전개하여 정리하시오. $5x(2x-3)$",
+      "answer": "10*x^2 - 15*x",
+      "answer_kind": "expression",
+      "hint1": "분배법칙을 이용해 $5x$를 괄호 안의 두 항에 각각 곱한 뒤 정리한다.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-058",
+      "unit": "poly_muldiv",
+      "expression": "5*x*(2*x - 3)",
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0017"
+      ],
+      "cand_id": "R2A-058"
+    },
+    {
+      "id": "HPM-05",
+      "stem": "$4x(3x^2-2x+5)$를 전개하여 정리하시오.",
+      "answer": "12*x^3-8*x^2+20*x",
+      "answer_kind": "expression",
+      "hint1": "단항식을 괄호 안의 각 항에 빠짐없이 곱한 뒤, 같은 문자끼리 곱할 때 지수가 어떻게 달라지는지 하나씩 확인해 보세요.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-076",
+      "unit": "poly_muldiv",
+      "expression": "4*x*(3*x^2-2*x+5)",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0561",
+        "M0017",
+        "M0016"
+      ],
+      "cand_id": "R2A-076"
+    },
+    {
+      "id": "HPM-06",
+      "stem": "$(18y^3-12y^2+6y) \\div 6y$를 계산하시오.",
+      "answer": "3*y^2-2*y+1",
+      "answer_kind": "expression",
+      "hint1": "나누는 단항식을 다항식의 모든 항에 각각 나누어야 하며, 문자를 나눌 때 지수가 어떻게 되는지 생각해 보세요.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-077",
+      "unit": "poly_muldiv",
+      "expression": "(18*y^3-12*y^2+6*y)/(6*y)",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0563",
+        "M0016"
+      ],
+      "cand_id": "R2A-077"
+    },
+    {
+      "id": "HPM-07",
+      "stem": "$(30b^4-24b^3+18b^2) \\div 6b^2$을 계산하시오.",
+      "answer": "5*b^2-4*b+3",
+      "answer_kind": "expression",
+      "hint1": "다항식의 모든 항을 $6b^2$으로 각각 나누고, 계수는 계수끼리 문자는 문자끼리 나누어 정리해 보세요.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-079",
+      "unit": "poly_muldiv",
+      "expression": "(30*b^4-24*b^3+18*b^2)/(6*b^2)",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0563",
+        "M0016"
+      ],
+      "cand_id": "R2A-079"
+    },
+    {
+      "id": "HPM-08",
+      "stem": "$9m(2m^2-4m+7)$을 전개하여 정리하시오.",
+      "answer": "18*m^3-36*m^2+63*m",
+      "answer_kind": "expression",
+      "hint1": "단항식 $9m$을 괄호 안의 세 항 각각에 곱하고, 곱한 결과에서 같은 문자의 지수를 더해 정리해 보세요.",
+      "concept": "[9수02-10]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-080",
+      "unit": "poly_muldiv",
+      "expression": "9*m*(2*m^2-4*m+7)",
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0561",
+        "M0017"
+      ],
+      "cand_id": "R2A-080"
+    },
+    {
+      "id": "HSE-01",
+      "stem": "두 수 $x$와 $y$의 합은 10이고, $x$에서 $y$를 뺀 값은 4이다. $x$와 $y$의 값을 각각 구하시오.",
+      "answer": "(7, 3)",
+      "answer_kind": "pair",
+      "hint1": "두 식을 그대로 더하면 $y$가 사라지는 것을 확인하고, 남은 식에서 $x$를 먼저 구해 보세요.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:A-028",
+      "unit": "sys_eq",
+      "equations": [
+        "x + y - 10",
+        "x - y - 4"
+      ],
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0029"
+      ],
+      "cand_id": "A-028"
+    },
+    {
+      "id": "HSE-02",
+      "stem": "다음 연립방정식을 푸시오. $2(x+y)=16$, $x-2y=-1$",
+      "answer": "(5, 3)",
+      "answer_kind": "pair",
+      "hint1": "괄호 앞의 2를 괄호 안 두 항에 모두 곱해 식을 정리해 보세요.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-034",
+      "unit": "sys_eq",
+      "equations": [
+        "2*(x + y) - 16",
+        "x - 2*y + 1"
+      ],
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0017"
+      ],
+      "cand_id": "R2A-034"
+    },
+    {
+      "id": "HSE-03",
+      "stem": "다음 연립방정식을 푸시오. $2x+y=13$, $x-y=2$",
+      "answer": "(5, 3)",
+      "answer_kind": "pair",
+      "hint1": "두 식을 변끼리 더하면 $y$가 사라지는 것을 확인해 보세요.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-037",
+      "unit": "sys_eq",
+      "equations": [
+        "2*x + y - 13",
+        "x - y - 2"
+      ],
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0029"
+      ],
+      "cand_id": "R2A-037"
+    },
+    {
+      "id": "HSE-04",
+      "stem": "다음 연립방정식을 푸시오. $3x+y=14$, $x+y=6$",
+      "answer": "(4, 2)",
+      "answer_kind": "pair",
+      "hint1": "두 식을 변끼리 빼면 $x$에 대한 일차방정식이 됩니다.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-040",
+      "unit": "sys_eq",
+      "equations": [
+        "3*x + y - 14",
+        "x + y - 6"
+      ],
+      "difficulty": 1,
+      "misconception_ids": [
+        "M0021"
+      ],
+      "cand_id": "R2A-040"
+    },
+    {
+      "id": "HSE-05",
+      "stem": "다음 연립방정식을 푸시오. $2x+3y=13$, $x+y=6$",
+      "answer": "(5, 1)",
+      "answer_kind": "pair",
+      "hint1": "한 미지수의 계수를 맞추려면 어느 식의 양변에 어떤 수를 곱해야 하는지 생각해 보세요.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-047",
+      "unit": "sys_eq",
+      "equations": [
+        "2*x + 3*y - 13",
+        "x + y - 6"
+      ],
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0566"
+      ],
+      "cand_id": "R2A-047"
+    },
+    {
+      "id": "HSE-06",
+      "stem": "다음 연립방정식을 푸시오. $2x+3y=12$, $4x-y=10$",
+      "answer": "(3, 2)",
+      "answer_kind": "pair",
+      "hint1": "한 미지수의 계수를 같게 만들기 위해 한 식에 적절한 수를 곱해 보세요.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-053",
+      "unit": "sys_eq",
+      "equations": [
+        "2*x + 3*y - 12",
+        "4*x - y - 10"
+      ],
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0566"
+      ],
+      "cand_id": "R2A-053"
+    },
+    {
+      "id": "HSE-07",
+      "stem": "어느 가게에서 한 개에 800원인 연필과 한 개에 1200원인 공책을 합쳐 15개를 팔았고, 판매 금액은 14000원이다. 판 연필의 개수를 x, 공책의 개수를 y라 할 때, 연립방정식을 세워 x와 y를 구하시오.",
+      "answer": "(10, 5)",
+      "answer_kind": "pair",
+      "hint1": "연필의 개수와 공책의 개수를 각각 x, y로 두고, 개수의 합과 금액의 합에 대한 식을 세워 보세요.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-056",
+      "unit": "sys_eq",
+      "equations": [
+        "x + y - 15",
+        "800*x + 1200*y - 14000"
+      ],
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0566",
+        "M0029"
+      ],
+      "cand_id": "R2A-056"
+    },
+    {
+      "id": "HSE-08",
+      "stem": "다음 연립방정식을 푸시오. $2(x+3)+y=11$, $3x-y=4$",
+      "answer": "(9/5, 7/5)",
+      "answer_kind": "pair",
+      "hint1": "괄호를 풀 때 괄호 앞의 수를 괄호 안의 모든 항에 곱해야 합니다.",
+      "concept": "[9수02-13]",
+      "source": "pipeline:deepseek/deepseek-v4.1-flash:R2A-059",
+      "unit": "sys_eq",
+      "equations": [
+        "2*(x + 3) + y - 11",
+        "3*x - y - 4"
+      ],
+      "difficulty": 2,
+      "misconception_ids": [
+        "M0017"
+      ],
+      "cand_id": "R2A-059"
+    }
+  ]
+}

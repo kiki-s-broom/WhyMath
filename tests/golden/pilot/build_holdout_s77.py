@@ -74,6 +74,7 @@ def select_holdout(
     spec: Any,
     keys: set[Any],
     picked: dict[int, int],
+    stems: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """`review.select`와 같은 규칙(합의 통과 → 살린 불일치 · 각각 cand_id 순 · 같은 식·힌트 누설 건너뜀).
 
@@ -91,8 +92,13 @@ def select_holdout(
             key = combo_key(cand, spec.answer_type, spec.number_domain)
             if key in keys or rv.hint_leaks_answer(cand, spec.answer_type):
                 continue
+            stem = str(cand.get("stem", "")).strip()
+            if stems is not None and stem in stems:
+                continue  # 학습 문항과 본문 글이 같다 — 겹침 검사에서 떨어질 것을 고를 때 미리 건너뛴다
             out.append(cand)
             keys.add(key)
+            if stems is not None:
+                stems.add(stem)
             picked[level] += 1
     return out
 
@@ -103,6 +109,7 @@ def pick(unit: str) -> tuple[list[dict[str, Any]], dict[int, int], list[str]]:
     learning = read_problems(load_all()[unit].root)
     keys = {combo_key(p, spec.answer_type, spec.number_domain) for p in learning}
     used_cids = {str(p.get("cand_id")) for p in learning}
+    stems = {str(p["stem"]).strip() for ps in load_all().values() for p in read_problems(ps.root)}
     picked = {lv: 0 for lv in spec.difficulty}
     chosen: list[dict[str, Any]] = []
     used: list[str] = []
@@ -112,7 +119,7 @@ def pick(unit: str) -> tuple[list[dict[str, Any]], dict[int, int], list[str]]:
         cands, consensus, saved = pool_sets(folder)
         cands = [c for c in cands if str(c["cand_id"]) not in used_cids]
         live = {str(c["cand_id"]) for c in cands}
-        new = select_holdout(cands, consensus & live, saved & live, spec, keys, picked)
+        new = select_holdout(cands, consensus & live, saved & live, spec, keys, picked, stems)
         if new:
             used.append(str(folder.relative_to(ROOT)))
         chosen += new

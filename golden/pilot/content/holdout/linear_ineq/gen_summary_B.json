@@ -1,0 +1,22 @@
+{
+  "seat": "B",
+  "gen_model": "qwen3-coder:30b",
+  "generation_method": "llm",
+  "spec_version": 3,
+  "spec_hash": "922478864909",
+  "requested": 20,
+  "written": 20,
+  "calls": 8,
+  "rejected_batches": 1,
+  "extra_items_dropped": 0,
+  "non_object_items": 0,
+  "input_tokens": 14949,
+  "output_tokens": 3240,
+  "tokens_unknown_calls": 0,
+  "elapsed_s": 48.21899999992456,
+  "reject_reasons": [
+    "파싱 실패 — JSON으로 읽지 못함(JSONDecodeError: Invalid \\escape)"
+  ],
+  "stopped_early": ""
+}
+
