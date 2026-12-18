@@ -1,0 +1,1 @@
+{"ts": "2026-12-18T15:06:28+00:00", "actor": "golden-p4/S83", "action": "push_mirror_waiver", "id": "-", "head": "5b4f051fd283c0786a09fe39dce56adf617eeb5a", "reason": "S83 착수 보고 한 파일", "code": "other_commit", "mirror_state": "unknown", "missing_jobs": ["infra-contracts", "infra-shell", "policy-guard", "harness-integrity", "declared-unwired-audit"]}
