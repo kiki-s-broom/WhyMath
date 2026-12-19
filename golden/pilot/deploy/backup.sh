@@ -10,7 +10,7 @@
 # 설정(환경변수 · 보통 golden/pilot/deploy/.env를 --env-file로 넘긴다):
 #   BACKUP_DIR              로컬 보관 폴더(기본 /var/backups/whymath-pilot)
 #   BACKUP_AGE_RECIPIENTS   age 공개키 파일(필수 — 한 줄에 하나 · 개인키는 VM에 두지 않는다)
-#   BACKUP_RCLONE_REMOTE    rclone 대상(예 gdrive:WhyMath-pilot-backups) — 필수(아래 --no-offsite 예외)
+#   BACKUP_RCLONE_REMOTE    rclone 대상(파일럿 VM 실제 값 pilot-s3:whymath-pilot-backups/backups — Lightsail 버킷) — 필수(아래 --no-offsite 예외)
 #   BACKUP_RETENTION_DAYS   보존 일수(기본 14)
 #   BACKUP_DB_CONTAINER     DB 컨테이너 이름(기본 whymath-pilot-db)
 #   AGE_BIN · RCLONE_BIN · DOCKER_BIN  바이너리 경로 덮어쓰기(테스트용)
