@@ -21,6 +21,16 @@
 # 문항 은행은 단원 폴더 + golden.core, 틀린 답 주입은 golden.core.sim.errors이고, ASGI 모드라 서버
 # (golden.api:app)도 core로 돈다(run_meta.json `engine`·`server_engine`). 가짜 LLM은 그대로다.
 # 계약 동결: tests/golden/test_sim_nightly_workflow.py.
+#
+# S83(4단계 · F-Q4): 지시서 할 일 ①이 정한 야간 수치는 「600 = 120 × 5단원 · 가짜 · CI」다.
+# 이 파일을 고친 이유 = 4단계 공통 규칙 3의 예외 ③(`.github/workflows`의 야간 스모크 수치 · S83).
+# 바꾼 것은 이 주석뿐이다 — 이 잡은 이미 「120 × 단원 수」로 돈다(matrix = 단원 로더 목록).
+# 2026-12-18 실측 단원 폴더는 여섯이다(지시서가 말한 다섯 단원 + 3단계 반복 회차의 경우의 수)라
+# 한 밤의 합계는 720이고, 지시서의 다섯 단원 600은 그 안에 다 들어 있다.
+# 다섯으로 줄이려면 빼는 단원의 이름을 여기 적어야 하는데, 그것은 위 S64R G3(단원 이름을 적지 않는다)와
+# 동결 테스트가 막는다 — 줄이지 않았다(golden/DECISIONS_AUTO.md S83 줄 · 되돌리는 법도 거기).
+# 한 단원 120세션은 그 단원의 서버 순서 처음 30문항만 돈다(60문항 단원의 31~60번은 이 스모크 밖 ·
+# golden/reports_phase4/S83/보고.md). 가짜 모드라 클라우드 LLM 호출은 0이다(비용 0).
 name: golden-sim-nightly
 
 on:
