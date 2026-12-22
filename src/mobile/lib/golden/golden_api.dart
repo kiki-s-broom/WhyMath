@@ -316,6 +316,12 @@ class GoldenApi {
     if (e.type == DioExceptionType.badResponse) {
       // 서버에는 닿았지만 오류 코드(404 = 모르는 세션·문제, 422 = 입력 형식 등)
       final int? code = e.response?.statusCode;
+      // S78/S81: 서버 점검 중(503 · `maintenance: true`)이거나 참여 중단 학생(403)이면 서버 문장을 그대로
+      // 보인다 — 둘 다 학생에게 보여 줄 수 있게 쓴 문장이다(golden/pilot/health.py · consent.py).
+      final Object? data = e.response?.data;
+      if (data is Map && data['detail'] is String && (data['maintenance'] == true || code == 403)) {
+        return data['detail'] as String;
+      }
       if (code == 404) {
         return '세션이나 문제를 찾지 못했어요. 처음부터 다시 시작해 주세요.';
       }

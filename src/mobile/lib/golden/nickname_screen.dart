@@ -14,14 +14,21 @@ import 'golden_state.dart';
 const int kNicknameMaxLength = 20;
 
 class NicknameScreen extends ConsumerStatefulWidget {
-  const NicknameScreen({super.key});
+  const NicknameScreen({super.key, this.initialNickname, this.notice});
+
+  /// (S81) 파일럿 온보딩 직후 닉네임 칸을 채워 둘 값 — 없으면 빈 칸(옛 흐름 그대로).
+  final String? initialNickname;
+
+  /// (S81) 안내 문구 대신 보일 한 줄(예: 등록 완료) — 없으면 옛 문구.
+  final String? notice;
 
   @override
   ConsumerState<NicknameScreen> createState() => _NicknameScreenState();
 }
 
 class _NicknameScreenState extends ConsumerState<NicknameScreen> {
-  final TextEditingController _controller = TextEditingController();
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialNickname ?? '');
 
   /// 학생이 고른 단원 ID — 고르기 전에는 목록의 첫 단원을 쓴다.
   String? _picked;
@@ -59,7 +66,7 @@ class _NicknameScreenState extends ConsumerState<NicknameScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const Text('닉네임만 입력하면 바로 시작해요.'),
+            Text(widget.notice ?? '닉네임만 입력하면 바로 시작해요.', key: const Key('golden_nickname_notice')),
             const SizedBox(height: 16),
             TextField(
               key: const Key('golden_nickname_field'),
