@@ -37,6 +37,18 @@ services:
       # 비어 있으면 튜터는 대체 문장으로 이어 간다(tutor.py — 실패 타입명 로그).
       WHYMATH_OPENROUTER_API_KEY: ${WHYMATH_OPENROUTER_API_KEY:-}
       WHYMATH_ANTHROPIC_API_ENABLED: "false"
+      # S79·S82 파일럿 기능(초대·동의·메일·평가) — 값은 .env에만. 비어 있으면 compose는 뜨고
+      # 그 기능만 스스로 거부한다(관리 토큰 없음 → /pilot/invite 503 · 키 없음 → 보호자 이메일 저장 거부).
+      # S81이 연결: 이 줄들이 없으면 VM에서 참여 코드를 만들 수 없어 앱 온보딩을 시험할 수 없었다.
+      PILOT_ADMIN_TOKEN: ${PILOT_ADMIN_TOKEN:-}
+      PILOT_BASE_URL: ${PILOT_BASE_URL:-}
+      PILOT_GUARDIAN_EMAIL_KEY: ${PILOT_GUARDIAN_EMAIL_KEY:-}
+      PILOT_GUARDIAN_EMAIL_FALLBACK_KEYS: ${PILOT_GUARDIAN_EMAIL_FALLBACK_KEYS:-}
+      PILOT_SMTP_URL: ${PILOT_SMTP_URL:-}
+      PILOT_MAIL_FROM: ${PILOT_MAIL_FROM:-}
+      PILOT_MAIL_ALLOWLIST: ${PILOT_MAIL_ALLOWLIST:-}
+      PILOT_REPORT_MAIL_TO: ${PILOT_REPORT_MAIL_TO:-}
+      PILOT_POST_TEST_OPEN: ${PILOT_POST_TEST_OPEN:-0}
     logging:
       driver: json-file
       options:
