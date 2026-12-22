@@ -1,0 +1,23 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: HARN-401
+title: Kiki 런북 Markdown 안 PowerShell·bash 블록 CI 파싱 검사
+track: infra-debt
+stage: S3
+subject: math
+layer: backend
+status: todo
+priority: 3
+eos_priority: P2
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① CI가 golden/reports_phase*/**/런북.md 등 Kiki 런북 Markdown 안의 powershell 펜스 블록을 전부 뽑아 PowerShell 파서(Parser::ParseFile)로 검사하고 파싱 오류 1건이라도 있으면 RED ② 결함 주입: 괄호 그룹 안 세미콜론 두 문장 블록에서 RED 실측 · 스캔 0건이면 RED ③ 같은 방식으로 bash 펜스 블록은 bash -n 검사"
+artifacts: []
+paths:
+  - "scripts/ops/**"
+  - "tests/infra/**"
+  - ".github/workflows/ci.yml"
+session: null
+notes: "사고 2026-12-22 S81: 런북 P1 블록 `$Ok = (git cat-file … 2>$null; $LASTEXITCODE -eq 0)`가 PowerShell 파싱 오류(Missing closing ')')인 채 main에 머지됐다(#2151). 저장소 정적 검사기 scripts/ops/check_ps_scripts.py는 .ps1 파일만 보고 이 형태도 못 잡는다(옛 블록 위반 0 실측). Kiki에게 전달 직전 세션이 읽다가 발견 → PowerShell 7.4 파서로 PARSE_ERRORS=2 확인 → #2154로 수정. 런북 블록 붙여넣기 실패 계열의 재발(CLAUDE.md 대화형 붙여넣기 규칙들)."
+updated: 2026-12-22
