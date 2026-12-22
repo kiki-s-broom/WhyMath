@@ -1098,9 +1098,12 @@ jobs:
     permissions:
       contents: read
       packages: read
-    # 15분(추정 — 실행 이력 없음): 설치 약 1~2분(backend-pytest 샤드 설치 최대 1.05분) +
-    # 정적 검사·pytest 수 초. 실측이 생기면 교체한다.
-    timeout-minutes: 15
+    # 25분(OPS-180 · 2026-12-22 실측): 최근 merge_group·push 81회 중 완주 67회의 최대가 14.8분이고
+    # 14회는 15분 상한에서 취소됐다(취소 직전 pytest 진행률 97% → 완주했다면 약 15.7분). 설치·정적
+    # 검사는 1분대로 일정하고 pytest 스텝이 러너에 따라 410~802초로 두 배 갈린다 — tests/golden이
+    # 4단계(S76~S82)에서 늘며 느린 러너 쪽이 상한을 넘었다(서서히 느려짐 → 상향 처방 · OPS-100).
+    # 25 × 0.7 = 17.5분 ≥ 추정 최대 15.7분. 하한 동결 = tests/infra/test_ci_job_timeout_floor.py.
+    timeout-minutes: 25
     if: github.event_name != 'schedule'
     defaults:
       run:
