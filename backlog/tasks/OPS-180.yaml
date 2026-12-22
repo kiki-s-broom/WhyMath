@@ -5,7 +5,7 @@ track: infra-debt
 stage: S3
 subject: cross
 layer: infra
-status: in_progress
+status: done
 priority: 3
 eos_priority: P1
 owner: claude
@@ -13,10 +13,11 @@ depends_on: []
 requires_gates: []
 acceptance:
   - "① ci.yml golden-path 잡의 timeout-minutes가 최근 실행(push·merge_group) 최대 소요 대비 여유 30% 이상 ② tests/infra/test_ci_job_timeout_floor.py에 golden-path 실측 최대를 동결 ③ 관련 tests/infra 초록"
-artifacts: []
+artifacts:
+  - "https://github.com/kiki-s-broom/WhyMath/pull/2155 (#2155)"
 paths:
   - ".github/workflows/ci.yml"
   - tests/infra/test_ci_job_timeout_floor.py
-session: claude/affectionate-dijkstra-3ds9xc
+session: null
 notes: ""
 updated: 2026-12-22
