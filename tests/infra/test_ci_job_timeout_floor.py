@@ -51,6 +51,9 @@ _MEASURED_MAX_MINUTES: dict[str, tuple[float, int]] = {
     "backend": (7.85, 15),
     "backend-migrations": (14.10, 39),
     "backend-serial-nightly": (33.15, 17),
+    # OPS-180(2026-12-22) — merge_group·push 81회 중 완주 67회의 최대. 나머지 14회는 15분 상한에서
+    # 취소돼 표본이 잘렸다(아래 _GOLDEN_PATH_CENSORED_ESTIMATE가 그 쪽을 따로 덮는다).
+    "golden-path": (14.8, 67),
     "harness-integrity": (9.18, 59),
     "infra-contracts": (7.15, 57),
 }
@@ -65,6 +68,11 @@ _PROJECTED_MAX_MINUTES: dict[str, tuple[float, str]] = {
     "backend-pytest-3": (19.0, "OPS-83 추정 — 샤드 1과 같은 근거"),
     "backend-verdict": (3.0, "OPS-83 추정 — 설치·합산·보고만"),
 }
+
+# OPS-180 — golden-path는 상한 도달로 잘린 표본이 있어 완주 최대가 진짜 최대를 과소평가한다.
+# 취소된 실행 로그의 마지막 pytest 진행률이 97%였으므로 완주했다면 약 15.7분(≈ 15.2 / 0.97)이다.
+# 추정이라 실측 표와 섞지 않고 여기 따로 둔다.
+_GOLDEN_PATH_CENSORED_ESTIMATE = 15.7
 
 _ALL_FLOORS: dict[str, float] = {
     **{k: v[0] for k, v in _MEASURED_MAX_MINUTES.items()},
@@ -203,6 +211,7 @@ def test_pre_ops120_limits_would_have_failed_the_headroom_check() -> None:
         "backend-serial-nightly": 45,
         "harness-integrity": 12,
         "infra-contracts": 10,
+        "golden-path": 15,
     }
     for job_name, old_timeout in previous.items():
         measured, _ = _MEASURED_MAX_MINUTES[job_name]
@@ -221,3 +230,15 @@ def test_shard_limit_below_projection_would_fail() -> None:
     projected, _ = _PROJECTED_MAX_MINUTES["backend-pytest-1"]
     assert _headroom_shortfall(20, projected) > 0
     assert _headroom_shortfall(_declared_timeout("backend-pytest-1"), projected) <= 1e-9
+
+
+def test_golden_path_limit_covers_censored_estimate() -> None:
+    """OPS-180 — 상한에서 잘린 실행까지 덮는다(완주 최대만 보면 진짜 최대를 과소평가한다).
+
+    이전 상한 15분은 이 추정을 못 덮는다(대조군) — 되돌리면 RED다.
+    """
+    assert _headroom_shortfall(15, _GOLDEN_PATH_CENSORED_ESTIMATE) > 0
+    assert (
+        _headroom_shortfall(_declared_timeout("golden-path"), _GOLDEN_PATH_CENSORED_ESTIMATE)
+        <= 1e-9
+    )
