@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-23",
+  "mode": "live",
+  "engine": "core",
+  "server_engine": "core",
+  "planned_sessions": 720,
+  "personas": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "rounds": 3,
+  "problems_per_round": 30,
+  "skipped_sessions": 44,
+  "error_lines": 2,
+  "leak_undecidable_sessions": 215,
+  "new_leak_unseen_sessions": 0,
+  "m1_raw": 0.0207,
+  "degraded_tutor_turns": 0,
+  "seed_copy_fallbacks": 25,
+  "blocking_failures": [
+    "M4",
+    "M5"
+  ],
+  "notes": [],
+  "count_sessions": 676,
+  "count_leaked_sessions": 14,
+  "count_new_leaked_sessions": 0,
+  "count_new_leak_missing_sessions": 0,
+  "count_m2_sessions": 183,
+  "count_m3_known_turns": 424,
+  "count_m3_mismatched_turns": 1,
+  "count_crashed_sessions": 2,
+  "count_render_broken_sessions": 1,
+  "unit_confusion": {
+    "sessions": 1,
+    "turns": 1,
+    "checked_sessions": 676,
+    "checked_turns": 1607,
+    "unknown_unit_sessions": 0,
+    "threshold": "기록만",
+    "by_unit": {
+      "counting_cases": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "linear_fn": {
+        "checked_sessions": 676,
+        "checked_turns": 1607,
+        "sessions": 1,
+        "turns": 1
+      },
+      "linear_ineq": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "poly_muldiv": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "rational_decimal": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "sys_eq": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      }
+    },
+    "by_term": {
+      "순서쌍": 1
+    },
+    "problem_ids": [
+      "LF-20"
+    ]
+  }
+}

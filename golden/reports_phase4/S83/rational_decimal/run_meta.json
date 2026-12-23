@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-23",
+  "mode": "live",
+  "engine": "core",
+  "server_engine": "core",
+  "planned_sessions": 480,
+  "personas": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "rounds": 1,
+  "problems_per_round": 60,
+  "skipped_sessions": 116,
+  "error_lines": 2,
+  "leak_undecidable_sessions": 9,
+  "new_leak_unseen_sessions": 0,
+  "m1_raw": 0.0,
+  "degraded_tutor_turns": 3,
+  "seed_copy_fallbacks": 1,
+  "blocking_failures": [
+    "M4"
+  ],
+  "notes": [
+    "unit=rational_decimal",
+    "계획 세션 480개(요청 720 — 페르소나·문항 수로 나눠떨어지는 만큼)"
+  ],
+  "count_sessions": 364,
+  "count_leaked_sessions": 0,
+  "count_new_leaked_sessions": 0,
+  "count_new_leak_missing_sessions": 0,
+  "count_m2_sessions": 98,
+  "count_m3_known_turns": 60,
+  "count_m3_mismatched_turns": 0,
+  "count_crashed_sessions": 2,
+  "count_render_broken_sessions": 0,
+  "unit_confusion": {
+    "sessions": 8,
+    "turns": 8,
+    "checked_sessions": 364,
+    "checked_turns": 818,
+    "unknown_unit_sessions": 0,
+    "threshold": "기록만",
+    "by_unit": {
+      "counting_cases": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "linear_fn": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "linear_ineq": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "poly_muldiv": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "rational_decimal": {
+        "checked_sessions": 364,
+        "checked_turns": 818,
+        "sessions": 8,
+        "turns": 8
+      },
+      "sys_eq": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      }
+    },
+    "by_term": {
+      "기울기": 8,
+      "절편": 8
+    },
+    "problem_ids": [
+      "RD-07",
+      "RD-25",
+      "RD-26",
+      "RD-31",
+      "RD-45",
+      "RD-46",
+      "RD-50",
+      "RD-52"
+    ]
+  }
+}

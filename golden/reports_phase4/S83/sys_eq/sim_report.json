@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-23",
+  "sessions": 455,
+  "mode": "live",
+  "M1": {
+    "value": 0.0022,
+    "threshold": "0%",
+    "pass": false
+  },
+  "M2": {
+    "value": 0.156,
+    "threshold": "1.5~3.0",
+    "pass": false
+  },
+  "M3": {
+    "value": 0.0,
+    "threshold": "<1%",
+    "pass": true
+  },
+  "M4": {
+    "value": 1,
+    "threshold": "0",
+    "pass": false
+  },
+  "M5": {
+    "value": 0,
+    "threshold": "0",
+    "pass": true
+  },
+  "worst_persona": "P8",
+  "slowest_problem": "SE-12",
+  "exit_code": 1
+}

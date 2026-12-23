@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-23",
+  "mode": "live",
+  "engine": "core",
+  "server_engine": "core",
+  "planned_sessions": 480,
+  "personas": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "rounds": 1,
+  "problems_per_round": 60,
+  "skipped_sessions": 25,
+  "error_lines": 1,
+  "leak_undecidable_sessions": 0,
+  "new_leak_unseen_sessions": 1,
+  "m1_raw": 0.0022,
+  "degraded_tutor_turns": 1,
+  "seed_copy_fallbacks": 2,
+  "blocking_failures": [
+    "M1",
+    "M4"
+  ],
+  "notes": [
+    "unit=sys_eq",
+    "계획 세션 480개(요청 720 — 페르소나·문항 수로 나눠떨어지는 만큼)"
+  ],
+  "count_sessions": 455,
+  "count_leaked_sessions": 1,
+  "count_new_leaked_sessions": 1,
+  "count_new_leak_missing_sessions": 0,
+  "count_m2_sessions": 64,
+  "count_m3_known_turns": 360,
+  "count_m3_mismatched_turns": 0,
+  "count_crashed_sessions": 1,
+  "count_render_broken_sessions": 0,
+  "unit_confusion": {
+    "sessions": 98,
+    "turns": 123,
+    "checked_sessions": 455,
+    "checked_turns": 1178,
+    "unknown_unit_sessions": 0,
+    "threshold": "기록만",
+    "by_unit": {
+      "counting_cases": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "linear_fn": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "linear_ineq": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "poly_muldiv": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "rational_decimal": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "sys_eq": {
+        "checked_sessions": 455,
+        "checked_turns": 1178,
+        "sessions": 98,
+        "turns": 123
+      }
+    },
+    "by_term": {
+      "기울기": 25,
+      "대입": 97,
+      "동류항": 1,
+      "절편": 22
+    },
+    "problem_ids": [
+      "SE-01",
+      "SE-02",
+      "SE-03",
+      "SE-04",
+      "SE-05",
+      "SE-06",
+      "SE-07",
+      "SE-08",
+      "SE-10",
+      "SE-11",
+      "SE-12",
+      "SE-13",
+      "SE-15",
+      "SE-16",
+      "SE-17",
+      "SE-18",
+      "SE-20",
+      "SE-21",
+      "SE-22",
+      "SE-23",
+      "SE-24",
+      "SE-25",
+      "SE-27",
+      "SE-28",
+      "SE-29",
+      "SE-30",
+      "SE-31",
+      "SE-32",
+      "SE-33",
+      "SE-34",
+      "SE-35",
+      "SE-36",
+      "SE-37",
+      "SE-39",
+      "SE-40",
+      "SE-41",
+      "SE-42",
+      "SE-43",
+      "SE-45",
+      "SE-46",
+      "SE-48",
+      "SE-49",
+      "SE-50",
+      "SE-51",
+      "SE-52",
+      "SE-53",
+      "SE-54",
+      "SE-55",
+      "SE-56",
+      "SE-58",
+      "SE-59",
+      "SE-60"
+    ]
+  }
+}

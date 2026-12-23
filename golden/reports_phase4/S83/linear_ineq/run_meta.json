@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-23",
+  "mode": "live",
+  "engine": "core",
+  "server_engine": "core",
+  "planned_sessions": 480,
+  "personas": [
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+  ],
+  "rounds": 1,
+  "problems_per_round": 60,
+  "skipped_sessions": 1,
+  "error_lines": 1,
+  "leak_undecidable_sessions": 0,
+  "new_leak_unseen_sessions": 0,
+  "m1_raw": 0.0021,
+  "degraded_tutor_turns": 1,
+  "seed_copy_fallbacks": 4,
+  "blocking_failures": [
+    "M4",
+    "M5"
+  ],
+  "notes": [
+    "unit=linear_ineq",
+    "계획 세션 480개(요청 720 — 페르소나·문항 수로 나눠떨어지는 만큼)"
+  ],
+  "count_sessions": 479,
+  "count_leaked_sessions": 1,
+  "count_new_leaked_sessions": 0,
+  "count_new_leak_missing_sessions": 0,
+  "count_m2_sessions": 87,
+  "count_m3_known_turns": 360,
+  "count_m3_mismatched_turns": 0,
+  "count_crashed_sessions": 1,
+  "count_render_broken_sessions": 1,
+  "unit_confusion": {
+    "sessions": 25,
+    "turns": 25,
+    "checked_sessions": 479,
+    "checked_turns": 1222,
+    "unknown_unit_sessions": 0,
+    "threshold": "기록만",
+    "by_unit": {
+      "counting_cases": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "linear_fn": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "linear_ineq": {
+        "checked_sessions": 479,
+        "checked_turns": 1222,
+        "sessions": 25,
+        "turns": 25
+      },
+      "poly_muldiv": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "rational_decimal": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      },
+      "sys_eq": {
+        "checked_sessions": 0,
+        "checked_turns": 0,
+        "sessions": 0,
+        "turns": 0
+      }
+    },
+    "by_term": {
+      "기울기": 24,
+      "대입": 1,
+      "절편": 24
+    },
+    "problem_ids": [
+      "LI-02",
+      "LI-04",
+      "LI-06",
+      "LI-07",
+      "LI-09",
+      "LI-12",
+      "LI-13",
+      "LI-18",
+      "LI-25",
+      "LI-27",
+      "LI-28",
+      "LI-30",
+      "LI-31",
+      "LI-32",
+      "LI-37",
+      "LI-38",
+      "LI-39",
+      "LI-40",
+      "LI-44",
+      "LI-47",
+      "LI-49",
+      "LI-50",
+      "LI-51",
+      "LI-52",
+      "LI-58"
+    ]
+  }
+}
