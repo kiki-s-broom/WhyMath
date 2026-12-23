@@ -6,9 +6,14 @@
 }
 
 {$PILOT_DOMAIN} {
-	# 골든 API만 내보낸다 — 다른 경로는 404(옛 앱·관리 경로를 열지 않는다)
-	@golden path /golden/*
-	handle @golden {
+	# 관리자 초대는 바깥에 열지 않는다 — VM 안에서 앱 컨테이너로 직접 부른다(S81 런북 V2)
+	handle /pilot/invite {
+		respond "not found" 404
+	}
+	# 골든 API(/golden/*)와 파일럿 온보딩·보호자 동의·중단 링크(/pilot/*)만 내보낸다.
+	# 다른 경로는 404(옛 앱·관리 경로를 열지 않는다). S81에서 /pilot/*가 빠져 있던 결함을 고쳤다.
+	@app path /golden/* /pilot/*
+	handle @app {
 		reverse_proxy app:8000
 	}
 	handle {
