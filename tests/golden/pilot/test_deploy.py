@@ -68,9 +68,32 @@ def test_only_proxy_publishes_ports() -> None:
 
 def test_caddy_exposes_only_golden_paths() -> None:
     text = (_DEPLOY / "Caddyfile").read_text(encoding="utf-8")
-    assert "@golden path /golden/*" in text
+    assert "@app path /golden/* /pilot/*" in text
     assert "reverse_proxy app:8000" in text
     assert text.count("reverse_proxy") == 1
+
+
+def test_caddy_blocks_admin_invite_before_proxy() -> None:
+    """관리자 초대(/pilot/invite)는 바깥에서 404 — 프록시 블록보다 먼저 와야 한다(S81)."""
+    text = (_DEPLOY / "Caddyfile").read_text(encoding="utf-8")
+    block = text.index("handle /pilot/invite {")
+    assert 'respond "not found" 404' in text[block : block + 80]
+    assert block < text.index("handle @app {")
+
+
+def test_app_routes_are_covered_by_caddy() -> None:
+    """앱이 여는 /pilot·/golden 라우트 접두사가 Caddy 통과 목록에 모두 있다(S81 결함 재발 방지)."""
+    import re
+
+    text = (_DEPLOY / "Caddyfile").read_text(encoding="utf-8")
+    allowed = set(re.search(r"@app path (.+)", text).group(1).split())  # type: ignore[union-attr]
+    src = _REPO / "src" / "backend" / "golden"
+    prefixes = set()
+    for f in src.rglob("*.py"):
+        prefixes |= set(re.findall(r'APIRouter\(prefix="(/[a-z]+)', f.read_text(encoding="utf-8")))
+    assert prefixes, "라우터를 하나도 못 찾았다(스캔 0건은 실패)"
+    for pre in prefixes:
+        assert f"{pre}/*" in allowed, f"{pre} 라우트가 Caddy에서 막힌다"
 
 
 def test_compose_without_env_refuses_to_start() -> None:
