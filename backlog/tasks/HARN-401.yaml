@@ -13,11 +13,15 @@ depends_on: []
 requires_gates: []
 acceptance:
   - "① CI가 golden/reports_phase*/**/런북.md 등 Kiki 런북 Markdown 안의 powershell 펜스 블록을 전부 뽑아 PowerShell 파서(Parser::ParseFile)로 검사하고 파싱 오류 1건이라도 있으면 RED ② 결함 주입: 괄호 그룹 안 세미콜론 두 문장 블록에서 RED 실측 · 스캔 0건이면 RED ③ 같은 방식으로 bash 펜스 블록은 bash -n 검사"
+  - "⑥ (2026-12-23 S81 추가) 엉뚱한 창 붙여넣기 방어: 같은 세션에서 3회 — PowerShell 블록이 VM bash에, bash 블록이 PowerShell에, 세션 대화 기록 전체가 VM에 붙여넣어졌다(정크 파일 22개 · 그중 1개 파일명이 관리 토큰이라 토큰 교체). 런북 블록 첫 줄에 실행 셸을 스스로 확인하고 다르면 그 블록의 나머지를 실행하지 않는 장치(bash에서도 PowerShell에서도 무해하게 파싱되는 첫 줄)를 정하고, check_ps_scripts 계열 검사가 런북 블록에 그 첫 줄이 있는지 확인한다."
 artifacts: []
 paths:
   - "scripts/ops/**"
   - "tests/infra/**"
   - ".github/workflows/ci.yml"
 session: null
-notes: "사고 2026-12-22 S81: 런북 P1 블록 `$Ok = (git cat-file … 2>$null; $LASTEXITCODE -eq 0)`가 PowerShell 파싱 오류(Missing closing ')')인 채 main에 머지됐다(#2151). 저장소 정적 검사기 scripts/ops/check_ps_scripts.py는 .ps1 파일만 보고 이 형태도 못 잡는다(옛 블록 위반 0 실측). Kiki에게 전달 직전 세션이 읽다가 발견 → PowerShell 7.4 파서로 PARSE_ERRORS=2 확인 → #2154로 수정. 런북 블록 붙여넣기 실패 계열의 재발(CLAUDE.md 대화형 붙여넣기 규칙들)."
-updated: 2026-12-22
+notes: |-
+  사고 2026-12-22 S81: 런북 P1 블록 `$Ok = (git cat-file … 2>$null; $LASTEXITCODE -eq 0)`가 PowerShell 파싱 오류(Missing closing ')')인 채 main에 머지됐다(#2151). 저장소 정적 검사기 scripts/ops/check_ps_scripts.py는 .ps1 파일만 보고 이 형태도 못 잡는다(옛 블록 위반 0 실측). Kiki에게 전달 직전 세션이 읽다가 발견 → PowerShell 7.4 파서로 PARSE_ERRORS=2 확인 → #2154로 수정. 런북 블록 붙여넣기 실패 계열의 재발(CLAUDE.md 대화형 붙여넣기 규칙들).
+
+  [정정 2026-12-23] S81 실행 중 창 혼동 3회 실측
+updated: 2026-12-23
