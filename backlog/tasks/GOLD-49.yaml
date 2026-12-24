@@ -21,7 +21,7 @@ paths:
   - "src/mobile/lib/golden/**"
   - "src/mobile/test/golden/**"
   - ".github/workflows/golden-sim-nightly.yml"
-session: golden-p4/S82-done
+session: golden-p4/S81-close
 notes: |-
   4단계 지시서 공통 규칙 17에 따라 S76이 add로 받는다. 3단계(GOLD-48)는 관문 5R 중단으로 닫혔다 — PR #2120
 
