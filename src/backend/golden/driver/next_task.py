@@ -88,6 +88,8 @@ _RESULT = re.compile(r"^\s*(?:>\s*)?(?:\*\*)?결과\s*[:：]\s*(.*)$")
 _WAITING = re.compile(
     r"^\s*(?:>\s*)?(?:\*\*)?진행 중\s*[—–-]\s*(?:(Kiki 머신 대기)|선행 대기\s*\(([^)]*)\))"
 )
+# 진행 상태를 말하는 줄(기다림이든 아니든) — 이 줄이 나오면 더 읽지 않는다
+_IN_PROGRESS_LINE = re.compile(r"^\s*(?:>\s*)?(?:\*\*)?진행 중\s*[—–-]")
 
 
 class NextTaskError(Exception):
@@ -157,13 +159,18 @@ def read_status(report: Path) -> tuple[str, str]:
 
 
 def read_waiting(report: Path) -> tuple[str, list[str]]:
-    """진행 중 보고 → (기다리는 것, 선행 번호들). 첫 표시 줄로 판정한다. 표시가 없으면 ("", [])."""
+    """진행 중 보고 → (기다리는 것, 선행 번호들). 표시가 없으면 ("", []).
+
+    머리의 첫 `진행 중` 줄 하나로 판정한다 — 본문에 남은 옛 상태 줄은 읽지 않는다.
+    """
     for line in report.read_text(encoding="utf-8").splitlines():
         m = _WAITING.match(line)
         if m:
             if m.group(1):
                 return WAIT_KIKI_MACHINE, []
             return WAIT_DEPS, [d.strip() for d in m.group(2).split(",")]
+        if _IN_PROGRESS_LINE.match(line):
+            break
     return WAIT_NONE, []
 
 

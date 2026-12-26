@@ -203,6 +203,8 @@ def test_ahead_when_only_kiki_machine_blocks(pack4: Path) -> None:
         "결과: 실패\n\n> 진행 중 — Kiki 머신 대기\n",  # 결과 줄이 있으면 표시를 읽지 않는다
         "# 보고\n> 이 작업은 「진행 중 — Kiki 머신 대기」가 될 수 있다\n",  # 줄 가운데 글
         _dep_wait("S1"),
+        # 머리는 하는 중인데 본문에 옛 상태 줄이 남았다
+        "# 보고\n> **진행 중 — 자동 실행**\n\n## 이력\n> 진행 중 — Kiki 머신 대기\n",
     ],
 )
 def test_no_ahead_unless_dependency_waits_for_kiki_machine(pack4: Path, s2: str) -> None:

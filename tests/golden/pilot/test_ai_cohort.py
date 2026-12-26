@@ -133,13 +133,17 @@ def test_full_cohort_flow(server: Any, tmp_path: Path, monkeypatch: pytest.Monke
             # ⑤ 하루치 — 20명 × 5문항, 다시 돌리면 0문항
             day = await ac.run_day(client, members, state, MONDAY, say=said.append)
             assert day == ac.OK, said
-            assert "students_done=20/20 graded=100 failed=0" in said[-1]
+            assert "students_done=20/20 graded=100 partial=0 failed=0" in said[-1]
             again = await ac.run_day(
                 client, members, ac.State.load(tmp_path), MONDAY, say=said.append
             )
             assert again == ac.OK and "graded=0" in said[-1]
             lines = (tmp_path / "days" / "2027-01-04" / run.SESSIONS_FILE).read_text("utf-8")
             assert len(lines.splitlines()) == 100
+            # 세션은 단원의 첫 5문항을 차례로 낸다(`playable`이 보는 자리와 같다)
+            ids = [json.loads(line)["problem_id"] for line in lines.splitlines()]
+            firsts = {tuple(list(run.session_bank(u))[: ac.PER_DAY]) for u in load_all()}
+            assert {tuple(ids[i : i + 5]) for i in range(0, 100, 5)} <= firsts
 
             # ⑥ 사후 평가 — 스위치가 꺼져 있으면 실패로 드러나고, 켜면 20명
             assert await ac.run_post(client, members, say=said.append) == ac.FAILED
@@ -222,6 +226,39 @@ def test_register_fails_when_server_does_not_block_minors(
     assert code == ac.FAILED and "막히지 않고 등록됐다" in said[0]
 
 
+@pytest.mark.parametrize("why", ["no_block", "agreed_early"])
+def test_unmeasured_block_stays_failed_on_rerun(
+    server: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, why: str
+) -> None:
+    """차단을 재지 못한 채 등록된 학생이 있으면, 다시 돌려도 성공으로 바뀌지 않는다."""
+    if why == "no_block":  # 서버가 동의를 보지 않는다
+        monkeypatch.setattr(consent, "GUARDIAN_AGE", 0)
+    codes_seen: list[tuple[int, str]] = []
+
+    async def flow() -> None:
+        async with _client() as client:
+            codes = await _invite(client, server, 20)
+            if why == "agreed_early":  # 드라이버보다 먼저 메일의 링크를 눌렀다
+                await _agree(client, codes[17])
+                codes[17] = dataclasses.replace(codes[17], consented=True)
+            for _ in range(2):
+                said: list[str] = []
+                code = await ac.register(
+                    client,
+                    _small(17),
+                    codes,
+                    ac.State.load(tmp_path),
+                    wait_s=0,
+                    open_page=None,
+                    say=said.append,
+                )
+                codes_seen.append((code, said[-1]))
+
+    asyncio.run(flow())
+    assert [c for c, _ in codes_seen] == [ac.FAILED, ac.FAILED]
+    assert "blocked_before_consent=0/1" in codes_seen[1][1]
+
+
 def test_one_failure_does_not_stop_the_others(server: Any, tmp_path: Path) -> None:
     def edit(codes: dict[int, ac.Code]) -> None:
         codes[1] = ac.Code("no-such-code", False, "")
@@ -246,6 +283,43 @@ def test_day_refuses_unregistered_students(server: Any, tmp_path: Path) -> None:
     assert asyncio.run(flow()) == ac.FAILED
     assert "register 먼저" in said[0]
     assert asyncio.run(_query("select count(*) from golden.sessions")) == before
+
+
+def test_interrupted_day_is_not_solved_twice(
+    server: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """풀다가 끊긴 학생은 그날 다시 풀지 않는다. 한 문항도 못 푼 학생은 다시 푼다."""
+    members = _small(1, 2)
+    real = run.pick_injection
+    said: list[str] = []
+    broken = {"on": True}
+
+    def flaky(problem: Any, persona: str, round_no: int) -> Any:
+        order = list(run.session_bank(ac.unit_for(units, who[persona, round_no], MONDAY)))
+        if broken["on"] and problem["id"] == order[stop[persona, round_no]]:
+            raise student.StudentSimError("시험용 끊김")
+        return real(problem, persona, round_no)
+
+    who = {(m.persona, m.number): m for m in members}
+    stop = dict(zip(who, (3, 0), strict=True))
+    units: list[str] = []
+
+    async def flow() -> None:
+        async with _client() as client:
+            codes = await _invite(client, server, 2)
+            state = _state(tmp_path)
+            await ac.register(client, members, codes, state, wait_s=0, open_page=None)
+            units.extend(await ac.server_units(client))
+            monkeypatch.setattr(ac, "playable", lambda unit, member: True)
+            monkeypatch.setattr(run, "pick_injection", flaky)
+            assert await ac.run_day(client, members, state, MONDAY, say=said.append) == ac.FAILED
+            assert "students_done=0/2 graded=3 partial=1 failed=2" in said[-1]
+            broken["on"] = False
+            again = ac.State.load(tmp_path)
+            assert await ac.run_day(client, members, again, MONDAY, say=said.append) == ac.FAILED
+            assert "students_done=1/2 graded=5 partial=1 failed=0" in said[-1]
+
+    asyncio.run(flow())
 
 
 def test_interrupted_assessment_continues(server: Any, tmp_path: Path) -> None:
@@ -326,11 +400,25 @@ def test_assessment_answers_follow_persona_on_every_item() -> None:
 
 def test_unit_rotation_covers_all_units() -> None:
     units = sorted(load_all())
-    member = _small(1)[0]
-    # 월·수·금 4주면 모든 단원이 나온다(같은 5문항만 되풀이하지 않는다)
-    days = [MONDAY + dt.timedelta(days=7 * w + d) for w in range(4) for d in (0, 2, 4)]
-    assert {ac.unit_for(units, member, d) for d in days} == set(units)
+    days = [MONDAY + dt.timedelta(days=7 * w + d) for w in range(5) for d in (0, 2, 4)]
+    for m in ac.load_cohort():
+        # 운영 5주면 풀 수 있는 단원이 모두 나온다(같은 5문항만 되풀이하지 않는다)
+        mine = {u for u in units if ac.playable(u, m)}
+        assert len(mine) >= 4, m.nickname
+        assert {ac.unit_for(units, m, d) for d in days} == mine, m.nickname
     assert {ac.unit_for(units, m, MONDAY) for m in ac.load_cohort()} == set(units)
+
+
+def test_playable_skips_known_simulator_dead_ends() -> None:
+    """S83에서 알려진 두 자리 — 다시 돌려도 같은 자리에서 멈추므로 고르지 않는다."""
+    by_name = {m.nickname: m for m in ac.load_cohort()}
+    for m in by_name.values():
+        # P3에 줄 틀린 답이 하나도 없는 단원
+        assert ac.playable("rational_decimal", m) is (m.persona != "P3")
+    assert not ac.playable("linear_fn", by_name["sim-P3-3"])  # 틀린 답 안에 정답 글자
+    assert ac.playable("linear_fn", by_name["sim-P3-1"])
+    with pytest.raises(ac.CohortStepError, match="풀 수 있는 단원"):
+        ac.unit_for(["rational_decimal"], by_name["sim-P3-1"], MONDAY)
 
 
 # ---------------------------------------------------------------- 거부
