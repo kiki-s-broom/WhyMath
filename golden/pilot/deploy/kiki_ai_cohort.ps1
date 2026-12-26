@@ -1,6 +1,6 @@
 ﻿# S85 AI 코호트 실행기 — Kiki 머신(Phaiakes9). 런북 = golden/reports_phase4/S85/런북.md
 #
-#   -Mode register   (S84 판정 go 뒤 한 번) VM에서 초대 20건 → 참여 코드 받기 → 등록·사전 평가 → 결과 메일
+#   -Mode register   (S84 판정 go 뒤 한 번) 튜터 AI 키 넣기(없을 때만) → VM에서 초대 20건 → 참여 코드 받기 → 등록·사전 평가 → 결과 메일
 #                    동의 페이지 5개가 브라우저에 열리면 사람이 두 칸을 체크하고 누른다(스크립트가 대신 누르지 않는다).
 #                    도중에 멈추면 이유를 내고 끝난다. 다시 돌리면 된 것은 건너뛰고 이어서 한다.
 #   -Mode schedule   월·수·금 20:10에 -Mode day를 예약한다(등록이 끝난 뒤 한 번 · 첫 실행은 다가오는 월요일).
@@ -10,6 +10,7 @@
 # 파이썬 코드는 작업 폴더 WhyMath-ops(main 고정)에서 읽는다 — 공유 작업 사본의 브랜치와 무관.
 # 학생 글은 로컬 Ollama가 만들고 시드는 이 PC를 떠나지 않는다. 진행 기록·학생 글은 $HOME\whymath-pilot-cohort에만 둔다.
 # 참여 코드 파일은 등록이 끝나거나 멈추면 바로 지운다(창을 닫아 남은 것은 다음 실행이 지운다). 화면·기록·메일에는 건수만 나간다.
+# 튜터 AI 키는 표준 입력으로만 VM에 보낸다 — 화면·기록·명령줄에 남기지 않는다. 키가 안 통해도 등록은 계속하고 끝에 실패로 알린다.
 # 기록: $HOME\whymath-pilot-cohort\cohort.log
 # 종료 코드: 0 = 다 됨 · 1 = 실패가 있다 · 2 = 시작 조건이 안 맞음 · 3 = 동의를 기다리다 멈춤
 
@@ -36,6 +37,17 @@ function Write-CohortLog([string]$Line) {
 function Stop-Cohort([string]$Reason) {
     Write-CohortLog "COHORT_REFUSED=True mode=$Mode - $Reason"
     exit 2
+}
+
+# 이 PC에 있는 튜터 AI 키(없으면 빈 글). 값은 돌려주기만 하고 어디에도 쓰지 않는다
+function Get-PcKey {
+    foreach ($Name in "WHYMATH_OPENROUTER_API_KEY", "OPENROUTER_API_KEY") {
+        foreach ($Scope in "Process", "User") {
+            $Value = [Environment]::GetEnvironmentVariable($Name, $Scope)
+            if ($Value) { return $Value.Trim() }
+        }
+    }
+    return ""
 }
 
 if (-not (Test-Path "$Ops\src\backend\golden\pilot\ai_cohort.py")) { Stop-Cohort "드라이버가 없다(코드 PR 머지 전이거나 WhyMath-ops가 옛 main)" }
@@ -87,12 +99,42 @@ if ($Mode -eq "day" -or $Mode -eq "post") {
 if (-not $Vm) { Stop-Cohort "PILOT_VM 사용자 환경변수 없음(S78 런북 A블록)" }
 Write-CohortLog "REGISTER_START SEED_OK=$SeedOk MODEL_OK=$ModelOk"
 
-# ① VM: 최신 main을 받고 초대 20건(이미 보낸 것은 건너뛴다 · S84가 go가 아니면 VM이 거부한다)
-ssh -T -o ConnectTimeout=20 $Vm "cd /opt/whymath && git fetch -q origin main && git checkout -q -B main origin/main && bash $Remote invite" 2>&1 | ForEach-Object { Write-CohortLog ([string]$_) }
+# ⓪ VM: 최신 main을 받고, 튜터 AI 키가 필요한지 묻는다(S84가 go가 아니면 VM이 거부한다)
+$NeedKey = $false
+ssh -T -o ConnectTimeout=20 $Vm "cd /opt/whymath && git fetch -q origin main && git checkout -q -B main origin/main && bash $Remote key check" 2>&1 | ForEach-Object {
+    Write-CohortLog ([string]$_)
+    if ([string]$_ -match "TUTOR_KEY_NEEDED=True") { $NeedKey = $true }
+}
+$CheckExit = $LASTEXITCODE
+if ($CheckExit -ne 0) { Write-CohortLog "KEY_CHECK_EXIT=$CheckExit - 여기서 멈춘다"; exit 1 }
+if ($NeedKey) {
+    # 키는 ASCII뿐이다 — 이 인코딩이면 앞머리 표시(BOM)가 붙지 않는다
+    $OutputEncoding = [System.Text.Encoding]::ASCII
+    $PcKey = Get-PcKey
+    Write-CohortLog "PC_KEY_FOUND=$([bool]$PcKey)"
+    # 이 PC의 키를 먼저 써 보고, 없거나 안 통하면 한 번만 물어본다
+    foreach ($Source in "pc", "ask") {
+        $Key = $PcKey
+        if ($Source -eq "ask") {
+            Write-Host "튜터 AI 키가 필요하다. 키 만드는 곳: https://openrouter.ai/settings/keys"
+            $Typed = Read-Host -AsSecureString "키를 붙여 넣고 Enter (화면에 보이지 않는다 · 건너뛰려면 그냥 Enter)"
+            $Key = (New-Object System.Net.NetworkCredential("", $Typed)).Password.Trim()
+        }
+        if (-not $Key) { continue }
+        $Key | ssh -T -o ConnectTimeout=20 $Vm "bash $Remote key" 2>&1 | ForEach-Object { Write-CohortLog ([string]$_) }
+        if ($LASTEXITCODE -eq 0) { break }
+    }
+    $Key = $null
+    $PcKey = $null
+}
+
+# ① VM: 초대 20건(이미 보낸 것은 건너뛴다). 메일 허용 목록과 튜터 키가 이때 한 번에 앱에 들어간다
+ssh -T -o ConnectTimeout=20 $Vm "bash $Remote invite" 2>&1 | ForEach-Object { Write-CohortLog ([string]$_) }
 $InviteExit = $LASTEXITCODE
 if ($InviteExit -ne 0) { Write-CohortLog "INVITE_EXIT=$InviteExit - 여기서 멈춘다"; exit 1 }
 
 $DriverExit = 1
+$TutorLive = $false
 $Blocked = 0
 try {
     # ② 참여 코드를 파일로만 받는다(cmd /c — PowerShell이 바이트를 다시 쓰지 않게). 거부 이유는 표준 오류로 와서 기록에 남는다
@@ -114,9 +156,15 @@ finally {
 }
 if ($CodesExit -ne 0) { Write-CohortLog "CODES_EXIT=$CodesExit - 참여 코드를 받지 못했다"; exit 1 }
 
-# ④ 건수를 메일 1통으로 보낸다(세션이 메일함에서 읽는다 — 화면을 붙여 넣지 않아도 된다)
-ssh -T -o ConnectTimeout=20 $Vm "bash $Remote report $Blocked $DriverExit" 2>&1 | ForEach-Object { Write-CohortLog ([string]$_) }
+# ④ 튜터를 한 번 불러 확인하고, 건수와 함께 메일 1통으로 보낸다(세션이 메일함에서 읽는다 — 화면을 붙여 넣지 않아도 된다)
+ssh -T -o ConnectTimeout=20 $Vm "bash $Remote report $Blocked $DriverExit" 2>&1 | ForEach-Object {
+    Write-CohortLog ([string]$_)
+    if ([string]$_ -match "TUTOR_LIVE=True") { $TutorLive = $true }
+}
 $ReportExit = $LASTEXITCODE
-Write-CohortLog "REGISTER_DONE=$(($DriverExit -eq 0) -and ($ReportExit -eq 0)) DRIVER_EXIT=$DriverExit REPORT_EXIT=$ReportExit CODES_FILE_LEFT=$(Test-Path $Codes)"
+Write-CohortLog "REGISTER_DONE=$(($DriverExit -eq 0) -and ($ReportExit -eq 0)) DRIVER_EXIT=$DriverExit REPORT_EXIT=$ReportExit TUTOR_LIVE=$TutorLive CODES_FILE_LEFT=$(Test-Path $Codes)"
 if ($DriverExit -ne 0) { exit $DriverExit }
-exit $ReportExit
+if ($ReportExit -ne 0) { exit $ReportExit }
+# 등록은 됐지만 튜터가 답하지 않으면 예약으로 넘어가지 않는다 — 같은 블록을 다시 돌리면 키부터 이어서 한다
+if (-not $TutorLive) { exit 1 }
+exit 0

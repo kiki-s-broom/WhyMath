@@ -4,11 +4,14 @@
 #   invite                 S84 판정이 go이고 리허설이 통과했을 때만, 테스트 보호자 주소 20개
 #                          (메일 보내는 주소의 +s85-01 ~ +s85-20 별칭)로 코호트 `ai` 초대를 보낸다.
 #                          다시 돌리면 모자란 번호부터 이어서 보낸다(20건이면 아무것도 안 보낸다).
+#   key check              튜터 AI 키를 넣어야 하는지 한 줄(TUTOR_KEY_NEEDED). S84가 go가 아니면 거부.
+#   key                    표준 입력의 키로 튜터를 한 번 불러 보고, 통할 때만 .env에 넣는다(이미 있으면 건너뛴다).
+#                          앱에는 바로 이어지는 invite가 앱을 다시 띄울 때 함께 들어간다(재기동 한 번).
 #   codes                  등록 드라이버가 읽을 참여 코드 JSON. 터미널에는 내지 않는다(파일로만).
 #   status                 건수 한 줄(개인정보 없음).
-#   report <차단 수> <드라이버 종료 코드>   건수를 운영자 메일 1통으로 보낸다(세션이 메일함에서 읽는다).
+#   report <차단 수> <드라이버 종료 코드>   건수와 튜터 상태를 운영자 메일 1통으로 보낸다(세션이 읽는다).
 #
-# 조건이 안 맞으면 `…_REFUSED=True — 이유`를 내고 exit 1. 주소·코드·비밀번호·토큰은 화면에 내지 않는다.
+# 조건이 안 맞으면 `…_REFUSED=True — 이유`를 내고 exit 1. 주소·코드·비밀번호·토큰·키는 화면에 내지 않는다.
 # 초대 순서(만든 시각) n번째 = golden/pilot/recruitment/ai_cohort.json의 no n.
 # 설정(테스트용 덮어쓰기): PILOT_ROOT · REPORT_ENV_FILE · DOCKER_BIN · CURL_BIN · HEALTH_TRIES
 set -uo pipefail
@@ -23,6 +26,7 @@ CURL="${CURL_BIN:-curl}"
 APP=whymath-pilot-app
 DB=whymath-pilot-db
 SIZE=20
+KEY_NAME=WHYMATH_OPENROUTER_API_KEY
 
 # 이유는 표준 오류로 낸다 — codes의 표준 출력은 파일로 가서 곧 지워지기 때문
 refuse() { echo "$1_REFUSED=True — $2" >&2; exit 1; }
@@ -50,15 +54,59 @@ cmd_status() {
   line <<< "$out"
 }
 
-# 한 줄만 바꾼 새 파일을 만들고, 나머지 줄이 그대로인지 본 뒤에 바꿔 끼운다
-write_allow() {
+# 관문: 보고의 판정 줄(줄 머리)과 DB의 리허설 표를 둘 다 본다 — 본문 속 글자는 세지 않는다
+# 아직 고르지 않은 「판정: go / no-go」 줄은 go가 아니다. $1 = 거부 줄의 이름
+gate() {
+  grep -E '^(> *)?(\*\*)?판정: *go([^-[:alnum:]]|$)' "$S84_REPORT" 2>/dev/null | grep -vEq 'go */ *no-go' \
+    || refuse "$1" "S84 보고에 「판정: go」 줄이 없다 (S84가 끝난 뒤에)"
+  bash "$DEPLOY/rehearsal.sh" status | grep -q '^REHEARSAL_PASS=True$' \
+    || refuse "$1" "리허설 표가 통과가 아니다 (REHEARSAL_PASS=True 필요)"
+}
+
+# .env의 한 줄($2=$3)만 바꾼 새 파일을 만들고, 나머지 줄이 그대로인지 본 뒤에 바꿔 끼운다. $1 = 거부 줄의 이름
+write_env() {
   local tmp
-  tmp="$(umask 077; mktemp "$DEPLOY/.env.s85.XXXXXX")" || refuse INVITE "임시 파일을 만들 수 없다"
-  { grep -v '^PILOT_MAIL_ALLOWLIST=' "$ENV_FILE"; printf 'PILOT_MAIL_ALLOWLIST=%s\n' "$1"; } > "$tmp"
-  if ! cmp -s <(grep -v '^PILOT_MAIL_ALLOWLIST=' "$ENV_FILE") <(grep -v '^PILOT_MAIL_ALLOWLIST=' "$tmp"); then
-    rm -f "$tmp"; refuse INVITE "다른 설정 줄이 달라져서 바꾸지 않았다"
+  tmp="$(umask 077; mktemp "$DEPLOY/.env.s85.XXXXXX")" || refuse "$1" "임시 파일을 만들 수 없다"
+  { grep -v "^$2=" "$ENV_FILE"; printf '%s=%s\n' "$2" "$3"; } > "$tmp"
+  if ! cmp -s <(grep -v "^$2=" "$ENV_FILE") <(grep -v "^$2=" "$tmp"); then
+    rm -f "$tmp"; refuse "$1" "다른 설정 줄이 달라져서 바꾸지 않았다"
   fi
-  mv "$tmp" "$ENV_FILE" || refuse INVITE "환경 파일을 바꾸지 못했다"
+  mv "$tmp" "$ENV_FILE" || refuse "$1" "환경 파일을 바꾸지 못했다"
+}
+
+# 튜터를 실제로 부른다(정해 둔 글 · 학생 글 아님). 대체 문장이 아닌 답이 오면 성공. 세 번까지 해 본다.
+# docker 선택지를 그대로 받는다: `-e 이름`이면 그 환경변수를 컨테이너에 넘긴다(값은 명령 인자에 없다)
+tutor_live() {
+  "$DOCKER" exec -i "$@" "$APP" python - <<'PY'
+import asyncio, os, sys
+
+from golden import problems, tutor
+
+if os.environ.get("GOLDEN_FAKE_LLM") == "1":
+    sys.exit("TUTOR_CHECK=가짜 모드라 확인할 수 없다")
+item = problems.load_problems("linear_fn")[0]
+for _ in range(3):
+    # 실패하면 튜터가 오류 종류만 기록하고 대체 문장(degraded)을 준다
+    if not asyncio.run(tutor.ask(item, [], "잘 모르겠어요")).degraded:
+        sys.exit(0)
+sys.exit(1)
+PY
+}
+
+cmd_key() {
+  local key needed=True
+  gate KEY
+  if [[ -n "$(value "$ENV_FILE" "$KEY_NAME")" ]]; then needed=False; fi
+  if [[ "${1:-}" == check ]]; then echo "TUTOR_KEY_NEEDED=$needed"; return; fi
+  if [[ "$needed" == False ]]; then echo "TUTOR_KEY_OK=True (이미 들어 있다)"; return; fi
+  IFS= read -r key || true
+  # Windows에서 온 줄 끝(CR)과 앞머리 표시(BOM)를 뗀다
+  key="${key%$'\r'}"; key="${key#$'\xef\xbb\xbf'}"
+  [[ "$key" =~ ^[A-Za-z0-9_-]{20,200}$ ]] || refuse KEY "키 모양이 아니다 (비었거나 다른 글자가 섞였다)"
+  WHYMATH_OPENROUTER_API_KEY="$key" tutor_live -e "$KEY_NAME" >&2 \
+    || refuse KEY "이 키로 튜터가 답하지 않는다 (키가 틀렸거나 잔액이 없거나 연결이 안 된다 · 저장하지 않았다)"
+  write_env KEY "$KEY_NAME" "$key"
+  echo "TUTOR_KEY_OK=True (시험 호출 성공 · 저장했다)"
 }
 
 # 허용 목록에 별칭 20개를 더한다(있던 주소는 그대로). 앱 띄우기는 늘 부른다 — 앞 실행이 파일만 바꾸고
@@ -72,7 +120,7 @@ allow_aliases() {
     addr="$(alias_of "$n")"
     [[ ",$new," == *",$addr,"* ]] || new="$new,$addr"
   done
-  if [[ "$new" != "$allow" ]]; then write_allow "$new"; fi
+  if [[ "$new" != "$allow" ]]; then write_env INVITE PILOT_MAIL_ALLOWLIST "$new"; fi
   "$DOCKER" compose --env-file "$ENV_FILE" -f "$DEPLOY/docker-compose.vm.yml" up -d --no-build app >&2 \
     || refuse INVITE "앱을 다시 띄우지 못했다 (초대는 보내지 않았다 · 다시 돌리면 여기부터)"
   domain="$(value "$ENV_FILE" PILOT_DOMAIN)"
@@ -86,12 +134,7 @@ allow_aliases() {
 
 cmd_invite() {
   local have allow n
-  # 관문: 보고의 판정 줄(줄 머리)과 DB의 리허설 표를 둘 다 본다 — 본문 속 글자는 세지 않는다
-  # 아직 고르지 않은 「판정: go / no-go」 줄은 go가 아니다
-  grep -E '^(> *)?(\*\*)?판정: *go([^-[:alnum:]]|$)' "$S84_REPORT" 2>/dev/null | grep -vEq 'go */ *no-go' \
-    || refuse INVITE "S84 보고에 「판정: go」 줄이 없다 (S84가 끝난 뒤에)"
-  bash "$DEPLOY/rehearsal.sh" status | grep -q '^REHEARSAL_PASS=True$' \
-    || refuse INVITE "리허설 표가 통과가 아니다 (REHEARSAL_PASS=True 필요)"
+  gate INVITE
   FROM="$(value "$ENV_FILE" PILOT_MAIL_FROM)"
   [[ "$FROM" == *@*.* ]] || refuse INVITE "메일 보내는 주소가 비어 있다 (S84 런북 1단계 먼저)"
   have="$(counts | cut -f1)"
@@ -101,7 +144,8 @@ cmd_invite() {
   if [[ "$have" -gt 0 && ",$allow," != *",$(alias_of 1),"* ]]; then
     refuse INVITE "이 스크립트가 보내지 않은 ai 초대가 $have건 있다 (번호가 어긋난다 · 세션에)"
   fi
-  if [[ "$have" -lt "$SIZE" ]]; then allow_aliases; fi
+  # 초대가 다 나갔어도 부른다 — 뒤늦게 넣은 튜터 키가 앱에 들어가게(바뀐 것이 없으면 compose가 그냥 둔다)
+  allow_aliases
   for ((n = have + 1; n <= SIZE; n++)); do
     # 관리 토큰은 컨테이너 환경에서 읽는다. 하나라도 실패하면 멈춘다(다시 돌리면 이어서)
     COHORT_TO="$(alias_of "$n")" "$DOCKER" exec -i -e COHORT_TO "$APP" python - "$n" <<'PY' || refuse INVITE "$n번에서 멈췄다 (다시 돌리면 이어서 한다)"
@@ -146,10 +190,14 @@ SQL
 }
 
 cmd_report() {
-  local blocked="${1:-}" code="${2:-}" out
+  local blocked="${1:-}" code="${2:-}" out tutor=False
   [[ "$blocked" =~ ^[0-9]+$ && "$code" =~ ^[0-9]+$ ]] || refuse REPORT "쓰는 법: report <차단 수> <종료 코드>"
   [[ -r "$REPORT_ENV" ]] || refuse REPORT "메일 설정 파일 없음: $REPORT_ENV"
   out="$(cmd_status)" || exit 1
+  # 돌고 있는 앱이 가진 키로 확인한다(.env에만 있고 앱에 안 들어간 경우를 가른다)
+  if [[ -n "$(value "$ENV_FILE" "$KEY_NAME")" ]]; then out="$out TUTOR_KEY_SET=True"; else out="$out TUTOR_KEY_SET=False"; fi
+  if tutor_live >&2; then tutor=True; fi
+  out="$out TUTOR_LIVE=$tutor"
   COHORT_BODY="$out BLOCKED_BEFORE_CONSENT=$blocked/5 DRIVER_EXIT=$code" \
     "$DOCKER" exec -i --env-file "$REPORT_ENV" -e COHORT_BODY "$APP" python - <<'PY' || refuse REPORT "결과 메일을 보내지 못했다"
 import asyncio, os, sys
@@ -162,13 +210,14 @@ to = os.environ.get("PILOT_REPORT_MAIL_TO", "").strip()
 sent = bool(to) and asyncio.run(mail.send(to, "daily_report", {"day": "AI 코호트 등록", "body": body}, kind="cohort"))
 sys.exit(0 if sent else 1)
 PY
-  echo "REPORT_OK=True"
+  echo "REPORT_OK=True TUTOR_LIVE=$tutor"
 }
 
 case "${1:-}" in
   invite) cmd_invite ;;
+  key) cmd_key "${2:-}" ;;
   codes) cmd_codes ;;
   status) cmd_status ;;
   report) cmd_report "${2:-}" "${3:-}" ;;
-  *) echo "쓰는 법: ai_cohort.sh invite | codes | status | report <차단 수> <종료 코드>" >&2; exit 2 ;;
+  *) echo "쓰는 법: ai_cohort.sh key [check] | invite | codes | status | report <차단 수> <종료 코드>" >&2; exit 2 ;;
 esac
