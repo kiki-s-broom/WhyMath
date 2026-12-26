@@ -33,7 +33,7 @@ services:
       GOLDEN_UNITS: ${GOLDEN_UNITS:-}
       # 점검 중 표시(RUNBOOK 4절) — 1이면 학생 엔드포인트가 503 안내를 돌려준다. health는 그대로.
       PILOT_MAINTENANCE: ${PILOT_MAINTENANCE:-0}
-      # 클라우드 LLM 키 — S80 마스킹 필터 착지 전에는 비워 둔다(학생 발화 원문이 클라우드로 가지 않게).
+      # 클라우드 LLM 키 — S85 등록 때 ai_cohort.sh key가 넣는다(S80 마스킹을 거친 글만 클라우드로 간다).
       # 비어 있으면 튜터는 대체 문장으로 이어 간다(tutor.py — 실패 타입명 로그).
       WHYMATH_OPENROUTER_API_KEY: ${WHYMATH_OPENROUTER_API_KEY:-}
       WHYMATH_ANTHROPIC_API_ENABLED: "false"

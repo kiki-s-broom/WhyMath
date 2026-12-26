@@ -38,6 +38,8 @@ SQL = ROOT / "golden" / "pilot" / "analysis" / "ai_cohort.sql"
 COHORT = ROOT / "golden" / "pilot" / "recruitment" / "ai_cohort.json"
 FROM = "ops@example.test"
 ADMIN = "admin-token-for-test"
+KEY_NAME = "WHYMATH_OPENROUTER_API_KEY"
+GOOD_KEY = "sk-or-v1-" + "a1" * 32
 KEPT = f"{FROM},ops+s84-1@example.test,ops+s84-2@example.test"
 GO = "# S84 보고\n\n> **판정: go** — 리허설 통과\n"
 
@@ -45,12 +47,17 @@ GO = "# S84 보고\n\n> **판정: go** — 리허설 통과\n"
 FAKE_DOCKER = """#!/usr/bin/env bash
 echo "$*" >> "$FAKE_DIR/calls.txt"
 case "$*" in
-  *"up -d"*) exit "${FAKE_UP_EXIT:-0}" ;;
+  *"up -d"*) cp "$FAKE_DIR/golden/pilot/deploy/.env" "$FAKE_DIR/app.env"; exit "${FAKE_UP_EXIT:-0}" ;;
   *"whymath-pilot-db"*"https://"*) cat > /dev/null; cat "$FAKE_DIR/codes.json" ;;
   *whymath-pilot-db*) cat > /dev/null; [[ -z "${FAKE_DB_DOWN:-}" ]] || exit 1
     printf '%s\\t18\\t3\\t0\\t17\\t0\\t2\\n' "$(cat "$FAKE_DIR/n")" ;;
   *COHORT_TO*) "$FAKE_PY" - "${@: -1}" || exit 1; echo $(( $(cat "$FAKE_DIR/n") + 1 )) > "$FAKE_DIR/n" ;;
   *COHORT_BODY*) exec "$FAKE_PY" - ;;
+  # 튜터 확인: 진짜 튜터 코드를 돌린다. -e로 넘기지 않으면 키는 마지막으로 띄운 앱의 환경에서 온다
+  *whymath-pilot-app*) case "$*" in *WHYMATH_OPENROUTER_API_KEY*) ;; *)
+      WHYMATH_OPENROUTER_API_KEY="$(grep ^WHYMATH_OPENROUTER "$FAKE_DIR/app.env" | cut -d= -f2)"
+      export WHYMATH_OPENROUTER_API_KEY ;; esac
+    exec "$FAKE_PY" - ;;
 esac
 """
 
@@ -61,6 +68,14 @@ class _Invites(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         server: Any = self.server
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        if self.path == "/v1/chat/completions":  # 가짜 OpenRouter — 맞는 키에만 답한다
+            server.tutor.append(body)
+            good = self.headers["Authorization"] == f"Bearer {GOOD_KEY}"
+            self.send_response(200 if good else 401)
+            self.end_headers()
+            reply = {"choices": [{"message": {"content": "무엇을 구하는 문제일까?"}}]}
+            self.wfile.write(json.dumps(reply if good else {"error": "no"}).encode())
+            return
         server.got.append((self.path, self.headers["X-Pilot-Admin-Token"], body))
         ok = len(server.got) != server.fail_at
         self.send_response(200)
@@ -94,7 +109,7 @@ def vm(tmp_path: Path) -> Iterator[Any]:
         (tmp_path / name).write_text(body)
         (tmp_path / name).chmod(0o755)
     server: Any = HTTPServer(("127.0.0.1", 0), _Invites)
-    server.got, server.fail_at = [], 0
+    server.got, server.fail_at, server.tutor = [], 0, []
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     class Vm:
@@ -103,9 +118,12 @@ def vm(tmp_path: Path) -> Iterator[Any]:
         s84 = report
         web = server
 
-        def run(self, *args: str, leak_ok: bool = False, **extra: str) -> tuple[int, str]:
+        def run(
+            self, *args: str, leak_ok: bool = False, stdin: str = "", **extra: str
+        ) -> tuple[int, str]:
             r = subprocess.run(
                 ["bash", str(SCRIPT), *args],
+                input=stdin,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -124,13 +142,16 @@ def vm(tmp_path: Path) -> Iterator[Any]:
                     "PILOT_ADMIN_TOKEN": ADMIN,
                     "APP_URL": f"http://127.0.0.1:{server.server_port}",
                     "no_proxy": "127.0.0.1",
+                    "GOLDEN_FAKE_LLM": "",
+                    KEY_NAME: "",
+                    "WHYMATH_OPENROUTER_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
                     **extra,
                 },
             )
             out = r.stdout + r.stderr
             # 어느 명령·어느 결과에서도 비밀과 주소는 화면에 나오지 않는다(codes의 파일 출력만 예외)
             if not leak_ok:
-                for leak in (ADMIN, "@example.test", "CODE-LEAK", "dbpw"):
+                for leak in (ADMIN, "@example.test", "CODE-LEAK", "dbpw", "sk-or", "a1a1"):
                     assert leak not in out
             return r.returncode, out
 
@@ -165,9 +186,9 @@ def test_invite_sends_twenty_in_order_and_only_once(vm: Any) -> None:
     assert [x for x in after if x.startswith(key)] == [key + ",".join([KEPT, *_aliases()])]
     assert oct(vm.env_file.stat().st_mode & 0o777) == "0o600"
     assert len(list(vm.env_file.parent.glob(".env*"))) == 1  # 임시 파일이 남지 않는다
-    # 다시 돌려도 더 보내지 않고 앱도 다시 띄우지 않는다
+    # 다시 돌려도 더 보내지 않고 설정도 그대로다
     assert vm.run("invite")[0] == 0
-    assert len(vm.web.got) == 20 and vm.calls().count("up -d") == 1
+    assert len(vm.web.got) == 20 and vm.env_file.read_text().splitlines() == after
 
 
 def test_invite_continues_after_a_failure(vm: Any) -> None:
@@ -251,6 +272,100 @@ def test_invite_refuses_when_not_ready(vm: Any, broken: str, why: str) -> None:
     assert rc == 1 and "INVITE_REFUSED=True" in out and why in out and vm.web.got == []
 
 
+# ---------------------------------------------------------------- 튜터 AI 키
+
+
+def test_key_is_tried_then_saved_and_reaches_the_app_with_invite(vm: Any) -> None:
+    """키가 통하는 것을 본 뒤에만 넣고, 앱은 초대 때 한 번만 다시 띄운다."""
+    before = vm.env_file.read_text().splitlines()
+    assert "TUTOR_KEY_NEEDED=True" in vm.run("key", "check")[1]
+    rc, out = vm.run("key", stdin=f"\ufeff{GOOD_KEY}\r\n")  # Windows가 보낸 줄 모양
+    assert rc == 0 and "TUTOR_KEY_OK=True" in out, out
+    assert vm.env_file.read_text().splitlines() == [*before, f"{KEY_NAME}={GOOD_KEY}"]
+    assert oct(vm.env_file.stat().st_mode & 0o777) == "0o600"
+    assert len(vm.web.tutor) == 1 and "up -d" not in vm.calls()
+    assert "잘 모르겠어요" in json.dumps(vm.web.tutor, ensure_ascii=False)  # 정해 둔 글만 보낸다
+    # 이미 있으면 묻지도, 부르지도, 바꾸지도 않는다
+    assert "TUTOR_KEY_NEEDED=False" in vm.run("key", "check")[1]
+    assert vm.run("key", stdin="sk-or-v1-" + "b" * 64)[0] == 0
+    assert vm.env_file.read_text().count(GOOD_KEY) == 1 and len(vm.web.tutor) == 1
+    # 초대가 허용 목록과 키를 한 번에 앱에 넣는다
+    assert vm.run("invite")[0] == 0 and vm.calls().count("up -d") == 1
+    assert GOOD_KEY in (vm.root / "app.env").read_text()
+    assert GOOD_KEY not in vm.calls()  # 명령 인자에 남지 않는다
+
+
+@pytest.mark.parametrize(
+    ("stdin", "extra", "why"),
+    [
+        ("sk-or-v1-" + "b" * 64 + "\n", {}, "튜터가 답하지 않는다"),
+        (GOOD_KEY + "\n", {"GOLDEN_FAKE_LLM": "1"}, "가짜 모드라"),
+        ("", {}, "키 모양이 아니다"),
+        ("\n", {}, "키 모양이 아니다"),
+        (GOOD_KEY + "$(id)\n", {}, "키 모양이 아니다"),
+    ],
+)
+def test_bad_key_is_never_saved(vm: Any, stdin: str, extra: dict[str, str], why: str) -> None:
+    before = vm.env_file.read_text()
+    rc, out = vm.run("key", stdin=stdin, **extra)
+    assert rc == 1 and "KEY_REFUSED=True" in out and why in out
+    assert vm.env_file.read_text() == before
+    assert "TUTOR_KEY_NEEDED=True" in vm.run("key", "check")[1]  # 다음에 다시 묻는다
+
+
+def test_key_refuses_when_env_file_is_unreadable(vm: Any) -> None:
+    """환경 파일이 비었으면 키 한 줄짜리 새 파일로 갈아 끼우지 않는다."""
+    vm.env_file.write_text("")
+    for args in (("key", "check"), ("key",)):
+        rc, out = vm.run(*args, stdin=GOOD_KEY + "\n")
+        assert rc == 1 and "환경 파일을 읽을 수 없다" in out
+    assert vm.env_file.read_text() == "" and vm.web.tutor == []
+
+
+def test_key_refuses_an_app_without_masking(vm: Any, tmp_path: Path) -> None:
+    """개인정보 가리기가 없는 앱에는 키를 넣지 않는다(키가 있으면 학생 글이 클라우드로 간다)."""
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(
+        "from golden.pilot import mask\nmask.mask = lambda text: text\n"
+    )
+    before = vm.env_file.read_text()
+    path = f"{site}:{ROOT / 'src' / 'backend'}"
+    rc, out = vm.run("key", stdin=GOOD_KEY + "\n", PYTHONPATH=path)
+    assert rc == 1 and "개인정보 가리기가 없다" in out
+    assert vm.env_file.read_text() == before and vm.web.tutor == []
+
+
+def test_key_waits_for_s84(vm: Any) -> None:
+    vm.s84.write_text("판정: go / no-go\n", encoding="utf-8")
+    for args in (("key", "check"), ("key",)):
+        rc, out = vm.run(*args, stdin=GOOD_KEY + "\n")
+        assert rc == 1 and "KEY_REFUSED=True" in out and "NEEDED" not in out
+    assert vm.web.tutor == []
+
+
+def test_late_key_reaches_the_app_after_all_invites(vm: Any) -> None:
+    """초대 20건이 끝난 뒤에 키를 넣어도, 다시 돌린 invite가 앱에 넣는다."""
+    assert vm.run("invite")[0] == 0
+    assert vm.run("key", stdin=GOOD_KEY + "\n")[0] == 0
+    assert vm.run("invite")[0] == 0
+    assert GOOD_KEY in (vm.root / "app.env").read_text() and len(vm.web.got) == 20
+
+
+def test_report_tells_whether_tutor_answers(vm: Any, pilot_env: Any) -> None:
+    """설정 파일이 아니라 돌고 있는 앱의 키로 확인한다."""
+    to = {"PILOT_REPORT_MAIL_TO": "kiki@example.com"}
+    assert vm.run("invite")[0] == 0
+    assert vm.run("key", stdin=GOOD_KEY + "\n")[0] == 0  # 앱에는 아직 안 들어갔다
+    rc, out = vm.run("report", "5", "0", **to)
+    assert rc == 0 and "TUTOR_LIVE=False" in out, out
+    assert vm.run("invite")[0] == 0
+    assert "TUTOR_LIVE=True" in vm.run("report", "5", "0", **to)[1]
+    first, second = (m.get_content() for m in pilot_env.messages)
+    assert "TUTOR_KEY_SET=True\nTUTOR_LIVE=False" in first and "TUTOR_LIVE=True" in second
+    assert "sk-or" not in first + second
+
+
 def test_codes_go_to_pipe_but_never_to_terminal(vm: Any) -> None:
     rc, out = vm.run("codes", leak_ok=True)
     assert rc == 0 and "CODE-LEAK" in out
@@ -312,12 +427,19 @@ def test_status_shows_counts_in_sql_order(vm: Any) -> None:
 
 def test_report_mails_counts_only(vm: Any, pilot_env: Any) -> None:
     (vm.root / "n").write_text("20\n")
+    (vm.root / "app.env").write_text("")
     rc, out = vm.run("report", "5", "0", PILOT_REPORT_MAIL_TO="kiki@example.com")
     assert rc == 0 and "REPORT_OK=True" in out, out
     (message,) = pilot_env.messages
     body = message.get_content()
     assert message["To"] == "kiki@example.com" and "AI 코호트 등록" in message["Subject"]
-    for part in ("REGISTERED=18/20", "BLOCKED_BEFORE_CONSENT=5/5", "DRIVER_EXIT=0", "가상 학생"):
+    for part in (
+        "REGISTERED=18/20",
+        "BLOCKED_BEFORE_CONSENT=5/5",
+        "DRIVER_EXIT=0",
+        "가상 학생",
+        "TUTOR_KEY_SET=False",
+    ):
         assert part in body
     # 받는 주소가 없거나 인자가 숫자가 아니면 보내지 않는다
     assert "REPORT_REFUSED=True" in vm.run("report", "5", "0", PILOT_REPORT_MAIL_TO="")[1]
@@ -448,8 +570,20 @@ def test_kiki_script_static_checks() -> None:
     # 참여 코드 파일은 어떤 끝맺음에서도 지운다(첫머리 + finally)
     assert script.count("Remove-Item -Force $Codes") == 2
     assert "Remove-Item -Force $Codes" in script.split("finally {")[1].split("}")[0]
-    # 가짜 글이 파일럿 서버로 가지 않는다 · 클라우드 모델을 부르지 않는다
-    assert "Remove-Item Env:GOLDEN_FAKE_LLM" in script and "openrouter" not in script.lower()
+    assert "Remove-Item Env:GOLDEN_FAKE_LLM" in script  # 가짜 글이 파일럿 서버로 가지 않는다
+    # 튜터 키는 표준 입력으로만 나간다 — 기록 함수·화면·명령 글에 넣지 않는다
+    uses = [x.strip() for x in script.splitlines() if re.search(r"\$(Pc)?Key\b", x)]
+    assert sum(x.startswith("$Key | ssh ") for x in uses) == 1
+    # 사람이 치는 값은 가려서 받고, 그 변수는 키로 바꾸는 한 줄에만 쓴다
+    assert script.count("Read-Host") == script.count("Read-Host -AsSecureString") == 1
+    assert sum("$Typed" in x for x in script.splitlines()) == 2
+    assert 'if ([string]$_ -match "TUTOR_KEY_NEEDED=True") { $NeedKey = $true }' in script
+    assert 'foreach ($Name in "WHYMATH_OPENROUTER_API_KEY", "OPENROUTER_API_KEY")' in script
+    # 튜터가 답하지 않으면 성공(0)으로 끝나지 않는다 → 런북 블록이 예약하지 않는다
+    assert script.rstrip().endswith("if (-not $TutorLive) { exit 1 }\nexit 0")
+    for line in uses:
+        assert "Write-Host" not in line and not re.search(r"\$Key\b", line.partition("|")[2])
+        assert "Write-CohortLog" not in line.split("|")[0] or "[bool]$PcKey" in line
 
 
 def test_sizes_match_cohort_definition() -> None:
