@@ -348,6 +348,7 @@ def test_daily_report_wrapper_passes_assist_file(tmp_path: Path) -> None:
         "REPORT_ENV_FILE": str(env_file),
         "ASSIST_DIR": str(inbox),
         "DOCKER_BIN": str(_fake_docker(tmp_path)),
+        "COHORT_MAIL_DAYS": "",  # 이어지는 건수 메일은 test_cohort_mail.py가 본다(요일에 따라 달라지지 않게)
     }
     day = subprocess.run(
         ["bash", "-c", "TZ=Asia/Seoul date -d yesterday +%F"],
