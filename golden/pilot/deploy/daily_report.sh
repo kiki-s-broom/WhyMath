@@ -9,6 +9,8 @@
 #   ASSIST_DIR       운영 보조 결과 폴더(기본 /var/lib/whymath-pilot/assist)
 #   APP_CONTAINER    앱 컨테이너 이름(기본 whymath-pilot-app)
 #   DOCKER_BIN       docker 경로 덮어쓰기(테스트용)
+#   COHORT_MAIL_DAYS AI 코호트 건수 메일을 이어서 보내는 리포트 요일(월=1 … 일=7 · 기본 "1 3 5")
+#   COHORT_MAIL_MAX_S 그 메일의 시간 상한(초 · 기본 180)
 # cron(07:00 KST · VM 시계는 S78 런북이 Asia/Seoul로 맞춘다):
 #   0 7 * * * bash /opt/whymath/golden/pilot/deploy/daily_report.sh >> $HOME/whymath-pilot-daily.log 2>&1
 # 종료 코드: 리포트 CLI의 코드 그대로(0 보냄 · 1 발송 실패 · 2 수신 주소 미설정) · 2 = env 파일 없음.
@@ -33,4 +35,12 @@ if [[ -s "$ASSIST" ]]; then INPUT="$ASSIST"; SOURCE=file; fi
   python -m golden.pilot.ops.daily_report report --date "$DAY" --assist-file - < "$INPUT"
 rc=$?
 echo "$(date '+%F %T') DAILY_REPORT_EXIT=$rc day=$DAY assist=$SOURCE"
+
+# S86 AI 코호트 건수 메일 — 푸는 날(월·수·금)의 다음 날 아침에만 이어서 보낸다.
+# 위 리포트가 끝난 뒤에 돌고, 실패하거나 멈춰도 이 스크립트의 종료 코드(rc)는 바뀌지 않는다.
+if [[ " ${COHORT_MAIL_DAYS-1 3 5} " == *" $(date -d "$DAY" +%u) "* ]]; then
+  timeout -k 10 "${COHORT_MAIL_MAX_S:-180}" bash "$(dirname "${BASH_SOURCE[0]}")/cohort_mail.sh" "$DAY" < /dev/null
+  cohort_rc=$?  # 아래 줄의 date가 $?를 덮어쓰기 전에 받는다
+  echo "$(date '+%F %T') COHORT_MAIL_EXIT=$cohort_rc day=$DAY"
+fi
 exit $rc
