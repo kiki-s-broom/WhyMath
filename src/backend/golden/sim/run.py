@@ -207,6 +207,18 @@ def pick_injection(problem: Problem, persona: str, round_no: int) -> Injected | 
     if persona not in INJECTED_PERSONAS:
         return None
     spec, source = core_source(problem["id"])
+    return pick_injection_from(spec, source, persona, round_no)
+
+
+def pick_injection_from(
+    spec: UnitSpec, source: dict[str, Any], persona: str, round_no: int
+) -> Injected | None:
+    """`pick_injection`의 고르는 규칙 — 문항 원본을 직접 받는다.
+
+    단원 폴더 밖의 문항(평가 홀드아웃 · `golden.pilot.ai_cohort`)도 같은 규칙으로 고르게 한다.
+    """
+    if persona not in INJECTED_PERSONAS:
+        return None
     if persona == "P3":
         # 오개념 보유형은 문항이 묻는 개념의 오개념을 먼저 쓴다(S20 반복 — 기울기 문항이면 M0568)
         topic = core_errors.topic_misconception(spec, source)
@@ -214,7 +226,7 @@ def pick_injection(problem: Problem, persona: str, round_no: int) -> Injected | 
         if wrong is not None:
             return wrong
     inputs = core_errors.inputs_for(spec)
-    start = zlib.crc32(f"{problem['id']}:{persona}:{round_no}".encode()) % len(inputs)
+    start = zlib.crc32(f"{source['id']}:{persona}:{round_no}".encode()) % len(inputs)
     for offset in range(len(inputs)):
         wrong = core_errors.inject(spec, source, inputs[(start + offset) % len(inputs)])
         if wrong is not None:
