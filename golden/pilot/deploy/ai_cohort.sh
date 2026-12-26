@@ -66,6 +66,8 @@ gate() {
 # .env의 한 줄($2=$3)만 바꾼 새 파일을 만들고, 나머지 줄이 그대로인지 본 뒤에 바꿔 끼운다. $1 = 거부 줄의 이름
 write_env() {
   local tmp
+  # 읽지 못하면 아래 비교의 양쪽이 모두 비어 "같다"가 된다 — 그 전에 멈춘다
+  [[ -r "$ENV_FILE" && -s "$ENV_FILE" ]] || refuse "$1" "환경 파일을 읽을 수 없다 (바꾸지 않았다)"
   tmp="$(umask 077; mktemp "$DEPLOY/.env.s85.XXXXXX")" || refuse "$1" "임시 파일을 만들 수 없다"
   { grep -v "^$2=" "$ENV_FILE"; printf '%s=%s\n' "$2" "$3"; } > "$tmp"
   if ! cmp -s <(grep -v "^$2=" "$ENV_FILE") <(grep -v "^$2=" "$tmp"); then
@@ -78,12 +80,16 @@ write_env() {
 # docker 선택지를 그대로 받는다: `-e 이름`이면 그 환경변수를 컨테이너에 넘긴다(값은 명령 인자에 없다)
 tutor_live() {
   "$DOCKER" exec -i "$@" "$APP" python - <<'PY'
-import asyncio, os, sys
+import asyncio, inspect, os, sys
 
-from golden import problems, tutor
+from golden import api, problems, tutor
+from golden.pilot import mask
 
 if os.environ.get("GOLDEN_FAKE_LLM") == "1":
     sys.exit("TUTOR_CHECK=가짜 모드라 확인할 수 없다")
+# 키가 들어가면 학생 글이 클라우드로 간다 — 이 이미지가 정말 가린 사본만 보내는지 먼저 본다
+if "010-1234-5678" in mask.mask("010-1234-5678") or "mask.mask(body.text)" not in inspect.getsource(api):
+    sys.exit("TUTOR_CHECK=이 앱에는 개인정보 가리기가 없다")
 item = problems.load_problems("linear_fn")[0]
 for _ in range(3):
     # 실패하면 튜터가 오류 종류만 기록하고 대체 문장(degraded)을 준다
@@ -96,6 +102,7 @@ PY
 cmd_key() {
   local key needed=True
   gate KEY
+  [[ -r "$ENV_FILE" && -s "$ENV_FILE" ]] || refuse KEY "환경 파일을 읽을 수 없다"
   if [[ -n "$(value "$ENV_FILE" "$KEY_NAME")" ]]; then needed=False; fi
   if [[ "${1:-}" == check ]]; then echo "TUTOR_KEY_NEEDED=$needed"; return; fi
   if [[ "$needed" == False ]]; then echo "TUTOR_KEY_OK=True (이미 들어 있다)"; return; fi
@@ -198,6 +205,7 @@ cmd_report() {
   if [[ -n "$(value "$ENV_FILE" "$KEY_NAME")" ]]; then out="$out TUTOR_KEY_SET=True"; else out="$out TUTOR_KEY_SET=False"; fi
   if tutor_live >&2; then tutor=True; fi
   out="$out TUTOR_LIVE=$tutor"
+  echo "TUTOR_LIVE=$tutor"  # 메일이 실패해도 튜터 결과는 남긴다
   COHORT_BODY="$out BLOCKED_BEFORE_CONSENT=$blocked/5 DRIVER_EXIT=$code" \
     "$DOCKER" exec -i --env-file "$REPORT_ENV" -e COHORT_BODY "$APP" python - <<'PY' || refuse REPORT "결과 메일을 보내지 못했다"
 import asyncio, os, sys
@@ -210,7 +218,7 @@ to = os.environ.get("PILOT_REPORT_MAIL_TO", "").strip()
 sent = bool(to) and asyncio.run(mail.send(to, "daily_report", {"day": "AI 코호트 등록", "body": body}, kind="cohort"))
 sys.exit(0 if sent else 1)
 PY
-  echo "REPORT_OK=True TUTOR_LIVE=$tutor"
+  echo "REPORT_OK=True"
 }
 
 case "${1:-}" in

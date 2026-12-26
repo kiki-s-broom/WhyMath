@@ -284,6 +284,7 @@ def test_key_is_tried_then_saved_and_reaches_the_app_with_invite(vm: Any) -> Non
     assert vm.env_file.read_text().splitlines() == [*before, f"{KEY_NAME}={GOOD_KEY}"]
     assert oct(vm.env_file.stat().st_mode & 0o777) == "0o600"
     assert len(vm.web.tutor) == 1 and "up -d" not in vm.calls()
+    assert "잘 모르겠어요" in json.dumps(vm.web.tutor, ensure_ascii=False)  # 정해 둔 글만 보낸다
     # 이미 있으면 묻지도, 부르지도, 바꾸지도 않는다
     assert "TUTOR_KEY_NEEDED=False" in vm.run("key", "check")[1]
     assert vm.run("key", stdin="sk-or-v1-" + "b" * 64)[0] == 0
@@ -310,6 +311,29 @@ def test_bad_key_is_never_saved(vm: Any, stdin: str, extra: dict[str, str], why:
     assert rc == 1 and "KEY_REFUSED=True" in out and why in out
     assert vm.env_file.read_text() == before
     assert "TUTOR_KEY_NEEDED=True" in vm.run("key", "check")[1]  # 다음에 다시 묻는다
+
+
+def test_key_refuses_when_env_file_is_unreadable(vm: Any) -> None:
+    """환경 파일이 비었으면 키 한 줄짜리 새 파일로 갈아 끼우지 않는다."""
+    vm.env_file.write_text("")
+    for args in (("key", "check"), ("key",)):
+        rc, out = vm.run(*args, stdin=GOOD_KEY + "\n")
+        assert rc == 1 and "환경 파일을 읽을 수 없다" in out
+    assert vm.env_file.read_text() == "" and vm.web.tutor == []
+
+
+def test_key_refuses_an_app_without_masking(vm: Any, tmp_path: Path) -> None:
+    """개인정보 가리기가 없는 앱에는 키를 넣지 않는다(키가 있으면 학생 글이 클라우드로 간다)."""
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(
+        "from golden.pilot import mask\nmask.mask = lambda text: text\n"
+    )
+    before = vm.env_file.read_text()
+    path = f"{site}:{ROOT / 'src' / 'backend'}"
+    rc, out = vm.run("key", stdin=GOOD_KEY + "\n", PYTHONPATH=path)
+    assert rc == 1 and "개인정보 가리기가 없다" in out
+    assert vm.env_file.read_text() == before and vm.web.tutor == []
 
 
 def test_key_waits_for_s84(vm: Any) -> None:
@@ -548,10 +572,17 @@ def test_kiki_script_static_checks() -> None:
     assert "Remove-Item -Force $Codes" in script.split("finally {")[1].split("}")[0]
     assert "Remove-Item Env:GOLDEN_FAKE_LLM" in script  # 가짜 글이 파일럿 서버로 가지 않는다
     # 튜터 키는 표준 입력으로만 나간다 — 기록 함수·화면·명령 글에 넣지 않는다
-    uses = [x.strip() for x in script.splitlines() if "$Key" in x or "$PcKey" in x]
+    uses = [x.strip() for x in script.splitlines() if re.search(r"\$(Pc)?Key\b", x)]
     assert sum(x.startswith("$Key | ssh ") for x in uses) == 1
+    # 사람이 치는 값은 가려서 받고, 그 변수는 키로 바꾸는 한 줄에만 쓴다
+    assert script.count("Read-Host") == script.count("Read-Host -AsSecureString") == 1
+    assert sum("$Typed" in x for x in script.splitlines()) == 2
+    assert 'if ([string]$_ -match "TUTOR_KEY_NEEDED=True") { $NeedKey = $true }' in script
+    assert 'foreach ($Name in "WHYMATH_OPENROUTER_API_KEY", "OPENROUTER_API_KEY")' in script
+    # 튜터가 답하지 않으면 성공(0)으로 끝나지 않는다 → 런북 블록이 예약하지 않는다
+    assert script.rstrip().endswith("if (-not $TutorLive) { exit 1 }\nexit 0")
     for line in uses:
-        assert "Write-Host" not in line and "$Key" not in line.partition("|")[2]
+        assert "Write-Host" not in line and not re.search(r"\$Key\b", line.partition("|")[2])
         assert "Write-CohortLog" not in line.split("|")[0] or "[bool]$PcKey" in line
 
 

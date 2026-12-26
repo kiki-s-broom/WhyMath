@@ -117,8 +117,16 @@ if ($NeedKey) {
         $Key = $PcKey
         if ($Source -eq "ask") {
             Write-Host "튜터 AI 키가 필요하다. 키 만드는 곳: https://openrouter.ai/settings/keys"
-            $Typed = Read-Host -AsSecureString "키를 붙여 넣고 Enter (화면에 보이지 않는다 · 건너뛰려면 그냥 Enter)"
-            $Key = (New-Object System.Net.NetworkCredential("", $Typed)).Password.Trim()
+            # Ctrl+V가 안 먹는 창이 있어 모양이 틀리면 세 번까지 다시 묻는다(값 대신 길이만 보인다)
+            foreach ($Try in 1..3) {
+                $Typed = Read-Host -AsSecureString "키를 마우스 오른쪽 클릭으로 붙이고 Enter (글자는 보이지 않는다 · 건너뛰려면 그냥 Enter)"
+                $Key = (New-Object System.Net.NetworkCredential("", $Typed)).Password.Trim()
+                $KeyLength = $Key.Length
+                $ShapeOk = $Key -match "^[A-Za-z0-9_-]{20,200}$"
+                Write-CohortLog "KEY_INPUT_LENGTH=$KeyLength SHAPE_OK=$ShapeOk"
+                if ($ShapeOk -or $KeyLength -eq 0) { break }
+                $Key = ""
+            }
         }
         if (-not $Key) { continue }
         $Key | ssh -T -o ConnectTimeout=20 $Vm "bash $Remote key" 2>&1 | ForEach-Object { Write-CohortLog ([string]$_) }
@@ -165,6 +173,6 @@ $ReportExit = $LASTEXITCODE
 Write-CohortLog "REGISTER_DONE=$(($DriverExit -eq 0) -and ($ReportExit -eq 0)) DRIVER_EXIT=$DriverExit REPORT_EXIT=$ReportExit TUTOR_LIVE=$TutorLive CODES_FILE_LEFT=$(Test-Path $Codes)"
 if ($DriverExit -ne 0) { exit $DriverExit }
 if ($ReportExit -ne 0) { exit $ReportExit }
-# 등록은 됐지만 튜터가 답하지 않으면 예약으로 넘어가지 않는다 — 같은 블록을 다시 돌리면 키부터 이어서 한다
+# 등록은 됐지만 튜터가 답하지 않으면 예약으로 넘어가지 않는다 — 키가 없으면 같은 블록을 다시 돌릴 때 다시 묻는다(이미 저장된 키가 죽은 경우는 세션이 푼다)
 if (-not $TutorLive) { exit 1 }
 exit 0
