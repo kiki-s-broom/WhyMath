@@ -3,6 +3,8 @@
 #   -Mode register   (S84 판정 go 뒤 한 번) 튜터 AI 키 넣기(없을 때만) → VM에서 초대 20건 → 참여 코드 받기 → 등록·사전 평가 → 결과 메일
 #                    동의 페이지 5개가 브라우저에 열리면 사람이 두 칸을 체크하고 누른다(스크립트가 대신 누르지 않는다).
 #                    도중에 멈추면 이유를 내고 끝난다. 다시 돌리면 된 것은 건너뛰고 이어서 한다.
+#   -Mode finish     (2026-12-26 한 번) 등록은 됐는데 한 명의 시작 평가와 차단 확인이 빠졌을 때의 마무리:
+#                    남은 시작 평가 → VM이 차단·건수를 다시 확인(verify) → 다 맞을 때만 예약 → 결과 메일. 초대·동의는 하지 않는다.
 #   -Mode schedule   월·수·금 20:10에 -Mode day를 예약한다(등록이 끝난 뒤 한 번 · 첫 실행은 다가오는 월요일).
 #   -Mode day        학생 20명이 5문항씩 푼다(작업 스케줄러가 부른다 · ssh 없음 · 그날 두 번 돌려도 한 번만 푼다).
 #   -Mode post       5주차 사후 평가(서버 스위치 PILOT_POST_TEST_OPEN=1을 켠 뒤).
@@ -14,7 +16,7 @@
 # 기록: $HOME\whymath-pilot-cohort\cohort.log
 # 종료 코드: 0 = 다 됨 · 1 = 실패가 있다 · 2 = 시작 조건이 안 맞음 · 3 = 동의를 기다리다 멈춤
 
-param([ValidateSet("register", "schedule", "day", "post")][string]$Mode = "register")
+param([ValidateSet("register", "finish", "schedule", "day", "post")][string]$Mode = "register")
 
 $ErrorActionPreference = "Continue"
 $Main = "C:\Users\kiki\Desktop\__AI\WhyMath"
@@ -95,8 +97,57 @@ if ($Mode -eq "day" -or $Mode -eq "post") {
     exit $Rc
 }
 
-# ---- 등록 ----
 if (-not $Vm) { Stop-Cohort "PILOT_VM 사용자 환경변수 없음(S78 런북 A블록)" }
+
+# ---- 마무리 ----
+if ($Mode -eq "finish") {
+    if (-not (Test-Path "$Work\cohort_state.json")) { Stop-Cohort "등록 기록이 없다" }
+    $Base = (Get-Content -Raw -Encoding UTF8 "$Work\cohort_state.json" | ConvertFrom-Json).base_url
+    if (-not $Base) { Stop-Cohort "등록 기록에 서버 주소가 없다" }
+    # 모델이나 시드가 없으면 예약이 걸려도 매번 거부된다 - 서버를 부르기 전에 멈춘다
+    if (-not ($SeedOk -and $ModelOk)) { Stop-Cohort "SEED_OK=$SeedOk MODEL_OK=$ModelOk (Ollama 앱을 켜고 같은 블록을 다시 붙인다)" }
+    Write-CohortLog "FINISH_START"
+    # ① 남은 시작 평가. 20명이 모두 등록됐으므로 참여 코드는 받지 않는다(초대 없는 파일을 준다 · 등록이 안 된 학생이 있으면 실패로 남는다)
+    #    차단 기록이 빠진 학생 때문에 종료 코드는 1이 정상이다 - 됐는지는 ②에서 서버 DB로 본다
+    Set-Content -Path $Codes -Encoding UTF8 -Value "{`"base_url`": `"$Base`", `"students`": []}"
+    $Blocked = 0
+    & $Py -u -m golden.pilot.ai_cohort register --codes $Codes --state-dir $Work 2>&1 | ForEach-Object {
+        $Text = [string]$_
+        Write-CohortLog $Text
+        if ($Text -match "blocked_before_consent=(\d+)/") { $Blocked = [int]$Matches[1] }
+    }
+    $DriverExit = $LASTEXITCODE
+    Remove-Item -Force $Codes
+    # ② VM: 최신 main을 받고, 차단·건수·동의 순서를 다시 확인한다
+    $Facts = @("VERIFY_OK=False")
+    ssh -T -o ConnectTimeout=20 $Vm "cd /opt/whymath && git fetch -q origin main && git checkout -q -B main origin/main && bash $Remote verify $Blocked" 2>&1 | ForEach-Object {
+        Write-CohortLog ([string]$_)
+        if ([string]$_ -match "^VERIFY_OK=True ") { $Facts = ([string]$_).Trim() -split " " }
+        if ([string]$_ -match "^VERIFY_WHY=[A-Z0-9_]+") { $Facts += $Matches[0] }
+    }
+    $VerifyExit = $LASTEXITCODE
+    $Facts += "VERIFY_EXIT=$VerifyExit"
+    # ③ 확인이 다 맞을 때만 예약한다
+    $Scheduled = $false
+    if ($VerifyExit -eq 0 -and $Facts[0] -eq "VERIFY_OK=True") {
+        powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Mode schedule 2>&1 | ForEach-Object {
+            Write-Host ([string]$_)
+            if ([string]$_ -match "FIRST_RUN=(\S+)") { $Facts += "FIRST_RUN=$($Matches[1])" }
+        }
+        $Scheduled = $LASTEXITCODE -eq 0
+    }
+    else { Write-CohortLog "SCHEDULE_SKIPPED=True - 확인이 맞지 않아 예약하지 않았다" }
+    $Facts += "SCHEDULE_OK=$Scheduled"
+    # ④ 결과 메일(건수만 · 세션이 읽는다). 확인이 틀렸어도 보낸다
+    ssh -T -o ConnectTimeout=20 $Vm "bash $Remote report $Blocked $DriverExit $($Facts -join ' ')" 2>&1 | ForEach-Object { Write-CohortLog ([string]$_) }
+    $ReportExit = $LASTEXITCODE
+    $Done = $Scheduled -and ($ReportExit -eq 0)
+    Write-CohortLog "FINISH_DONE=$Done VERIFY_EXIT=$VerifyExit SCHEDULE_OK=$Scheduled REPORT_EXIT=$ReportExit DRIVER_EXIT=$DriverExit"
+    if ($Done) { exit 0 }
+    exit 1
+}
+
+# ---- 등록 ----
 Write-CohortLog "REGISTER_START SEED_OK=$SeedOk MODEL_OK=$ModelOk"
 
 # ⓪ VM: 최신 main을 받고, 튜터 AI 키가 필요한지 묻는다(S84가 go가 아니면 VM이 거부한다)

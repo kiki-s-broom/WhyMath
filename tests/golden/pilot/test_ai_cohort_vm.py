@@ -35,6 +35,7 @@ from golden import store
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "golden" / "pilot" / "deploy" / "ai_cohort.sh"
 SQL = ROOT / "golden" / "pilot" / "analysis" / "ai_cohort.sql"
+ORDER_SQL = SQL.with_name("ai_consent_order.sql")
 COHORT = ROOT / "golden" / "pilot" / "recruitment" / "ai_cohort.json"
 FROM = "ops@example.test"
 ADMIN = "admin-token-for-test"
@@ -49,7 +50,10 @@ echo "$*" >> "$FAKE_DIR/calls.txt"
 case "$*" in
   *"up -d"*) cp "$FAKE_DIR/golden/pilot/deploy/.env" "$FAKE_DIR/app.env"; exit "${FAKE_UP_EXIT:-0}" ;;
   *"whymath-pilot-db"*"https://"*) cat > /dev/null; cat "$FAKE_DIR/codes.json" ;;
-  *whymath-pilot-db*) cat > /dev/null; [[ -z "${FAKE_DB_DOWN:-}" ]] || exit 1
+  *whymath-pilot-db*) q="$(cat)"; [[ -z "${FAKE_DB_DOWN:-}" ]] || exit 1
+    case "$q" in *s85-probe*) printf "${FAKE_ORDER:-5\\t1\\t1}\\n"; exit ;; esac
+    if [[ -f "$FAKE_DIR/counts" ]]; then cat "$FAKE_DIR/counts"
+      [[ -z "${FAKE_AFTER:-}" ]] || printf "$FAKE_AFTER\\n" > "$FAKE_DIR/counts"; exit; fi
     printf '%s\\t18\\t3\\t0\\t17\\t0\\t2\\n' "$(cat "$FAKE_DIR/n")" ;;
   *COHORT_TO*) "$FAKE_PY" - "${@: -1}" || exit 1; echo $(( $(cat "$FAKE_DIR/n") + 1 )) > "$FAKE_DIR/n" ;;
   *COHORT_BODY*) exec "$FAKE_PY" - ;;
@@ -77,7 +81,15 @@ class _Invites(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(reply if good else {"error": "no"}).encode())
             return
         server.got.append((self.path, self.headers["X-Pilot-Admin-Token"], body))
+        if self.path == "/pilot/onboard":  # 확인용 초대의 등록 시도 — 서버는 막아야 한다
+            status, detail = server.onboard
+            self.send_response(status)
+            self.end_headers()
+            self.wfile.write(json.dumps({"detail": detail}).encode())
+            return
         ok = len(server.got) != server.fail_at
+        if body["cohort"] == "s85-probe":  # 허용 목록 밖의 주소라 메일이 나가지 않는다
+            ok = server.probe_mailed
         self.send_response(200)
         self.end_headers()
         self.wfile.write(json.dumps({"student_code": "CODE-LEAK", "mail_sent": ok}).encode())
@@ -93,6 +105,7 @@ def vm(tmp_path: Path) -> Iterator[Any]:
     deploy.mkdir(parents=True)
     (tmp_path / "golden" / "pilot" / "analysis").mkdir()
     (tmp_path / "golden" / "pilot" / "analysis" / "ai_cohort.sql").write_text("select 1")
+    (tmp_path / "golden" / "pilot" / "analysis" / "ai_consent_order.sql").write_text("s85-probe")
     report = tmp_path / "golden" / "reports_phase4" / "S84" / "보고.md"
     report.parent.mkdir(parents=True)
     report.write_text(GO, encoding="utf-8")
@@ -110,6 +123,8 @@ def vm(tmp_path: Path) -> Iterator[Any]:
         (tmp_path / name).chmod(0o755)
     server: Any = HTTPServer(("127.0.0.1", 0), _Invites)
     server.got, server.fail_at, server.tutor = [], 0, []
+    server.probe_mailed = False
+    server.onboard = (403, "만 14세 미만은 보호자 동의가 끝나야 시작할 수 있어요")
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     class Vm:
@@ -448,6 +463,115 @@ def test_report_mails_counts_only(vm: Any, pilot_env: Any) -> None:
     assert len(pilot_env.messages) == 1
 
 
+# ---------------------------------------------------------------- 예약 전 마지막 확인(verify)
+
+FULL = "20\t20\t5\t0\t20\t0\t0"
+VERIFY_ENV = {"PILOT_MAIL_ALLOWLIST": KEPT}
+
+
+def _ready(vm: Any) -> None:
+    """20명이 등록·시작 평가를 마치고 앱에 튜터 키가 있는 상태."""
+    (vm.root / "counts").write_text(FULL + "\n")
+    (vm.root / "app.env").write_text(f"{KEY_NAME}={GOOD_KEY}\n")
+
+
+def test_verify_measures_the_missing_block_with_a_probe(vm: Any) -> None:
+    _ready(vm)
+    rc, out = vm.run("verify", "4", **VERIFY_ENV)
+    assert rc == 0, out
+    last = "VERIFY_OK=True BLOCKED_OWN_INVITE=4/5 PROBE_BLOCKED=1/1 CONSENT_BEFORE_REGISTER=5/5"
+    assert out.splitlines()[-1] == last
+    invite, onboard = vm.web.got
+    # 메일이 갈 수 없는 주소와 따로 붙인 라벨 — ai 건수·번호에 섞이지 않는다
+    assert invite[2] == {"guardian_email": "s85-probe@example.com", "cohort": "s85-probe"}
+    assert onboard[0] == "/pilot/onboard" and onboard[2]["student_code"] == "CODE-LEAK"
+    # 재지 못한 학생(19번)과 같은 생년월
+    students = json.loads(COHORT.read_text(encoding="utf-8"))["students"]
+    assert onboard[2]["birth_ym"] == students[18]["birth_ym"] and students[18]["under14"]
+
+
+@pytest.mark.parametrize(
+    ("own", "counts", "extra", "why"),
+    [
+        ("4", FULL.replace("\t20\t0\t0", "\t19\t0\t0"), {}, "시작 평가가 20명이 아니다"),
+        ("4", "20\t19\t5\t0\t20\t0\t0", {}, "시작 평가가 20명이 아니다"),
+        ("4", "20\t20\t5\t1\t20\t0\t0", {}, "모두 동의하고 등록한 상태가 아니다"),
+        ("4", "20\t20\t4\t0\t20\t0\t0", {}, "모두 동의하고 등록한 상태가 아니다"),
+        ("3", FULL, {}, "4명 이상이어야 한다"),
+        ("x", FULL, {}, "쓰는 법"),
+        ("4", FULL, {"PILOT_MAIL_ALLOWLIST": ""}, "허용 목록이 비어 있다"),
+        ("4", FULL, {"FAKE_DB_DOWN": "1"}, "DB를 읽지 못했다"),
+    ],
+)
+def test_verify_refuses_before_making_a_probe(
+    vm: Any, own: str, counts: str, extra: dict[str, str], why: str
+) -> None:
+    _ready(vm)
+    (vm.root / "counts").write_text(counts + "\n")
+    rc, out = vm.run("verify", own, **{**VERIFY_ENV, **extra})
+    assert rc == 1 and "VERIFY_REFUSED=True" in out and why in out and "VERIFY_OK" not in out
+    assert re.search(r"^VERIFY_WHY=[A-Z0-9_]+$", out, re.M)  # 결과 메일에 싣는 이유의 이름
+    assert vm.web.got == []
+
+
+@pytest.mark.parametrize(
+    ("onboard", "extra", "why"),
+    [
+        ((200, ""), {}, "등록 HTTP 200"),  # 동의 없이 등록됐다 = 서버 관문 고장
+        ((422, "보호자 동의 문장이 든 다른 오류"), {}, "등록 HTTP 422"),
+        ((403, "참여가 중단된 코드예요"), {}, "등록 HTTP 403"),  # 다른 이유의 403은 차단이 아니다
+        (None, {"FAKE_ORDER": "4\\t1\\t1"}, "4/5명이다"),  # 동의보다 먼저 등록된 학생이 있다
+        (None, {"FAKE_ORDER": "5\\t1\\t0"}, "미등록 상태가 아니다"),
+        (None, {"FAKE_ORDER": "5\\t0\\t0"}, "미등록 상태가 아니다"),
+        (None, {"FAKE_AFTER": "21\\t20\\t5\\t0\\t20\\t0\\t0"}, "ai 건수가 바뀌었다"),
+        (None, {"GOLDEN_FAKE_LLM": "1"}, "튜터가 답하지 않는다"),
+    ],
+)
+def test_verify_fails_when_any_fact_is_off(
+    vm: Any, onboard: tuple[int, str] | None, extra: dict[str, str], why: str
+) -> None:
+    _ready(vm)
+    if onboard is not None:
+        vm.web.onboard = onboard
+    rc, out = vm.run("verify", "4", **{**VERIFY_ENV, **extra})
+    assert rc == 1 and "VERIFY_REFUSED=True" in out and why in out and "VERIFY_OK" not in out
+    assert re.search(r"^VERIFY_WHY=[A-Z0-9_]+$", out, re.M)  # 결과 메일에 싣는 이유의 이름
+
+
+def test_verify_names_each_reason_apart() -> None:
+    """이유마다 이름이 다르다(DB를 못 읽는 두 자리만 같다) — 메일만 보고 원인을 가른다."""
+    script = SCRIPT.read_text(encoding="utf-8").split("cmd_verify() {")[1].split("cmd_report()")[0]
+    names = re.findall(r"refuse_verify (\w+)", script)
+    assert len(names) == 11 and len(set(names)) == 10 and names.count("DB") == 2
+    finish = SCRIPT.with_name("kiki_ai_cohort.ps1").read_text(encoding="utf-8-sig")
+    assert '"^VERIFY_WHY=[A-Z0-9_]+") { $Facts += $Matches[0] }' in finish
+
+
+def test_verify_refuses_when_the_probe_was_mailed(vm: Any) -> None:
+    """메일이 나갔으면 누군가 동의할 수 있다 — 등록을 시도하지 않고 멈춘다."""
+    _ready(vm)
+    vm.web.probe_mailed = True
+    rc, out = vm.run("verify", "4", **VERIFY_ENV)
+    assert rc == 1 and "PROBE_BLOCKED=False" in out and len(vm.web.got) == 1
+
+
+def test_report_carries_finish_facts(vm: Any, pilot_env: Any) -> None:
+    (vm.root / "app.env").write_text("")
+    to = {"PILOT_REPORT_MAIL_TO": "kiki@example.com"}
+    facts = ("VERIFY_OK=True", "PROBE_BLOCKED=1/1", "FIRST_RUN=2026-12-28", "SCHEDULE_OK=True")
+    assert vm.run("report", "4", "1", *facts, **to)[0] == 0
+    body = pilot_env.messages[0].get_content()
+    # 본인 초대로 잰 수는 4 그대로 — 확인용 초대와 합쳐 5로 적지 않는다
+    assert "BLOCKED_BEFORE_CONSENT=4/5\nDRIVER_EXIT=1\n" + "\n".join(facts) in body
+    # 거부 이유의 이름은 모두 메일에 실린다(밑줄이 든 이름도)
+    why = re.findall(r"refuse_verify (\w+)", SCRIPT.read_text(encoding="utf-8"))
+    names = [f"VERIFY_WHY={name}" for name in why]
+    assert names and vm.run("report", "4", "1", *names, **to)[0] == 0
+    for bad in ("X=a@b.c", "말=1", "X=$(id)", "X"):
+        assert "쓰는 법" in vm.run("report", "4", "1", bad, **to)[1]
+    assert len(pilot_env.messages) == 2
+
+
 # ---------------------------------------------------------------- 쿼리
 
 
@@ -524,6 +648,37 @@ def test_count_query_reads_only_ai_cohort(pilot_env: object) -> None:
     ]
 
 
+def test_consent_order_query(pilot_env: object) -> None:
+    """동의가 등록보다 먼저인 만 14세 미만만 센다 · 확인용 초대는 따로 센다."""
+    query = ORDER_SQL.read_text(encoding="utf-8")
+
+    async def go() -> list[dict[str, Any]]:
+        await store.ensure_schema()
+        got = []
+        async with get_engine().begin() as conn:
+            for no in (1, 2):
+                await _seed(conn, no, "ai", "2013-11", consented=True)
+            await _seed(conn, 3, "ai", "2012-06", consented=True)  # 만 14세 이상
+            await _seed(conn, 4, "ai", "2013-11")  # 동의 없음
+            await _seed(conn, 5, "rehearsal", "2013-11", consented=True)
+            await _seed(conn, 6, "s85-probe", None)
+            await _seed(conn, 7, "s85-probe", None, consented=True)
+            # 1번은 동의 → 등록, 2번은 동의와 등록이 같은 시각(먼저라고 말할 수 없다)
+            await conn.exec_driver_sql(
+                "update golden.guardian_consent set consented_at = consented_at"
+                " - interval '1 second' where token in ('tok-1', 'tok-3', 'tok-5')"
+            )
+            got.append(dict((await conn.execute(text(query))).mappings().one()))
+            await conn.exec_driver_sql("delete from golden.guardian_consent")
+            got.append(dict((await conn.execute(text(query))).mappings().one()))
+        return got
+
+    # 열 순서는 verify의 read 순서다
+    first, empty = asyncio.run(go())
+    assert list(first.items()) == [("consent_first", 1), ("probes", 2), ("probes_blocked", 1)]
+    assert list(empty.values()) == [0, 0, 0]
+
+
 def test_codes_query_numbers_by_invite_order(pilot_env: object) -> None:
     """스크립트 안의 쿼리를 꺼내 그대로 돌린다 — 20건일 때만 내고, 번호는 초대 순서다."""
     found = re.search(r"<<'SQL'\n(.*?)\nSQL\n", SCRIPT.read_text(encoding="utf-8"), re.S)
@@ -568,7 +723,7 @@ def test_kiki_script_static_checks() -> None:
     (codes,) = [x.strip() for x in script.splitlines() if x.strip().startswith("cmd /c ")]
     assert codes.startswith('cmd /c "ssh ') and '> `"$Codes`"" 2>&1 |' in codes
     # 참여 코드 파일은 어떤 끝맺음에서도 지운다(첫머리 + finally)
-    assert script.count("Remove-Item -Force $Codes") == 2
+    assert script.count("Remove-Item -Force $Codes") == 3  # 셋째는 마무리(finish)의 빈 파일
     assert "Remove-Item -Force $Codes" in script.split("finally {")[1].split("}")[0]
     assert "Remove-Item Env:GOLDEN_FAKE_LLM" in script  # 가짜 글이 파일럿 서버로 가지 않는다
     # 튜터 키는 표준 입력으로만 나간다 — 기록 함수·화면·명령 글에 넣지 않는다
@@ -584,6 +739,18 @@ def test_kiki_script_static_checks() -> None:
     for line in uses:
         assert "Write-Host" not in line and not re.search(r"\$Key\b", line.partition("|")[2])
         assert "Write-CohortLog" not in line.split("|")[0] or "[bool]$PcKey" in line
+
+
+def test_finish_schedules_only_after_verify() -> None:
+    """마무리는 초대·동의·참여 코드를 건드리지 않고, 확인이 맞을 때만 예약한다."""
+    script = SCRIPT.with_name("kiki_ai_cohort.ps1").read_text(encoding="utf-8-sig")
+    finish = script.split('if ($Mode -eq "finish") {')[1].split("# ---- 등록 ----")[0]
+    for word in ("$Remote invite", "$Remote codes", "--open-consent", "$Remote key"):
+        assert word not in finish
+    gate = 'if ($VerifyExit -eq 0 -and $Facts[0] -eq "VERIFY_OK=True") {'
+    assert finish.index("$Remote verify") < finish.index(gate) < finish.index("-Mode schedule 2>&1")
+    assert finish.count("-Mode schedule") == 1
+    assert finish.index("-Mode schedule") < finish.index("$Remote report")  # 예약 결과도 메일에
 
 
 def test_sizes_match_cohort_definition() -> None:
