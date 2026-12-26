@@ -15,6 +15,13 @@
 - 열 수 있는 작업 = 미착수 + 선행 전부 완료·중단.
 - 단계 경계: 앞 단계 작업이 전부 완료·중단이고 다음 단계가 하나도 시작되지 않았으면 멈춘다.
   2~4단계는 "시작 조건"(앞 단계 게이트 판정)이 있고, 그 판정을 이 계산기가 대신하지 않는다.
+- 미리 하기(Kiki 지시 2026-12-26): 진행 중 보고의 머리 줄이 `진행 중 — Kiki 머신 대기`이면 그 작업은
+  세션 몫이 끝났고 사람의 실행만 남은 것이다. 못 채운 선행이 전부 그런 작업인 첫 비-Kiki 미착수
+  작업을 `ahead`에 싣는다. 새로 열 작업도 이어받을 작업도 없고, 막고 있는 것이 전부 이런 기다림일
+  때만 판정이 `AHEAD`다. `선행 대기` 작업의 뒤는 열지 않는다(한 단계 앞까지만).
+- 이어받기: 머리 줄이 `진행 중 — 선행 대기(<번호>)`이고 적힌 선행과 표의 선행이 모두 완료·중단이면
+  `resume`에 싣고 판정은 `RUN`이다(새 작업보다 먼저 한다). 선행이 관문이면 그 판정(go)은 세션이
+  보고에서 확인한다 — 이 계산기는 완료 여부만 안다.
 - 작업 종류: `H` 번호이거나 이름이 `-Kiki`로 끝나면 Kiki 작업(사람만 한다). 지시문 할 일에
   `(Kiki)`가 있으면 Kiki 머신 단계가 있는 작업(세션은 런북까지 쓰고 멈춘다). 나머지는 클라우드 작업.
 
@@ -65,13 +72,22 @@ KIND_KIKI = "kiki"  # 사람만 하는 작업
 KIND_KIKI_MACHINE = "kiki_machine"  # Kiki 머신 실행 단계가 있다 — 세션은 런북까지
 KIND_CLOUD = "cloud"  # 클라우드 세션이 끝까지 할 수 있다
 
-# 판정 — RUN 열 작업 있음 · WAIT_KIKI 사람 작업뿐 · ATTENTION 진행 중·일부 완료가 막음 ·
+# 진행 중인 작업이 기다리는 것(보고 머리 줄에서 읽는다)
+WAIT_NONE = ""  # 기다림 표시 없음(세션이 하고 있다)
+WAIT_KIKI_MACHINE = "kiki_machine"  # 진행 중 — Kiki 머신 대기
+WAIT_DEPS = "deps"  # 진행 중 — 선행 대기(<번호>)
+
+# 판정 — RUN 열거나 이어받을 작업 있음 · AHEAD 다음 작업에서 미리 할 몫이 있음 ·
+# WAIT_KIKI 사람 작업뿐 · ATTENTION 진행 중·일부 완료가 막음 ·
 # BOUNDARY 단계 경계(Kiki 확인) · ALL_DONE 전부 끝
-VERDICTS = frozenset({"RUN", "WAIT_KIKI", "ATTENTION", "BOUNDARY", "ALL_DONE"})
+VERDICTS = frozenset({"RUN", "AHEAD", "WAIT_KIKI", "ATTENTION", "BOUNDARY", "ALL_DONE"})
 
 _HEADER = re.compile(r"^\|\s*번호\s*\|\s*세션 이름\s*\|")
 _ID = re.compile(r"^[HS]\d+[A-Z]?$")
 _RESULT = re.compile(r"^\s*(?:>\s*)?(?:\*\*)?결과\s*[:：]\s*(.*)$")
+_WAITING = re.compile(
+    r"^\s*(?:>\s*)?(?:\*\*)?진행 중\s*[—–-]\s*(?:(Kiki 머신 대기)|선행 대기\s*\(([^)]*)\))"
+)
 
 
 class NextTaskError(Exception):
@@ -92,6 +108,8 @@ class Task:
     status: str = TODO
     result: str = ""
     blocked_by: list[str] = field(default_factory=list)
+    waiting: str = WAIT_NONE
+    waiting_for: list[str] = field(default_factory=list)
 
 
 def parse_table(readme: Path) -> list[tuple[str, str, int, list[str]]]:
@@ -138,6 +156,17 @@ def read_status(report: Path) -> tuple[str, str]:
     return IN_PROGRESS, ""
 
 
+def read_waiting(report: Path) -> tuple[str, list[str]]:
+    """진행 중 보고 → (기다리는 것, 선행 번호들). 첫 표시 줄로 판정한다. 표시가 없으면 ("", [])."""
+    for line in report.read_text(encoding="utf-8").splitlines():
+        m = _WAITING.match(line)
+        if m:
+            if m.group(1):
+                return WAIT_KIKI_MACHINE, []
+            return WAIT_DEPS, [d.strip() for d in m.group(2).split(",")]
+    return WAIT_NONE, []
+
+
 def task_kind(task_id: str, name: str, text: str) -> str:
     """작업 종류 — Kiki 작업 · Kiki 머신 단계 있음 · 클라우드."""
     if task_id.startswith("H") or name.endswith("-Kiki"):
@@ -156,7 +185,11 @@ def load_pack(root: Path, phase: str, prompts: str, reports: str) -> list[Task]:
         if len(found) != 1:
             raise NextTaskError(f"{prompts}: {name}.md가 {len(found)}개다(1개여야 한다)")
         path = found[0]
-        status, result = read_status(root / reports / task_id / "보고.md")
+        report = root / reports / task_id / "보고.md"
+        status, result = read_status(report)
+        waiting, waiting_for = (
+            read_waiting(report) if status == IN_PROGRESS else (WAIT_NONE, list[str]())
+        )
         tasks.append(
             Task(
                 phase=phase,
@@ -168,9 +201,15 @@ def load_pack(root: Path, phase: str, prompts: str, reports: str) -> list[Task]:
                 kind=task_kind(task_id, name, path.read_text(encoding="utf-8")),
                 status=status,
                 result=result,
+                waiting=waiting,
+                waiting_for=waiting_for,
             )
         )
     return tasks
+
+
+# 결과에 싣는 작업 목록 — 앞의 것부터 한다(resume → runnable → ahead)
+_LISTS = ("resume", "runnable", "ahead", "attention")
 
 
 def plan(root: Path, packs: Sequence[tuple[str, str, str]] = PACKS) -> dict[str, Any]:
@@ -184,13 +223,16 @@ def plan(root: Path, packs: Sequence[tuple[str, str, str]] = PACKS) -> dict[str,
             unknown = [d for d in t.deps if d not in ids]
             if unknown:
                 raise NextTaskError(f"{phase} {t.task_id}: 선행 {unknown}이 같은 단계 표에 없다")
+            unknown = [d for d in t.waiting_for if d not in ids]
+            if unknown:
+                raise NextTaskError(f"{phase} {t.task_id}: 「선행 대기」의 {unknown}이 표에 없다")
 
     # 지금 단계 = 끝나지 않은 작업이 있는 첫 단계
     current = next(
         ((ph, ts) for ph, ts in phases if any(t.status not in SATISFIED for t in ts)), None
     )
     if current is None:
-        return {"verdict": "ALL_DONE", "phase": None, "runnable": [], "attention": []}
+        return {"verdict": "ALL_DONE", "phase": None, **{name: [] for name in _LISTS}}
     phase, tasks = current
     by_id = {t.task_id: t for t in tasks}
     for t in tasks:
@@ -202,10 +244,34 @@ def plan(root: Path, packs: Sequence[tuple[str, str, str]] = PACKS) -> dict[str,
         key=lambda t: (t.stage, t.task_id),
     )
     attention = [t for t in tasks if t.status in (PARTIAL, OTHER, IN_PROGRESS)]
+    # 이어받기 — 기다리던 선행(보고에 적힌 것 + 표의 것)이 모두 끝난 「선행 대기」 작업
+    resume = [
+        t
+        for t in attention
+        if t.waiting == WAIT_DEPS
+        and not t.blocked_by
+        and all(by_id[d].status in SATISFIED for d in t.waiting_for)
+    ]
+    # 미리 하기 — 못 채운 선행이 전부 「Kiki 머신 대기」인 첫 비-Kiki 미착수 작업 하나
+    ahead = sorted(
+        (
+            t
+            for t in tasks
+            if t.status == TODO
+            and t.kind != KIND_KIKI
+            and t.blocked_by
+            and all(by_id[d].waiting == WAIT_KIKI_MACHINE for d in t.blocked_by)
+        ),
+        key=lambda t: (t.stage, t.task_id),
+    )[:1]
     if boundary:
         verdict = "BOUNDARY"
-    elif any(t.kind != KIND_KIKI for t in runnable):
+    elif resume or any(t.kind != KIND_KIKI for t in runnable):
         verdict = "RUN"
+    elif ahead and all(t.waiting for t in attention):
+        verdict = (
+            "AHEAD"  # 막고 있는 것이 전부 기다림이다 — 다음 작업의 앞 결과가 필요 없는 몫을 한다
+        )
     elif runnable:
         verdict = "WAIT_KIKI"  # 열 수 있는 것이 사람 작업뿐
     else:
@@ -217,7 +283,9 @@ def plan(root: Path, packs: Sequence[tuple[str, str, str]] = PACKS) -> dict[str,
             s: sum(t.status == s for t in tasks)
             for s in (TODO, DONE, STOPPED, PARTIAL, OTHER, IN_PROGRESS)
         },
+        "resume": [asdict(t) for t in resume],
         "runnable": [asdict(t) for t in runnable],
+        "ahead": [asdict(t) for t in ahead],
         "attention": [asdict(t) for t in attention],
     }
 
@@ -225,10 +293,24 @@ def plan(root: Path, packs: Sequence[tuple[str, str, str]] = PACKS) -> dict[str,
 def render(result: dict[str, Any]) -> str:
     """사람이 읽는 요약(작업 번호·파일 경로·상태만)."""
     lines = [f"NEXT_TASK verdict={result['verdict']} phase={result['phase']}"]
+    for t in result["resume"]:
+        lines.append(
+            f"  이어받기 {t['task_id']} [{t['kind']}] {t['file']}"
+            f" — 선행 {', '.join(t['waiting_for'])} 끝남(관문이면 판정 go를 먼저 확인)"
+        )
     for t in result["runnable"]:
         lines.append(f"  열 수 있음 {t['task_id']} [{t['kind']}] {t['file']}")
+    for t in result["ahead"]:
+        lines.append(
+            f"  미리 하기 {t['task_id']} [{t['kind']}] {t['file']}"
+            f" — 선행 {', '.join(t['blocked_by'])}은 Kiki 머신 대기"
+        )
     for t in result["attention"]:
-        extra = f" — {t['result'][:60]}" if t["result"] else ""
+        note = t["result"][:60] or {
+            WAIT_KIKI_MACHINE: "Kiki 머신 대기",
+            WAIT_DEPS: f"선행 대기({', '.join(t['waiting_for'])})",
+        }.get(t["waiting"], "")
+        extra = f" — {note}" if note else ""
         lines.append(f"  주의 {t['task_id']} ({t['status']}){extra}")
     return "\n".join(lines)
 
