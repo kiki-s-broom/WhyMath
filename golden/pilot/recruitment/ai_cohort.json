@@ -1,0 +1,27 @@
+{
+  "schema": "golden.pilot.ai_cohort.v1",
+  "note": "S85 AI 코호트 20명 — 전부 가상 학생이다. 생년월은 합성값이고 실제 사람의 정보가 없다. no는 VM 초대 순서(보호자 주소 별칭 번호)와 같다. under14는 등록 때 서버가 정한 값과 드라이버가 대조한다(2027-08-31까지 유효).",
+  "cohort": "ai",
+  "students": [
+    {"no": 1, "nickname": "sim-P2-1", "persona": "P2", "number": 1, "birth_ym": "2012-01", "under14": false},
+    {"no": 2, "nickname": "sim-P3-1", "persona": "P3", "number": 1, "birth_ym": "2012-02", "under14": false},
+    {"no": 3, "nickname": "sim-P4-1", "persona": "P4", "number": 1, "birth_ym": "2012-03", "under14": false},
+    {"no": 4, "nickname": "sim-P5-1", "persona": "P5", "number": 1, "birth_ym": "2012-04", "under14": false},
+    {"no": 5, "nickname": "sim-P2-2", "persona": "P2", "number": 2, "birth_ym": "2012-05", "under14": false},
+    {"no": 6, "nickname": "sim-P3-2", "persona": "P3", "number": 2, "birth_ym": "2012-06", "under14": false},
+    {"no": 7, "nickname": "sim-P4-2", "persona": "P4", "number": 2, "birth_ym": "2012-07", "under14": false},
+    {"no": 8, "nickname": "sim-P5-2", "persona": "P5", "number": 2, "birth_ym": "2012-08", "under14": false},
+    {"no": 9, "nickname": "sim-P2-3", "persona": "P2", "number": 3, "birth_ym": "2012-09", "under14": false},
+    {"no": 10, "nickname": "sim-P3-3", "persona": "P3", "number": 3, "birth_ym": "2012-01", "under14": false},
+    {"no": 11, "nickname": "sim-P4-3", "persona": "P4", "number": 3, "birth_ym": "2012-02", "under14": false},
+    {"no": 12, "nickname": "sim-P5-3", "persona": "P5", "number": 3, "birth_ym": "2012-03", "under14": false},
+    {"no": 13, "nickname": "sim-P3-4", "persona": "P3", "number": 4, "birth_ym": "2012-04", "under14": false},
+    {"no": 14, "nickname": "sim-P4-4", "persona": "P4", "number": 4, "birth_ym": "2012-05", "under14": false},
+    {"no": 15, "nickname": "sim-P5-4", "persona": "P5", "number": 4, "birth_ym": "2012-06", "under14": false},
+    {"no": 16, "nickname": "sim-P2-4", "persona": "P2", "number": 4, "birth_ym": "2013-08", "under14": true},
+    {"no": 17, "nickname": "sim-P2-5", "persona": "P2", "number": 5, "birth_ym": "2013-09", "under14": true},
+    {"no": 18, "nickname": "sim-P3-5", "persona": "P3", "number": 5, "birth_ym": "2013-10", "under14": true},
+    {"no": 19, "nickname": "sim-P4-5", "persona": "P4", "number": 5, "birth_ym": "2013-11", "under14": true},
+    {"no": 20, "nickname": "sim-P5-5", "persona": "P5", "number": 5, "birth_ym": "2013-12", "under14": true}
+  ]
+}

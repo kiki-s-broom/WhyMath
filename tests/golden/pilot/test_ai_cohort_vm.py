@@ -1,0 +1,412 @@
+"""S85 VM 도우미(ai_cohort.sh · ai_cohort.sql) — 관문 거부·이어서 초대·비밀 비노출·건수 쿼리·결과 메일.
+
+VM의 docker·curl은 가짜로 바꾸고, 초대는 진짜 HTTP로 가짜 서버에 보내 본문을 본다. 결과 메일은
+진짜 `golden.pilot.mail`로 가짜 수신기에 보낸다. 실제 VM은 S84 판정 go 뒤 Kiki 런북이 한다.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from typing import Any
+
+import pytest
+from golden.db import get_engine
+from golden.pilot.tables import (
+    assessment_result,
+    guardian_consent,
+    pilot_student,
+    report_log,
+)
+from sqlalchemy import text
+
+from golden import store
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / "golden" / "pilot" / "deploy" / "ai_cohort.sh"
+SQL = ROOT / "golden" / "pilot" / "analysis" / "ai_cohort.sql"
+COHORT = ROOT / "golden" / "pilot" / "recruitment" / "ai_cohort.json"
+FROM = "ops@example.test"
+ADMIN = "admin-token-for-test"
+KEPT = f"{FROM},ops+s84-1@example.test,ops+s84-2@example.test"
+GO = "# S84 보고\n\n> **판정: go** — 리허설 통과\n"
+
+# 가짜 docker — 초대가 성공할 때마다 n을 하나 올리고, 건수 쿼리에는 그 n을 초대 수로 낸다
+FAKE_DOCKER = """#!/usr/bin/env bash
+echo "$*" >> "$FAKE_DIR/calls.txt"
+case "$*" in
+  *"up -d"*) exit "${FAKE_UP_EXIT:-0}" ;;
+  *"whymath-pilot-db"*"https://"*) cat > /dev/null; cat "$FAKE_DIR/codes.json" ;;
+  *whymath-pilot-db*) cat > /dev/null; [[ -z "${FAKE_DB_DOWN:-}" ]] || exit 1
+    printf '%s\\t18\\t3\\t0\\t17\\t0\\t2\\n' "$(cat "$FAKE_DIR/n")" ;;
+  *COHORT_TO*) "$FAKE_PY" - "${@: -1}" || exit 1; echo $(( $(cat "$FAKE_DIR/n") + 1 )) > "$FAKE_DIR/n" ;;
+  *COHORT_BODY*) exec "$FAKE_PY" - ;;
+esac
+"""
+
+
+class _Invites(BaseHTTPRequestHandler):
+    """초대 요청을 받아 적는 서버. `fail_at`번째 요청은 메일 실패로 답한다."""
+
+    def do_POST(self) -> None:
+        server: Any = self.server
+        body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        server.got.append((self.path, self.headers["X-Pilot-Admin-Token"], body))
+        ok = len(server.got) != server.fail_at
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps({"student_code": "CODE-LEAK", "mail_sent": ok}).encode())
+
+    def log_message(self, format: str, *args: Any) -> None:
+        """테스트 출력에 접속 기록을 남기지 않는다."""
+
+
+@pytest.fixture
+def vm(tmp_path: Path) -> Iterator[Any]:
+    """임시 폴더에 만든 가짜 VM — S84 go · 리허설 통과 · 메일 설정까지 된 상태."""
+    deploy = tmp_path / "golden" / "pilot" / "deploy"
+    deploy.mkdir(parents=True)
+    (tmp_path / "golden" / "pilot" / "analysis").mkdir()
+    (tmp_path / "golden" / "pilot" / "analysis" / "ai_cohort.sql").write_text("select 1")
+    report = tmp_path / "golden" / "reports_phase4" / "S84" / "보고.md"
+    report.parent.mkdir(parents=True)
+    report.write_text(GO, encoding="utf-8")
+    (deploy / "rehearsal.sh").write_text('echo "REHEARSAL_PASS=${FAKE_PASS:-True}"\n')
+    (deploy / ".env").write_text(
+        f"PILOT_DB_PASSWORD=dbpw\nPILOT_DOMAIN=pilot.example.test\nPILOT_ADMIN_TOKEN={ADMIN}\n"
+        f"PILOT_BASE_URL=https://pilot.example.test/\nPILOT_MAIL_FROM={FROM}\n"
+        f"PILOT_MAIL_ALLOWLIST={KEPT}\nGOLDEN_IMAGE_TAG=abc1234\n"
+    )
+    (tmp_path / "report.env").write_text("PILOT_REPORT_MAIL_TO=x\n")
+    (tmp_path / "n").write_text("0\n")
+    (tmp_path / "codes.json").write_text('{"students": "CODE-LEAK"}\n')
+    for name, body in (("docker", FAKE_DOCKER), ("curl", "#!/bin/sh\nprintf ${FAKE_HTTP:-200}\n")):
+        (tmp_path / name).write_text(body)
+        (tmp_path / name).chmod(0o755)
+    server: Any = HTTPServer(("127.0.0.1", 0), _Invites)
+    server.got, server.fail_at = [], 0
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    class Vm:
+        root = tmp_path
+        env_file = deploy / ".env"
+        s84 = report
+        web = server
+
+        def run(self, *args: str, leak_ok: bool = False, **extra: str) -> tuple[int, str]:
+            r = subprocess.run(
+                ["bash", str(SCRIPT), *args],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=60,
+                check=False,
+                env={
+                    **os.environ,
+                    "PILOT_ROOT": str(tmp_path),
+                    "REPORT_ENV_FILE": str(tmp_path / "report.env"),
+                    "DOCKER_BIN": str(tmp_path / "docker"),
+                    "CURL_BIN": str(tmp_path / "curl"),
+                    "FAKE_DIR": str(tmp_path),
+                    "FAKE_PY": sys.executable,
+                    "PYTHONPATH": str(ROOT / "src" / "backend"),
+                    "HEALTH_TRIES": "1",
+                    "PILOT_ADMIN_TOKEN": ADMIN,
+                    "APP_URL": f"http://127.0.0.1:{server.server_port}",
+                    "no_proxy": "127.0.0.1",
+                    **extra,
+                },
+            )
+            out = r.stdout + r.stderr
+            # 어느 명령·어느 결과에서도 비밀과 주소는 화면에 나오지 않는다(codes의 파일 출력만 예외)
+            if not leak_ok:
+                for leak in (ADMIN, "@example.test", "CODE-LEAK", "dbpw"):
+                    assert leak not in out
+            return r.returncode, out
+
+        def calls(self) -> str:
+            path = tmp_path / "calls.txt"
+            return path.read_text() if path.exists() else ""
+
+    try:
+        yield Vm()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _aliases(first: int = 1) -> list[str]:
+    return [f"ops+s85-{n:02d}@example.test" for n in range(first, 21)]
+
+
+def test_invite_sends_twenty_in_order_and_only_once(vm: Any) -> None:
+    before = vm.env_file.read_text().splitlines()
+    rc, out = vm.run("invite")
+    assert rc == 0 and "INVITE_OK=True invited=20/20" in out, out
+    assert vm.web.got == [
+        ("/pilot/invite", ADMIN, {"guardian_email": to, "cohort": "ai"}) for to in _aliases()
+    ]
+    # 허용 목록 한 줄만 바뀌고, 있던 주소는 남는다
+    after = vm.env_file.read_text().splitlines()
+    key = "PILOT_MAIL_ALLOWLIST="
+    assert [x for x in after if not x.startswith(key)] == [
+        x for x in before if not x.startswith(key)
+    ]
+    assert [x for x in after if x.startswith(key)] == [key + ",".join([KEPT, *_aliases()])]
+    assert oct(vm.env_file.stat().st_mode & 0o777) == "0o600"
+    assert len(list(vm.env_file.parent.glob(".env*"))) == 1  # 임시 파일이 남지 않는다
+    # 다시 돌려도 더 보내지 않고 앱도 다시 띄우지 않는다
+    assert vm.run("invite")[0] == 0
+    assert len(vm.web.got) == 20 and vm.calls().count("up -d") == 1
+
+
+def test_invite_continues_after_a_failure(vm: Any) -> None:
+    """메일 실패로 멈추면 그 번호의 행은 남는다 — 다시 돌리면 다음 번호부터 이어진다."""
+    vm.web.fail_at = 8
+    rc, out = vm.run("invite")
+    assert rc == 1 and "INVITE_8_OK=False" in out and "8번에서 멈췄다" in out
+    assert len(vm.web.got) == 8
+    (vm.root / "n").write_text("8\n")  # 서버는 메일이 실패해도 초대 행을 이미 적었다
+    assert vm.run("invite")[0] == 0
+    assert [g[2]["guardian_email"] for g in vm.web.got[8:]] == _aliases(9)
+    assert vm.calls().count("up -d") == 1
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["판정: go", "> **판정: go — 두 명 완료**", "**판정:go**", "판정: go+수정 1건"],
+)
+def test_gate_accepts_go_line(vm: Any, line: str) -> None:
+    vm.s84.write_text(f"# 보고\n\n{line}\n", encoding="utf-8")
+    assert vm.run("invite")[0] == 0
+
+
+@pytest.mark.parametrize(
+    "report",
+    [
+        "# 보고\n",
+        "판정: no-go\n",
+        "판정: go / no-go\n",  # 아직 고르지 않은 틀
+        "판정: good\n",
+        "S85는 `판정: go`가 적힌 뒤에 연다\n",  # 본문 속 글자
+        None,
+    ],
+)
+def test_gate_refuses_without_go(vm: Any, report: str | None) -> None:
+    if report is None:
+        vm.s84.unlink()
+    else:
+        vm.s84.write_text(report, encoding="utf-8")
+    before = vm.env_file.read_text()
+    rc, out = vm.run("invite")
+    assert rc == 1 and "INVITE_REFUSED=True" in out
+    assert vm.web.got == [] and vm.env_file.read_text() == before
+
+
+@pytest.mark.parametrize(
+    ("broken", "why"),
+    [
+        ("rehearsal", "리허설 표가 통과가 아니다"),
+        ("db", "진행 건수를 읽지 못했다"),
+        ("stranger", "이 스크립트가 보내지 않은"),
+        ("toomany", "20건보다 많다"),
+        ("allow", "허용 목록이 비어 있다"),
+        ("health", "앱이 다시 뜨지 않았다"),
+    ],
+)
+def test_invite_refuses_when_not_ready(vm: Any, broken: str, why: str) -> None:
+    extra: dict[str, str] = {}
+    if broken == "rehearsal":
+        extra["FAKE_PASS"] = "False"
+    if broken == "db":
+        extra["FAKE_DB_DOWN"] = "1"
+    if broken == "stranger":  # 이 스크립트가 만들지 않은 ai 초대 — 번호가 학생과 어긋난다
+        (vm.root / "n").write_text("1\n")
+    if broken == "toomany":
+        (vm.root / "n").write_text("21\n")
+        vm.env_file.write_text(vm.env_file.read_text().replace(KEPT, ",".join([KEPT, *_aliases()])))
+    if broken == "allow":
+        vm.env_file.write_text(vm.env_file.read_text().replace(KEPT, ""))
+    if broken == "health":
+        extra["FAKE_HTTP"] = "502"
+    rc, out = vm.run("invite", **extra)
+    assert rc == 1 and "INVITE_REFUSED=True" in out and why in out and vm.web.got == []
+
+
+def test_codes_go_to_pipe_but_never_to_terminal(vm: Any) -> None:
+    rc, out = vm.run("codes", leak_ok=True)
+    assert rc == 0 and "CODE-LEAK" in out
+    # 주소 끝의 '/'는 떼고 넘긴다(링크에 //가 생기지 않게)
+    assert "sh https://pilot.example.test\n" in vm.calls()
+    (vm.root / "codes.json").write_text("")
+    rc, out = vm.run("codes")
+    assert rc == 1 and "CODES_REFUSED=True" in out
+    # 터미널(pty)에 붙으면 거부한다
+    (vm.root / "codes.json").write_text("CODE-LEAK\n")
+    main, side = os.openpty()
+    try:
+        r = subprocess.run(
+            ["bash", str(SCRIPT), "codes"],
+            stdout=side,
+            env={
+                **os.environ,
+                "PILOT_ROOT": str(vm.root),
+                "DOCKER_BIN": str(vm.root / "docker"),
+                "FAKE_DIR": str(vm.root),
+            },
+            timeout=60,
+            check=False,
+        )
+        shown = os.read(main, 4096).decode("utf-8", "replace")
+    finally:
+        os.close(main)
+        os.close(side)
+    assert r.returncode == 1 and "CODES_REFUSED=True" in shown and "CODE-LEAK" not in shown
+
+
+def test_status_shows_counts_in_sql_order(vm: Any) -> None:
+    (vm.root / "n").write_text("20\n")
+    rc, out = vm.run("status")
+    assert rc == 0
+    assert out.strip() == (
+        "COHORT_INVITED=20/20 REGISTERED=18/20 PRE_DONE=17/20 UNDER14_REGISTERED=3 "
+        "UNDER14_NO_CONSENT=0 POST_DONE=0/20 MAIL_FAILED=2"
+    )
+    assert "STATUS_REFUSED=True" in vm.run("status", FAKE_DB_DOWN="1")[1]
+
+
+def test_report_mails_counts_only(vm: Any, pilot_env: Any) -> None:
+    (vm.root / "n").write_text("20\n")
+    rc, out = vm.run("report", "5", "0", PILOT_REPORT_MAIL_TO="kiki@example.com")
+    assert rc == 0 and "REPORT_OK=True" in out, out
+    (message,) = pilot_env.messages
+    body = message.get_content()
+    assert message["To"] == "kiki@example.com" and "AI 코호트 등록" in message["Subject"]
+    for part in ("REGISTERED=18/20", "BLOCKED_BEFORE_CONSENT=5/5", "DRIVER_EXIT=0", "가상 학생"):
+        assert part in body
+    # 받는 주소가 없거나 인자가 숫자가 아니면 보내지 않는다
+    assert "REPORT_REFUSED=True" in vm.run("report", "5", "0", PILOT_REPORT_MAIL_TO="")[1]
+    for args in (("5; id", "0"), ("5", "x"), ()):
+        assert "쓰는 법" in vm.run("report", *args, PILOT_REPORT_MAIL_TO="kiki@example.com")[1]
+    assert len(pilot_env.messages) == 1
+
+
+# ---------------------------------------------------------------- 쿼리
+
+
+async def _seed(conn: Any, no: int, cohort: str, birth: str | None, **kw: Any) -> None:
+    """초대 1건(+ birth가 있으면 등록 학생 · phases의 평가 완료)."""
+    cid, sid, now = uuid.uuid4(), uuid.uuid4(), datetime(2027, 1, 4, 3, tzinfo=UTC)
+    await conn.execute(
+        guardian_consent.insert().values(
+            consent_id=cid,
+            guardian_email_enc=b"x",
+            guardian_email_nonce=b"x",
+            token=f"tok-{no}",
+            student_code=f"code-{no}",
+            withdraw_token=cid.hex,
+            cohort=cohort,
+            consented_at=now if kw.get("consented") else None,
+            student_id=sid if birth else None,
+            created_at=datetime(2027, 1, 4, 0, no, tzinfo=UTC),
+        )
+    )
+    if kw.get("mail_failed"):
+        await conn.execute(
+            report_log.insert().values(kind="consent", consent_id=cid, status="failed")
+        )
+    if birth is None:
+        return
+    await conn.execute(
+        pilot_student.insert().values(
+            student_id=sid,
+            nickname=f"c-{sid.hex[:10]}",
+            birth_ym=birth,
+            cohort=cohort,
+            consent_id=cid,
+            agreed_at=now,
+        )
+    )
+    for phase in ("pre", "post"):
+        if phase in kw:
+            await conn.execute(
+                assessment_result.insert().values(
+                    assessment_id=uuid.uuid4(),
+                    student_id=sid,
+                    phase=phase,
+                    form="A",
+                    finished_at=now if kw[phase] else None,
+                    score=5 if kw[phase] else None,
+                )
+            )
+
+
+def test_count_query_reads_only_ai_cohort(pilot_env: object) -> None:
+    async def go() -> dict[str, Any]:
+        await store.ensure_schema()
+        async with get_engine().begin() as conn:
+            await _seed(conn, 1, "ai", "2012-06", pre=True, post=True)
+            await _seed(conn, 2, "ai", "2012-06", pre=False)  # 평가를 열기만 함
+            await _seed(conn, 3, "ai", "2013-06", consented=True, pre=True)
+            await _seed(conn, 4, "ai", "2013-06")  # 있으면 안 되는 상태 — 세어서 드러낸다
+            await _seed(conn, 5, "ai", None, mail_failed=True)
+            await _seed(conn, 6, "rehearsal", "2013-06", pre=True, mail_failed=True)
+        async with get_engine().connect() as conn:
+            row = (await conn.execute(text(SQL.read_text(encoding="utf-8")))).mappings().one()
+        return dict(row)
+
+    # 열 순서는 ai_cohort.sh의 read 순서다
+    assert list(asyncio.run(go()).items()) == [
+        ("invited", 5),
+        ("registered", 4),
+        ("under14_registered", 2),
+        ("under14_no_consent", 1),
+        ("pre_done", 2),
+        ("post_done", 1),
+        ("mail_failed", 1),
+    ]
+
+
+def test_codes_query_numbers_by_invite_order(pilot_env: object) -> None:
+    """스크립트 안의 쿼리를 꺼내 그대로 돌린다 — 20건일 때만 내고, 번호는 초대 순서다."""
+    found = re.search(r"<<'SQL'\n(.*?)\nSQL\n", SCRIPT.read_text(encoding="utf-8"), re.S)
+    assert found is not None
+    query = found.group(1).replace(":'base'", "'https://pilot.example.test'")
+
+    async def go(extra: int) -> Any:
+        async with get_engine().begin() as conn:
+            if extra == 0:
+                for no in reversed(range(1, 20)):  # 넣은 차례가 아니라 만든 시각으로 센다
+                    await _seed(conn, no, "ai", None, consented=no == 3)
+                await _seed(conn, 30, "rehearsal", None)
+            else:
+                await _seed(conn, 20, "ai", None)
+        async with get_engine().connect() as conn:
+            return (await conn.exec_driver_sql(query)).scalar_one_or_none()
+
+    assert asyncio.run(go(0)) is None
+    doc = asyncio.run(go(1))
+    doc = json.loads(doc) if isinstance(doc, str) else doc
+    assert doc["base_url"] == "https://pilot.example.test"
+    assert [(s["no"], s["code"]) for s in doc["students"]] == [
+        (n, f"code-{n}") for n in range(1, 21)
+    ]
+    assert [s["no"] for s in doc["students"] if s["consented"]] == [3]
+    assert doc["students"][0]["consent_link"] == "https://pilot.example.test/pilot/consent/tok-1"
+
+
+def test_sizes_match_cohort_definition() -> None:
+    students = json.loads(COHORT.read_text(encoding="utf-8"))["students"]
+    script = SCRIPT.read_text(encoding="utf-8")
+    assert f"SIZE={len(students)}\n" in script and f"having count(*) = {len(students)};" in script
+    assert f"BLOCKED_BEFORE_CONSENT=$blocked/{sum(s['under14'] for s in students)} " in script
