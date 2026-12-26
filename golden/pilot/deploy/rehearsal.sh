@@ -6,10 +6,14 @@
 #   invite [1|2]    코호트 rehearsal로 동의 메일을 보낸다. 번호가 없으면 테스트 주소 2개 모두.
 #   status          학생별 진행 표(개인정보 없음)와 REHEARSAL_DONE=n/2 · REHEARSAL_PASS
 #   weekly          주간 리포트를 지금 보낸다(금 18:00 대신). 두 학생이 준비됐을 때만.
+#   finish          나머지를 혼자 끝낸다(창을 닫아도 돈다): 두 학생이 준비될 때까지 기다림 → weekly →
+#                   REHEARSAL_PASS 판정 → 금 18:00 예약 → 결과를 07:00 리포트를 받는 주소로 메일.
+#                   이미 된 단계는 건너뛴다. 다시 부르면 이어서 하고, 돌고 있으면 하나 더 띄우지 않는다.
 #
 # 쓰는 명령(mail·invite·weekly)은 조건이 안 맞으면 `…_REFUSED=True — 이유`를 내고 exit 1.
 # 이메일 주소·비밀번호·토큰·참여 코드는 화면에 내지 않는다(참여 코드는 메일로만 간다).
-# 설정(테스트용 덮어쓰기): PILOT_ROOT · REPORT_ENV_FILE · DOCKER_BIN · CURL_BIN · HEALTH_TRIES
+# 설정(테스트용 덮어쓰기): PILOT_ROOT · REPORT_ENV_FILE · DOCKER_BIN · CURL_BIN · HEALTH_TRIES ·
+#   CRONTAB_BIN · FINISH_DIR · FINISH_POLL_S · FINISH_MAX_S(기본 3일) · FINISH_MAIL_WAIT_S
 set -uo pipefail
 
 ROOT="${PILOT_ROOT:-/opt/whymath}"
@@ -18,6 +22,10 @@ ENV_FILE="$DEPLOY/.env"
 REPORT_ENV="${REPORT_ENV_FILE:-/etc/whymath-pilot/report.env}"
 DOCKER="${DOCKER_BIN:-docker}"
 CURL="${CURL_BIN:-curl}"
+CRONTAB="${CRONTAB_BIN:-crontab}"
+FINISH_DIR="${FINISH_DIR:-$HOME}"
+FINISH_LOG="$FINISH_DIR/whymath-rehearsal-finish.log"
+FINISH_LOCK="$FINISH_DIR/.whymath-rehearsal-finish.lock"
 APP=whymath-pilot-app
 DB=whymath-pilot-db
 
@@ -147,10 +155,118 @@ cmd_weekly() {
   cmd_status
 }
 
+cmd_finish() {
+  # 기다린 뒤에 막힐 조건은 지금 먼저 본다
+  [[ "$(date +%z)" == "+0900" ]] || refuse FINISH "서버 시간대가 서울이 아니다($(date +%z)) — 금 18:00 예약을 걸 수 없다"
+  [[ -n "$(value "$REPORT_ENV" PILOT_REPORT_MAIL_TO)" ]] || refuse FINISH "결과를 받을 주소가 $REPORT_ENV에 없다"
+  "$CRONTAB" -l 2>/dev/null | grep -q daily_report.sh || refuse FINISH "07:00 리포트 예약이 안 보인다 (예약표를 읽지 못했을 수 있어 건드리지 않는다)"
+  local out n
+  out="$(rows)" || refuse FINISH "진행 표를 읽지 못했다 (DB 컨테이너 확인)"
+  n="$(grep -c . <<< "$out")"
+  [[ "$n" -ge 2 ]] || refuse FINISH "리허설 초대가 $n건뿐이다 (invite 먼저)"
+  local rc=0
+  flock -n "$FINISH_LOCK" true || rc=$?
+  # 1 = 다른 쪽이 잡고 있음. 그 밖은 잠금 자체를 못 쓴 것이라 「돌고 있다」가 아니다
+  if [[ "$rc" -eq 1 ]]; then echo "FINISH_STARTED=True (이미 돌고 있다 · 새로 띄우지 않았다)"; return; fi
+  [[ "$rc" -eq 0 ]] || refuse FINISH "잠금 파일을 쓸 수 없다 (flock 종료 코드 $rc · $FINISH_LOCK)"
+  setsid nohup bash "$0" finish-run >> "$FINISH_LOG" 2>&1 < /dev/null &
+  local pid=$!
+  sleep 2
+  # 살아서 기다리는 중이거나, 그사이 끝까지 간 경우(exit 0)만 시작된 것으로 본다
+  if kill -0 "$pid" 2>/dev/null || wait "$pid"; then
+    echo "FINISH_STARTED=True (창을 닫아도 된다 · 기록 $FINISH_LOG)"
+  else
+    echo "FINISH_STARTED=False — 기록 마지막 줄: $(tail -n 1 "$FINISH_LOG")"; exit 1
+  fi
+}
+
+# 준비된 학생 수와 그중 만 14세 미만·이상 수(빈칸 구분)
+ready_counts() { awk -F'\t' '$8 == "t" { r++; if ($4 == "true") y++; if ($4 == "false") o++ } END { print r + 0, y + 0, o + 0 }' <<< "$1"; }
+
+# 결과 메일 — 받는 주소와 SMTP 값은 report.env를 그 실행에만 넘긴다(daily_report.sh와 같다)
+finish_mail() {
+  local try
+  for try in 1 2 3; do
+    FINISH_BODY="$2" "$DOCKER" exec -i --env-file "$REPORT_ENV" -e FINISH_BODY "$APP" python - "$1" <<'PY' && return 0
+import os, sys
+from golden.pilot import mail
+
+try:
+    mail._send_blocking(os.environ["PILOT_REPORT_MAIL_TO"], mail.Rendered(sys.argv[1], os.environ["FINISH_BODY"]))
+except Exception as exc:  # 오류 문장에는 주소가 섞일 수 있어 종류만 낸다
+    print(f"FINISH_MAIL_ERROR={type(exc).__name__}")
+    sys.exit(1)
+PY
+    [[ "$try" -lt 3 ]] && sleep "${FINISH_MAIL_WAIT_S:-60}"
+  done
+  return 1
+}
+
+# 리허설이 통과했을 때만 금 18:00 예약을 건다. 원래 있던 줄은 그대로 둔다
+finish_cron() {
+  local old line
+  old="$("$CRONTAB" -l 2>/dev/null)"
+  if ! grep -q daily_report.sh <<< "$old"; then
+    echo "CRON_REFUSED=True — 07:00 리포트 예약이 안 보인다 (예약표를 건드리지 않았다)"; return 1
+  fi
+  if ! grep -q golden.pilot.weekly_report <<< "$old"; then
+    line="0 18 * * 5 docker exec $APP python -m golden.pilot.weekly_report >> $HOME/whymath-pilot-weekly.log 2>&1"
+    printf '%s\n%s\n' "$old" "$line" | "$CRONTAB" - || { echo "CRON_REFUSED=True — 예약을 저장하지 못했다"; return 1; }
+  fi
+  old="$("$CRONTAB" -l 2>/dev/null)"
+  local w d
+  w="$(grep -c golden.pilot.weekly_report <<< "$old")"; d="$(grep -c daily_report.sh <<< "$old")"
+  echo "CRON_WEEKLY=$w CRON_DAILY=$d"
+  [[ "$w" -eq 1 && "$d" -eq 1 ]]
+}
+
+cmd_finish_run() {
+  exec 9> "$FINISH_LOCK" || { echo "FINISH_LOCK_OK=False"; exit 1; }
+  flock -n 9 || { echo "FINISH_LOCK_OK=False (다른 쪽이 돌고 있거나 잠금 실패)"; exit 1; }
+  local end=$((SECONDS + ${FINISH_MAX_S:-259200})) out="" ready=0 young=0 old=0 why="" table="" weekly="" cron="" goal=미달
+  echo "$(date '+%F %T') FINISH_WAITING=True"
+  while :; do
+    # DB를 한 번 못 읽은 것은 다음 차례에 다시 본다(앱 재기동과 겹칠 수 있다)
+    if out="$(rows)"; then why=""; read -r ready young old <<< "$(ready_counts "$out")"; else why="진행 표를 읽지 못했다"; ready=0; fi
+    [[ "$ready" -ge 2 ]] && break
+    if ((SECONDS >= end)); then why="${why:-기다리는 시간이 끝났다} · 준비된 학생 $ready/2"; break; fi
+    sleep "${FINISH_POLL_S:-60}" 9>&-  # 잠금은 이 셸만 쥔다
+  done
+  if [[ -z "$why" && ( "$young" -lt 1 || "$old" -lt 1 ) ]]; then
+    why="만 14세 미만과 이상이 한 명씩이 아니다 (생년월을 잘못 넣음) · 리포트를 보내지 않았다"
+  fi
+  local sent
+  sent="$(awk -F'\t' '$9 == "t" { d++ } END { print d + 0 }' <<< "$out")"
+  if [[ -z "$why" && "$sent" -eq 1 ]]; then
+    # 발송은 활성 학생 전원에게 가므로 다시 부르면 이미 받은 사람이 한 통 더 받는다
+    why="리포트가 한 명에게만 나가 있다 · 이미 받은 사람에게 또 보내지 않으려고 멈췄다 (메일오류 칸을 보고 정한다)"
+  fi
+  if [[ -z "$why" ]]; then
+    # 이미 두 명에게 보냈으면 weekly가 스스로 거부한다 — 그때도 아래 표로 판정한다
+    weekly="$(cmd_weekly | grep -E '^WEEKLY_(EXIT|REFUSED)=')"
+  fi
+  table="$(cmd_status)"
+  if [[ -z "$why" ]] && grep -q '^REHEARSAL_PASS=True' <<< "$table"; then
+    if cron="$(finish_cron)"; then goal=달성; else why="금 18:00 예약이 안 됐다"; fi
+  elif ! grep -q '^REHEARSAL_PASS=' <<< "$table"; then
+    why="${why:-발송 뒤 진행 표를 읽지 못해 판정하지 못했다 (발송됐을 수 있다)}"
+  elif [[ -z "$why" ]]; then
+    why="주간 리포트가 두 명 모두에게 나가지 않았다 (메일오류 칸)"
+  fi
+  local body tutor=TUTOR_KEY_SET=False
+  app_has WHYMATH_OPENROUTER_API_KEY && tutor=TUTOR_KEY_SET=True
+  body="$(printf '%s\n' "S84 리허설 서버 쪽 결과: $goal" "이유: ${why:-없음}" "$weekly" "$cron" "$tutor" "" "$table" "" \
+    "주간 리포트 2통이 메일함에 실제로 왔는지는 이 메일과 따로 확인한다. 이 메일은 세션이 읽는다.")"
+  echo "$(date '+%F %T') FINISH_RESULT=$goal"; echo "$body"
+  if finish_mail "[WhyMath] S84 리허설 서버 결과 — $goal" "$body"; then echo "FINISH_MAIL_SENT=True"; else echo "FINISH_MAIL_SENT=False"; exit 1; fi
+}
+
 case "${1:-}" in
   mail) cmd_mail ;;
   invite) cmd_invite "${2:-}" ;;
   status) cmd_status ;;
   weekly) cmd_weekly ;;
-  *) echo "쓰는 법: rehearsal.sh mail | invite [1|2] | status | weekly" >&2; exit 2 ;;
+  finish) cmd_finish ;;
+  finish-run) cmd_finish_run ;;
+  *) echo "쓰는 법: rehearsal.sh mail | invite [1|2] | status | weekly | finish" >&2; exit 2 ;;
 esac

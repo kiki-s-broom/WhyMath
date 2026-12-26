@@ -10,7 +10,9 @@ import asyncio
 import json
 import os
 import subprocess
+import sys
 import threading
+import time
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -43,12 +45,23 @@ FAKE_DOCKER = """#!/usr/bin/env bash
 echo "$*" >> "$FAKE_DIR/calls.txt"
 case "$*" in
   *"up -d"*) exit "${FAKE_UP_EXIT:-0}" ;;
-  *whymath-pilot-db*) cat > /dev/null; cat "$FAKE_DIR/rows.txt" ;;
+  *whymath-pilot-db*) cat > /dev/null; [ ! -f "$FAKE_DIR/dbdown" ] && cat "$FAKE_DIR/rows.txt" ;;
+  *"--env-file $FAKE_DIR/report.env"*FINISH_BODY*) set -a; . "$FAKE_DIR/report.env"; set +a; exec "$FAKE_PY" - "${@: -1}" ;;
   *"python - "*) exec python3 - "${@: -1}" ;;
-  *weekly_report*) exit "${FAKE_WEEKLY_EXIT:-0}" ;;
+  *weekly_report*)
+    # 발송이 되면 진행 표가 「끝」으로 바뀐다
+    [ -f "$FAKE_DIR/after.txt" ] && cp "$FAKE_DIR/after.txt" "$FAKE_DIR/rows.txt"
+    [ -n "${FAKE_DB_DIES:-}" ] && touch "$FAKE_DIR/dbdown"
+    exit "${FAKE_WEEKLY_EXIT:-0}" ;;
   *OPENROUTER*) exit 1 ;;
 esac
 """
+
+# 가짜 crontab — 예약표는 cron.txt 한 장
+FAKE_CRONTAB = """#!/bin/sh
+if [ "$1" = "-l" ]; then cat "$FAKE_DIR/cron.txt"; else cat > "$FAKE_DIR/cron.txt"; fi
+"""
+DAILY = "0 7 * * * bash /opt/whymath/golden/pilot/deploy/daily_report.sh\n"
 
 
 class _Invites(BaseHTTPRequestHandler):
@@ -82,9 +95,11 @@ def vm(tmp_path: Path) -> Iterator[Any]:
     )
     (tmp_path / "report.env").write_text(f"PILOT_SMTP_URL={SECRET}\nPILOT_MAIL_FROM={FROM}\n")
     (tmp_path / "rows.txt").write_text("")
+    (tmp_path / "cron.txt").write_text(DAILY)
     for name, body in (
         ("docker", FAKE_DOCKER),
         ("curl", "#!/bin/sh\nprintf ${FAKE_HTTP:-200}\n"),
+        ("crontab", FAKE_CRONTAB),
     ):
         (tmp_path / name).write_text(body)
         (tmp_path / name).chmod(0o755)
@@ -112,7 +127,15 @@ def vm(tmp_path: Path) -> Iterator[Any]:
                     "REPORT_ENV_FILE": str(tmp_path / "report.env"),
                     "DOCKER_BIN": str(tmp_path / "docker"),
                     "CURL_BIN": str(tmp_path / "curl"),
+                    "CRONTAB_BIN": str(tmp_path / "crontab"),
                     "FAKE_DIR": str(tmp_path),
+                    "FAKE_PY": sys.executable,
+                    "PYTHONPATH": str(ROOT / "src" / "backend"),
+                    "TZ": "Asia/Seoul",
+                    "FINISH_DIR": str(tmp_path),
+                    "FINISH_POLL_S": "0.1",
+                    "FINISH_MAX_S": "1",
+                    "FINISH_MAIL_WAIT_S": "0",
                     "HEALTH_TRIES": "1",
                     "PILOT_ADMIN_TOKEN": ADMIN,
                     "APP_URL": f"http://127.0.0.1:{server.server_port}",
@@ -264,6 +287,131 @@ def test_weekly_runs_only_when_both_students_are_ready(vm: Any) -> None:
     vm.rows(True, True, done=True)  # 이미 보냈으면 두 번 보내지 않는다
     assert "WEEKLY_REFUSED=True" in vm.run("weekly")[1]
     assert vm.calls().count("weekly_report") == 1
+
+
+@pytest.fixture
+def finish_vm(vm: Any, sink: Any) -> Any:
+    """결과 메일이 진짜 SMTP 대화로 가짜 수신기에 도착하는 VM. 두 학생이 준비된 상태로 시작한다."""
+    host, port = sink.server_address[:2]
+    (vm.root / "report.env").write_text(
+        f"PILOT_SMTP_URL=smtp+plain://{host}:{port}\nPILOT_MAIL_FROM={FROM}\n"
+        f"PILOT_REPORT_MAIL_TO={FROM}\nPILOT_MAIL_ALLOWLIST={FROM}\n"
+    )
+    vm.rows(True, True, done=True)
+    (vm.root / "rows.txt").rename(vm.root / "after.txt")
+    vm.rows(True, True)
+    vm.mails = sink.messages
+    vm.cron = vm.root / "cron.txt"
+    return vm
+
+
+def test_finish_run_sends_judges_schedules_and_mails(finish_vm: Any) -> None:
+    rc, out = finish_vm.run("finish-run", FAKE_WEEKLY_EXIT="1")
+    assert rc == 0, out
+    assert "FINISH_RESULT=달성" in out and "FINISH_MAIL_SENT=True" in out
+    cron = finish_vm.cron.read_text()
+    assert cron.startswith(DAILY) and cron.count("golden.pilot.weekly_report") == 1
+    assert "0 18 * * 5 docker exec whymath-pilot-app" in cron
+    [message] = finish_vm.mails
+    body = message.get_content()
+    assert message["Subject"] == "[WhyMath] S84 리허설 서버 결과 — 달성" and message["To"] == FROM
+    for line in (
+        "REHEARSAL_PASS=True",
+        "CRON_WEEKLY=1 CRON_DAILY=1",
+        "WEEKLY_EXIT=1",
+        "TUTOR_KEY_SET=False",
+    ):
+        assert line in body
+    assert "@" not in body  # 본문에 주소가 없다
+    # 다시 돌리면 이미 된 단계(발송·예약)를 되풀이하지 않는다
+    assert finish_vm.run("finish-run")[0] == 0
+    assert finish_vm.cron.read_text() == cron and finish_vm.calls().count("weekly_report") == 1
+
+
+def test_finish_run_waits_until_both_are_ready(finish_vm: Any) -> None:
+    finish_vm.rows(True, False)
+    ready = "".join(
+        x.replace("\tf\tf\t", "\tt\tf\t")
+        for x in (finish_vm.root / "rows.txt").read_text().splitlines(keepends=True)
+    )
+    threading.Timer(1.0, (finish_vm.root / "rows.txt").write_text, [ready]).start()
+    rc, out = finish_vm.run("finish-run", FINISH_MAX_S="30")
+    assert rc == 0 and "FINISH_RESULT=달성" in out
+
+
+@pytest.mark.parametrize(
+    "case", ["timeout", "same_age", "not_sent", "one_sent", "db_dies", "no_daily"]
+)
+def test_finish_run_reports_failure_with_reason(finish_vm: Any, case: str) -> None:
+    reason = {
+        "timeout": "준비된 학생 1/2",
+        "same_age": "한 명씩이 아니다",
+        "not_sent": "두 명 모두에게 나가지 않았다",
+        "one_sent": "한 명에게만 나가 있다",
+        "db_dies": "판정하지 못했다",
+        "no_daily": "CRON_REFUSED=True",
+    }[case]
+    if case == "timeout":
+        finish_vm.rows(True, False)
+    if case == "same_age":
+        finish_vm.rows(True, True, young=(1, 2))
+    if case == "not_sent":
+        (finish_vm.root / "after.txt").unlink()
+    if case == "one_sent":  # 이미 받은 학생에게 또 보내지 않는다
+        rows = (finish_vm.root / "after.txt").read_text().splitlines(keepends=True)
+        rows[1] = rows[1].replace("\tt\tt\t-", "\tt\tf\t-")
+        (finish_vm.root / "rows.txt").write_text("".join(rows))
+    if case == "no_daily":
+        finish_vm.cron.write_text("")
+    before = finish_vm.cron.read_text()
+    extra = {"FAKE_DB_DIES": "1"} if case == "db_dies" else {}
+    out = finish_vm.run("finish-run", **extra)[1]
+    assert "FINISH_RESULT=미달" in out and reason in out
+    assert reason in finish_vm.mails[0].get_content()
+    assert finish_vm.cron.read_text() == before  # 미달이면 예약표를 바꾸지 않는다
+    if case in ("timeout", "same_age", "one_sent"):
+        assert "weekly_report" not in finish_vm.calls()
+
+
+def test_finish_run_says_when_mail_failed(finish_vm: Any) -> None:
+    env = finish_vm.root / "report.env"
+    env.write_text(
+        env.read_text().replace(f"PILOT_MAIL_ALLOWLIST={FROM}", "PILOT_MAIL_ALLOWLIST=x")
+    )
+    rc, out = finish_vm.run("finish-run")
+    assert rc == 1 and "FINISH_MAIL_SENT=False" in out
+    assert out.count("FINISH_MAIL_ERROR=RecipientNotAllowedError") == 3
+
+
+@pytest.mark.parametrize("broken", ["zone", "to", "daily", "invites", "lock"])
+def test_finish_refuses_before_waiting(finish_vm: Any, broken: str) -> None:
+    extra = {"TZ": "UTC"} if broken == "zone" else {}
+    if broken == "to":
+        (finish_vm.root / "report.env").write_text("PILOT_SMTP_URL=x\n")
+    if broken == "daily":
+        finish_vm.cron.write_text("")
+    if broken == "invites":
+        finish_vm.rows(True)
+    if broken == "lock":  # 잠금 자리에 못 쓰는 것이 있으면 「이미 돌고 있다」가 아니다
+        extra["FINISH_DIR"] = str(finish_vm.root / "없는폴더")
+    rc, out = finish_vm.run("finish", **extra)
+    assert rc == 1 and "FINISH_REFUSED=True" in out and "FINISH_STARTED" not in out
+    assert not (finish_vm.root / "whymath-rehearsal-finish.log").exists()
+
+
+def test_finish_keeps_running_after_the_window_closes(finish_vm: Any) -> None:
+    finish_vm.rows(True, False)
+    log = finish_vm.root / "whymath-rehearsal-finish.log"
+    assert "FINISH_STARTED=True" in finish_vm.run("finish", FINISH_MAX_S="6")[1]
+    # 부른 셸은 끝났다. 다시 불러도 하나 더 띄우지 않는다
+    assert "이미 돌고 있다" in finish_vm.run("finish", FINISH_MAX_S="6")[1]
+    for _ in range(100):
+        if "FINISH_MAIL_SENT" in log.read_text(encoding="utf-8"):
+            break
+        time.sleep(0.2)
+    text_log = log.read_text(encoding="utf-8")
+    assert text_log.count("FINISH_WAITING=True") == 1 and "FINISH_RESULT=미달" in text_log
+    assert len(finish_vm.mails) == 1
 
 
 async def _seed_and_query() -> list[dict[str, Any]]:
