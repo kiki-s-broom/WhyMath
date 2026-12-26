@@ -13,7 +13,8 @@ depends_on: []
 requires_gates: []
 acceptance:
   - "① 4단계 지시서 묶음(golden/prompts_phase4 · S76~S105) 진행 — 시작 조건(S75 게이트 첫 줄 예) 미충족을 알고 Kiki가 2026-12-14 「4단계 착수해」로 연다 ② 각 세션 tests/golden 초록(`python src/backend/golden/check.py` exit 0) ③ 운영·마감 세션의 `.py`/`.dart` 0줄 원칙은 지시서 공통 규칙 그대로"
-artifacts: []
+artifacts:
+  - "PR #2162 · PR #2165 (S84 리허설 준비·서버 마무리 자동화)"
 paths:
   - "golden/**"
   - "src/backend/golden/**"
@@ -26,4 +27,6 @@ notes: |-
   4단계 지시서 공통 규칙 17에 따라 S76이 add로 받는다. 3단계(GOLD-48)는 관문 5R 중단으로 닫혔다 — PR #2120
 
   [정정 2026-12-18] paths ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', 'src/mobile/test/golden/**'] → ['golden/**', 'src/backend/golden/**', 'tests/golden/**', 'src/mobile/lib/golden/**', 'src/mobile/test/golden/**', '.github/workflows/golden-sim-nightly.yml']: S83 지시서 공통 규칙 3 예외 ③ — 야간 스모크 수치 주석
-updated: 2026-12-25
+
+  [정정 2026-12-26] S84 진행 메모 2026-12-26: 메일 단계와 앱 설치 끝남, 앱 단계(Kiki 폰)와 판정이 남음. 4단계 공용 태스크라 미완으로 이어 간다
+updated: 2026-12-26
