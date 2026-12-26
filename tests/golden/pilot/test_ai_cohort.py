@@ -20,6 +20,7 @@ import pytest
 from golden.core import grade as core_grade
 from golden.core.loader import load_all
 from golden.db import get_engine
+from ollama import ResponseError as OllamaResponseError
 from sqlalchemy import text
 
 from golden import store
@@ -297,6 +298,8 @@ def test_interrupted_day_is_not_solved_twice(
     def flaky(problem: Any, persona: str, round_no: int) -> Any:
         order = list(run.session_bank(ac.unit_for(units, who[persona, round_no], MONDAY)))
         if broken["on"] and problem["id"] == order[stop[persona, round_no]]:
+            if stop[persona, round_no] == 0:
+                raise OllamaResponseError("시험용 모델 오류")  # 러너가 잡지 않고 올라온다
             raise student.StudentSimError("시험용 끊김")
         return real(problem, persona, round_no)
 

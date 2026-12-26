@@ -80,7 +80,7 @@ _STUDENT_ERRORS: tuple[type[Exception], ...] = (
     httpx.HTTPError,
     ValueError,
     KeyError,
-    student.StudentSimError,
+    # 러너가 세션 실패로 잡지 않는 것 — 로컬 모델의 오류 응답
     OllamaResponseError,
 )
 
