@@ -9,7 +9,7 @@
 #
 # 파이썬 코드는 작업 폴더 WhyMath-ops(main 고정)에서 읽는다 — 공유 작업 사본의 브랜치와 무관.
 # 학생 글은 로컬 Ollama가 만들고 시드는 이 PC를 떠나지 않는다. 진행 기록·학생 글은 $HOME\whymath-pilot-cohort에만 둔다.
-# 참여 코드 파일은 등록이 끝나거나 실패하면 바로 지운다. 화면·기록·메일에는 건수만 나간다.
+# 참여 코드 파일은 등록이 끝나거나 멈추면 바로 지운다(창을 닫아 남은 것은 다음 실행이 지운다). 화면·기록·메일에는 건수만 나간다.
 # 기록: $HOME\whymath-pilot-cohort\cohort.log
 # 종료 코드: 0 = 다 됨 · 1 = 실패가 있다 · 2 = 시작 조건이 안 맞음 · 3 = 동의를 기다리다 멈춤
 
@@ -25,6 +25,8 @@ $Log = Join-Path $Work "cohort.log"
 $Vm = [Environment]::GetEnvironmentVariable("PILOT_VM", "User")
 $Remote = "/opt/whymath/golden/pilot/deploy/ai_cohort.sh"
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
+# 앞 실행의 창이 도중에 닫혀 남은 참여 코드 파일이 있으면 먼저 지운다
+if (Test-Path $Codes) { Remove-Item -Force $Codes }
 
 function Write-CohortLog([string]$Line) {
     $Now = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
@@ -54,16 +56,22 @@ $ModelOk = (ollama list 2>$null | Out-String) -match "qwen2\.5:7b"
 
 if ($Mode -eq "schedule") {
     if (-not (Test-Path "$Work\cohort_state.json")) { Stop-Cohort "등록 기록이 없다(-Mode register 먼저)" }
-    $Action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Mode day"
-    # 첫 실행은 다가오는 월요일 — 운영 1주차가 월·수·금 세 번을 다 갖게 한다
-    $Add = (8 - [int](Get-Date).DayOfWeek) % 7
-    if ($Add -eq 0 -and (Get-Date).Hour -ge 20) { $Add = 7 }
-    $First = (Get-Date).Date.AddDays($Add).AddHours(20).AddMinutes(10)
-    $Trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Wednesday, Friday -At $First
-    Register-ScheduledTask -TaskName "WhyMath-ai-cohort" -Action $Action -Trigger $Trigger -Force | Out-Null
-    $TaskState = (Get-ScheduledTask -TaskName "WhyMath-ai-cohort" -ErrorAction SilentlyContinue).State
-    Write-CohortLog "TASK_STATE=$TaskState FIRST_RUN=$($First.ToString('yyyy-MM-dd HH:mm')) SEED_OK=$SeedOk MODEL_OK=$ModelOk"
-    if ($TaskState -eq "Ready") { exit 0 }
+    $Task = Get-ScheduledTask -TaskName "WhyMath-ai-cohort" -ErrorAction SilentlyContinue
+    if (-not $Task) {
+        $Action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Mode day"
+        # 첫 실행은 다가오는 월요일 — 운영 1주차가 월·수·금 세 번을 다 갖게 한다. 이미 있는 예약은 다시 만들지 않는다(날짜가 밀린다)
+        $Add = (8 - [int](Get-Date).DayOfWeek) % 7
+        if ($Add -eq 0 -and (Get-Date).Hour -ge 20) { $Add = 7 }
+        $First = (Get-Date).Date.AddDays($Add).AddHours(20).AddMinutes(10)
+        $Trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Wednesday, Friday -At $First
+        Register-ScheduledTask -TaskName "WhyMath-ai-cohort" -Action $Action -Trigger $Trigger | Out-Null
+        $Task = Get-ScheduledTask -TaskName "WhyMath-ai-cohort" -ErrorAction SilentlyContinue
+        Write-CohortLog "FIRST_RUN=$($First.ToString('yyyy-MM-dd HH:mm'))"
+    }
+    # 예약이 있어도 시드나 모델이 없으면 매번 거부되므로 성공으로 끝내지 않는다
+    $Ready = ($Task.State -eq "Ready") -and $SeedOk -and $ModelOk
+    Write-CohortLog "SCHEDULE_OK=$Ready TASK_STATE=$($Task.State) SEED_OK=$SeedOk MODEL_OK=$ModelOk"
+    if ($Ready) { exit 0 }
     exit 1
 }
 
@@ -86,20 +94,24 @@ if ($InviteExit -ne 0) { Write-CohortLog "INVITE_EXIT=$InviteExit - 여기서 �
 
 $DriverExit = 1
 $Blocked = 0
-# ② 참여 코드를 파일로만 받는다(cmd /c — PowerShell이 바이트를 다시 쓰지 않게)
-cmd /c "ssh -T -o ConnectTimeout=20 $Vm bash $Remote codes > `"$Codes`""
-$CodesExit = $LASTEXITCODE
-if ($CodesExit -eq 0) {
-    # ③ 등록·사전 평가. 만 14세 미만 5명은 막히는지 먼저 재고, 동의 페이지를 연 뒤 60분까지 기다린다
-    & $Py -u -m golden.pilot.ai_cohort register --codes $Codes --state-dir $Work --open-consent --wait-minutes 60 2>&1 | ForEach-Object {
-        $Text = [string]$_
-        Write-CohortLog $Text
-        if ($Text -match "blocked_before_consent=(\d+)/") { $Blocked = [int]$Matches[1] }
+try {
+    # ② 참여 코드를 파일로만 받는다(cmd /c — PowerShell이 바이트를 다시 쓰지 않게). 거부 이유는 표준 오류로 와서 기록에 남는다
+    cmd /c "ssh -T -o ConnectTimeout=20 $Vm bash $Remote codes > `"$Codes`"" 2>&1 | ForEach-Object { Write-CohortLog ([string]$_) }
+    $CodesExit = $LASTEXITCODE
+    if ($CodesExit -eq 0) {
+        # ③ 등록·사전 평가. 만 14세 미만 5명은 막히는지 먼저 재고, 동의 페이지를 연 뒤 60분까지 기다린다
+        & $Py -u -m golden.pilot.ai_cohort register --codes $Codes --state-dir $Work --open-consent --wait-minutes 60 2>&1 | ForEach-Object {
+            $Text = [string]$_
+            Write-CohortLog $Text
+            if ($Text -match "blocked_before_consent=(\d+)/") { $Blocked = [int]$Matches[1] }
+        }
+        $DriverExit = $LASTEXITCODE
     }
-    $DriverExit = $LASTEXITCODE
 }
-# 성공이든 실패든 참여 코드 파일은 남기지 않는다(다시 돌리면 다시 받는다)
-if (Test-Path $Codes) { Remove-Item -Force $Codes }
+finally {
+    # 성공·실패·Ctrl+C 모두 참여 코드 파일을 지운다(창을 통째로 닫으면 다음 실행의 첫머리가 지운다)
+    if (Test-Path $Codes) { Remove-Item -Force $Codes }
+}
 if ($CodesExit -ne 0) { Write-CohortLog "CODES_EXIT=$CodesExit - 참여 코드를 받지 못했다"; exit 1 }
 
 # ④ 건수를 메일 1통으로 보낸다(세션이 메일함에서 읽는다 — 화면을 붙여 넣지 않아도 된다)
