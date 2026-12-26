@@ -24,7 +24,8 @@ APP=whymath-pilot-app
 DB=whymath-pilot-db
 SIZE=20
 
-refuse() { echo "$1_REFUSED=True — $2"; exit 1; }
+# 이유는 표준 오류로 낸다 — codes의 표준 출력은 파일로 가서 곧 지워지기 때문
+refuse() { echo "$1_REFUSED=True — $2" >&2; exit 1; }
 # KEY=VALUE 파일에서 값 하나(마지막 줄이 이긴다 · 값 안의 '='은 그대로)
 value() { grep "^$2=" "$1" 2>/dev/null | tail -n 1 | cut -d= -f2-; }
 # 표준 입력의 SQL을 DB 컨테이너에서 돌린다(비밀번호는 컨테이너 자신의 것 · 탭 구분 · 머리글 없음)
@@ -49,9 +50,21 @@ cmd_status() {
   line <<< "$out"
 }
 
-# 허용 목록에 별칭 20개를 더한다(있던 주소는 그대로). 바뀔 때만 앱을 다시 띄운다
+# 한 줄만 바꾼 새 파일을 만들고, 나머지 줄이 그대로인지 본 뒤에 바꿔 끼운다
+write_allow() {
+  local tmp
+  tmp="$(umask 077; mktemp "$DEPLOY/.env.s85.XXXXXX")" || refuse INVITE "임시 파일을 만들 수 없다"
+  { grep -v '^PILOT_MAIL_ALLOWLIST=' "$ENV_FILE"; printf 'PILOT_MAIL_ALLOWLIST=%s\n' "$1"; } > "$tmp"
+  if ! cmp -s <(grep -v '^PILOT_MAIL_ALLOWLIST=' "$ENV_FILE") <(grep -v '^PILOT_MAIL_ALLOWLIST=' "$tmp"); then
+    rm -f "$tmp"; refuse INVITE "다른 설정 줄이 달라져서 바꾸지 않았다"
+  fi
+  mv "$tmp" "$ENV_FILE" || refuse INVITE "환경 파일을 바꾸지 못했다"
+}
+
+# 허용 목록에 별칭 20개를 더한다(있던 주소는 그대로). 앱 띄우기는 늘 부른다 — 앞 실행이 파일만 바꾸고
+# 끊겼으면 앱은 아직 옛 목록이다(그대로 초대하면 메일 없이 번호만 쓴다). 바뀐 것이 없으면 compose가 그냥 둔다
 allow_aliases() {
-  local allow new n addr tmp domain code=000 i
+  local allow new n addr domain code=000 i
   allow="$(value "$ENV_FILE" PILOT_MAIL_ALLOWLIST)"
   [[ -n "$allow" ]] || refuse INVITE "메일 허용 목록이 비어 있다 (S84 런북 1단계 먼저)"
   new="$allow"
@@ -59,16 +72,9 @@ allow_aliases() {
     addr="$(alias_of "$n")"
     [[ ",$new," == *",$addr,"* ]] || new="$new,$addr"
   done
-  [[ "$new" != "$allow" ]] || return 0
-  # 한 줄만 바꾼 새 파일을 만들고, 나머지 줄이 그대로인지 본 뒤에 바꿔 끼운다
-  tmp="$(umask 077; mktemp "$DEPLOY/.env.s85.XXXXXX")" || refuse INVITE "임시 파일을 만들 수 없다"
-  { grep -v '^PILOT_MAIL_ALLOWLIST=' "$ENV_FILE"; printf 'PILOT_MAIL_ALLOWLIST=%s\n' "$new"; } > "$tmp"
-  if ! cmp -s <(grep -v '^PILOT_MAIL_ALLOWLIST=' "$ENV_FILE") <(grep -v '^PILOT_MAIL_ALLOWLIST=' "$tmp"); then
-    rm -f "$tmp"; refuse INVITE "다른 설정 줄이 달라져서 바꾸지 않았다"
-  fi
-  mv "$tmp" "$ENV_FILE" || refuse INVITE "환경 파일을 바꾸지 못했다"
+  if [[ "$new" != "$allow" ]]; then write_allow "$new"; fi
   "$DOCKER" compose --env-file "$ENV_FILE" -f "$DEPLOY/docker-compose.vm.yml" up -d --no-build app >&2 \
-    || refuse INVITE "허용 목록은 바꿨지만 앱을 다시 띄우지 못했다"
+    || refuse INVITE "앱을 다시 띄우지 못했다 (초대는 보내지 않았다 · 다시 돌리면 여기부터)"
   domain="$(value "$ENV_FILE" PILOT_DOMAIN)"
   for ((i = 0; i < ${HEALTH_TRIES:-30}; i++)); do
     code="$("$CURL" -s -o /dev/null -w '%{http_code}' --max-time 5 "https://$domain/golden/health")"
@@ -143,7 +149,7 @@ cmd_report() {
   local blocked="${1:-}" code="${2:-}" out
   [[ "$blocked" =~ ^[0-9]+$ && "$code" =~ ^[0-9]+$ ]] || refuse REPORT "쓰는 법: report <차단 수> <종료 코드>"
   [[ -r "$REPORT_ENV" ]] || refuse REPORT "메일 설정 파일 없음: $REPORT_ENV"
-  out="$(cmd_status)" || { echo "$out"; exit 1; }
+  out="$(cmd_status)" || exit 1
   COHORT_BODY="$out BLOCKED_BEFORE_CONSENT=$blocked/5 DRIVER_EXIT=$code" \
     "$DOCKER" exec -i --env-file "$REPORT_ENV" -e COHORT_BODY "$APP" python - <<'PY' || refuse REPORT "결과 메일을 보내지 못했다"
 import asyncio, os, sys

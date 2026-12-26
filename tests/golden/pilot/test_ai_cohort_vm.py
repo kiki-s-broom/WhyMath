@@ -179,7 +179,15 @@ def test_invite_continues_after_a_failure(vm: Any) -> None:
     (vm.root / "n").write_text("8\n")  # 서버는 메일이 실패해도 초대 행을 이미 적었다
     assert vm.run("invite")[0] == 0
     assert [g[2]["guardian_email"] for g in vm.web.got[8:]] == _aliases(9)
-    assert vm.calls().count("up -d") == 1
+
+
+def test_invite_restarts_app_again_when_restart_failed(vm: Any) -> None:
+    """설정 파일만 바뀌고 앱이 안 떴으면 초대를 보내지 않고, 다음 실행이 앱 띄우기부터 다시 한다."""
+    rc, out = vm.run("invite", FAKE_UP_EXIT="1")
+    assert rc == 1 and "앱을 다시 띄우지 못했다" in out and vm.web.got == []
+    assert _aliases()[0] in vm.env_file.read_text()  # 파일은 이미 바뀌었다
+    assert vm.run("invite")[0] == 0
+    assert vm.calls().count("up -d") == 2 and len(vm.web.got) == 20
 
 
 @pytest.mark.parametrize(
@@ -249,8 +257,22 @@ def test_codes_go_to_pipe_but_never_to_terminal(vm: Any) -> None:
     # 주소 끝의 '/'는 떼고 넘긴다(링크에 //가 생기지 않게)
     assert "sh https://pilot.example.test\n" in vm.calls()
     (vm.root / "codes.json").write_text("")
-    rc, out = vm.run("codes")
-    assert rc == 1 and "CODES_REFUSED=True" in out
+    refused = subprocess.run(
+        ["bash", str(SCRIPT), "codes"],
+        capture_output=True,
+        encoding="utf-8",
+        env={
+            **os.environ,
+            "PILOT_ROOT": str(vm.root),
+            "DOCKER_BIN": str(vm.root / "docker"),
+            "FAKE_DIR": str(vm.root),
+        },
+        timeout=60,
+        check=False,
+    )
+    # 이유는 표준 오류로 간다 — 표준 출력은 곧 지워지는 파일이라 이유가 사라진다
+    assert (refused.returncode, refused.stdout) == (1, "")
+    assert "CODES_REFUSED=True — 초대가 20건이 아니다" in refused.stderr
     # 터미널(pty)에 붙으면 거부한다
     (vm.root / "codes.json").write_text("CODE-LEAK\n")
     main, side = os.openpty()
@@ -258,6 +280,7 @@ def test_codes_go_to_pipe_but_never_to_terminal(vm: Any) -> None:
         r = subprocess.run(
             ["bash", str(SCRIPT), "codes"],
             stdout=side,
+            stderr=subprocess.PIPE,
             env={
                 **os.environ,
                 "PILOT_ROOT": str(vm.root),
@@ -267,11 +290,13 @@ def test_codes_go_to_pipe_but_never_to_terminal(vm: Any) -> None:
             timeout=60,
             check=False,
         )
+        os.write(side, b"END")  # 화면에 아무것도 없어도 읽기가 멈추지 않게
         shown = os.read(main, 4096).decode("utf-8", "replace")
     finally:
         os.close(main)
         os.close(side)
-    assert r.returncode == 1 and "CODES_REFUSED=True" in shown and "CODE-LEAK" not in shown
+    assert r.returncode == 1 and shown == "END"
+    assert "화면에 내지 않는다" in r.stderr.decode("utf-8")
 
 
 def test_status_shows_counts_in_sql_order(vm: Any) -> None:
@@ -403,6 +428,28 @@ def test_codes_query_numbers_by_invite_order(pilot_env: object) -> None:
     ]
     assert [s["no"] for s in doc["students"] if s["consented"]] == [3]
     assert doc["students"][0]["consent_link"] == "https://pilot.example.test/pilot/consent/tok-1"
+
+
+def test_kiki_script_static_checks() -> None:
+    """Kiki PC 실행기 — PowerShell 5.1이 읽을 수 있는 모양(BOM·괄호)과 지켜야 할 줄."""
+    path = SCRIPT.with_name("kiki_ai_cohort.ps1")
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")  # 없으면 5.1이 한글을 cp949로 읽는다
+    checked = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "ops" / "check_ps_scripts.py"), str(path)],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+        check=False,
+    )
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    script = path.read_text(encoding="utf-8-sig")
+    (codes,) = [x.strip() for x in script.splitlines() if x.strip().startswith("cmd /c ")]
+    assert codes.startswith('cmd /c "ssh ') and '> `"$Codes`"" 2>&1 |' in codes
+    # 참여 코드 파일은 어떤 끝맺음에서도 지운다(첫머리 + finally)
+    assert script.count("Remove-Item -Force $Codes") == 2
+    assert "Remove-Item -Force $Codes" in script.split("finally {")[1].split("}")[0]
+    # 가짜 글이 파일럿 서버로 가지 않는다 · 클라우드 모델을 부르지 않는다
+    assert "Remove-Item Env:GOLDEN_FAKE_LLM" in script and "openrouter" not in script.lower()
 
 
 def test_sizes_match_cohort_definition() -> None:
