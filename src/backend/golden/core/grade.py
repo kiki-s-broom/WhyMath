@@ -110,8 +110,15 @@ _CONFIRM_TAIL = re.compile(
 # 「마지막 `=` 뒤만 답」 규칙이 `x=3, x=4`를 `4`로 읽으므로 답이 둘이면 말꼬리를 떼지 않는다.
 _ONE_VALUE = re.compile(r"^(?:[A-Za-z](?:\([^()=]*\))?=)?[^=,]+$")
 
-# 띄어 쓴 두 수(`3 4` · `5 -1`) — 공백을 지우면 다른 수가 되므로 말꼬리를 떼지 않는다
-_TWO_NUMBERS = re.compile(r"\d\s+[-+]?\d")
+# 띄어 쓴 두 답(`3 4` · `5 -1` · `3m+1 m+2`) — 공백을 지우면 다른 답이 되므로 말꼬리를 떼지 않는다.
+# 식은 부호로 이어 쓴 것(`6x^3 +15x`)이 답 하나이고, 순서쌍은 `x=2 y=3`이 답 하나다.
+_SPACED_PARTS = r"[0-9A-Za-z).]\s+[0-9A-Za-z(√π]"
+_SPACED_ANSWERS = {
+    "number": re.compile(_SPACED_PARTS + r"|\d\s+[-+]\d"),
+    "range": re.compile(_SPACED_PARTS + r"|\d\s+[-+]\d"),
+    "expression": re.compile(_SPACED_PARTS),
+    "pair": re.compile(r"\d\s+[-+]?\d"),
+}
 
 # 표기 표(NFKC 앞 · S63R) — 위첨자 숫자 묶음 → `^(…)` · `√` 뒤 수·문자·괄호 → `sqrt(…)` · `π` → `pi`
 _SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
@@ -398,7 +405,8 @@ def _without_confirm_tail(kind: str, text: str) -> str:
     rest = strip_affixes(s[: match.start()])
     if not rest.isascii():  # 한글이 남았다 — 부정문(`8이 안 맞아요`)이거나 다른 말이 섞였다
         return text
-    if _TWO_NUMBERS.search(unicodedata.normalize("NFKC", text).translate(_SYMBOL_MAP)):
+    spaced = unicodedata.normalize("NFKC", text).translate(_SYMBOL_MAP)  # 공백이 남은 글
+    if _SPACED_ANSWERS[kind].search(spaced):
         return text
     if kind in ("number", "expression") and not _ONE_VALUE.match(rest):
         return text
