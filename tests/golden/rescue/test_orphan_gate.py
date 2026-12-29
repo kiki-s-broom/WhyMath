@@ -50,6 +50,7 @@ ENTRYPOINTS: dict[str, str] = {
     "golden.pilot.ops.daily_report": "python -m golden.pilot.ops.daily_report report|dropoffs [--dry-run] (07:00 일일 리포트 · S82)",
     "golden.pilot.ops.ai_assist": "python -m golden.pilot.ops.ai_assist --in <끊김 JSON> --out <세 줄 JSON> (AI 운영 보조 · 로컬 Ollama · S82)",
     "golden.pilot.ops.laya_batch": "python -m golden.pilot.ops.laya_batch --in <학생 글 JSON> --out-dir <폴더> (Laya 섀도 야간 배치 · Kiki 머신 · S82)",
+    "golden.pilot.ops.regrade_counts": "python -m golden.pilot.ops.regrade_counts <sessions.jsonl> (하루치 기록 재채점 · 건수만 · Kiki 머신 · S87)",
     "golden.rescue.ledger": "python -m golden.rescue.ledger (RS-R1 모듈 대장)",
     "golden.rescue.outline": "python -m golden.rescue.outline (RS-R0 목차)",
     "golden.rescue.testmap": "python -m golden.rescue.testmap (RS 테스트 지도)",

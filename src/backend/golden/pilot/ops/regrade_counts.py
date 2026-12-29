@@ -1,6 +1,6 @@
 """S87 — 하루치 기록을 지금 채점기로 다시 매겨 **건수만** 센다(학생 글·정답은 출력하지 않는다).
 
-쓰는 법: python regrade_counts.py <sessions.jsonl>
+쓰는 법(`src/backend`에서): python -m golden.pilot.ops.regrade_counts <sessions.jsonl>
 출력: 단원 × 페르소나마다 「서버가 오답으로 끝낸 문항 수」와 그중 「지금 채점기로는 맞는 입력이
 하나라도 있던 문항 수」. 뒤의 수가 되묻는 말꼬리 때문에 오답이 된 문항의 최대치다.
 종료 코드: 0 = 셈 · 2 = 읽을 문항이 없거나 파일 모양이 다름(0건을 통과로 보이지 않게).
@@ -21,7 +21,7 @@ from golden.core.loader import load_all
 
 def main(argv: list[str]) -> int:
     if len(argv) != 1:
-        print("사용법: python regrade_counts.py <sessions.jsonl>")
+        print("사용법: python -m golden.pilot.ops.regrade_counts <sessions.jsonl>")
         return 2
     logging.disable(logging.CRITICAL)
     print(f"GRADER={Path(grade.__file__).resolve()}")
