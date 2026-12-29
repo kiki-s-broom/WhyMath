@@ -112,9 +112,10 @@ def test_p5_gives_correct_answer_that_grader_accepts_and_asks_to_check() -> None
             assert "\n" not in line and len(line) <= student.MAX_REPLY_LEN
 
 
-def test_p5_form_that_grader_rejects_is_not_used() -> None:
-    # "맞아요?" 꼬리는 normalize가 떼지 못해 정답이 오답이 된다(S18 실측) — 그래서 쓰지 않는다
-    assert not is_correct(_p("LF-01"), "-12 맞아요?")
+def test_p5_tails_did_not_change_with_grader() -> None:
+    # "맞아요?"는 S18 때 정답을 오답으로 만들어 뺐다. S87부터 채점기가 읽지만 P5 꼬리는 그대로다
+    # (문항마다 고르는 꼬리가 바뀌면 지난 실행 기록과 견줄 수 없다)
+    assert is_correct(_p("LF-01"), "-12 맞아요?")
     assert all("맞아요" not in t for t in student.P5_TAILS)
 
 
