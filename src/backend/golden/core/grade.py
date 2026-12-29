@@ -31,6 +31,11 @@
   전개 전 꼴이면 「정리 필요」로 가르지 않는다(인수분해형 정답이 와도 이 파일은 바뀌지 않는다).
   `number`의 계산 전 식(`4×0+8`)은 그대로 정답이다 — S26R 고정 표(F-02 다시 채점 방법)가 정한 기준.
 
+되묻는 말꼬리(S87): 답 하나 뒤에 「맞아요?」·「네?」·「이야?」 같은 말이 붙은 입력은 `is_correct`가
+그 말을 뗀 답으로 판정한다. 뗀 뒤에 **답 하나만** 남을 때만이다 — 한글이 남거나(부정문·다른 답) 답이
+둘로 보이면 떼지 않고 옛 판정 그대로 오답이다(`_without_confirm_tail`). `clean`·`normalize`·비교기
+4종은 바꾸지 않았다.
+
 표기 가정(S63R · 설계 `core/DESIGN.md` 6-1 G2): 허용 문자 목록을 두지 않는다 — 안전 파서
 (`safe_parse_expr` · 길이 상한)가 읽으면 받는다. 학생이 치는 위첨자·`√`·`π`는 NFKC **앞에**
 표기 표로 바꾼다(NFKC는 `x²`를 `x2`로 무너뜨린다). 대문자는 대문자다(`X`는 `x`가 아니다).
@@ -92,6 +97,28 @@ _SUFFIXES = (
     "?",
     ".",
 )
+
+# 답 뒤에 붙는 되묻는 말(S87) — `strip_affixes`가 `요`·`?`·`이에요`·`예요`·`맞나요`를
+# 이미 뗀 뒤의 꼴이다.
+# 홀로 남은 `이`는 `이예요`·`이 맞나요?`의 앞부분이다. 로그에 나온 말만 적는다(golden/LATER.md
+# S18·S44·S49·S52). `넣어요?`·`대입해봐요`는 답이 아니라 풀이를 말하므로 넣지 않는다.
+_CONFIRM_TAIL = re.compile(
+    r"(?:(?:[이은는가])?(?:맞아|맞죠|맞지|정답)|이?네|이야|(?:이었|였)어|이)$"
+)
+
+# 말꼬리를 뗀 number·expression 답 — `=`는 이름 하나(`x=`·`f(3)=`) 뒤에만, 쉼표는 없다.
+# 「마지막 `=` 뒤만 답」 규칙이 `x=3, x=4`를 `4`로 읽으므로 답이 둘이면 말꼬리를 떼지 않는다.
+_ONE_VALUE = re.compile(r"^(?:[A-Za-z](?:\([^()=]*\))?=)?[^=,]+$")
+
+# 띄어 쓴 두 답(`3 4` · `5 -1` · `3m+1 m+2`) — 공백을 지우면 다른 답이 되므로 말꼬리를 떼지 않는다.
+# 식은 부호로 이어 쓴 것(`6x^3 +15x`)이 답 하나이고, 순서쌍은 `x=2 y=3`이 답 하나다.
+_SPACED_PARTS = r"[0-9A-Za-z).]\s+[0-9A-Za-z(√π]"
+_SPACED_ANSWERS = {
+    "number": re.compile(_SPACED_PARTS + r"|\d\s+[-+]\d"),
+    "range": re.compile(_SPACED_PARTS + r"|\d\s+[-+]\d"),
+    "expression": re.compile(_SPACED_PARTS),
+    "pair": re.compile(r"\d\s+[-+]?\d"),
+}
 
 # 표기 표(NFKC 앞 · S63R) — 위첨자 숫자 묶음 → `^(…)` · `√` 뒤 수·문자·괄호 → `sqrt(…)` · `π` → `pi`
 _SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
@@ -365,6 +392,31 @@ COMPARATORS: Mapping[str, Callable[[str, str, tuple[str, ...]], bool]] = {
 }
 
 
+def _without_confirm_tail(kind: str, text: str) -> str:
+    """답 하나 뒤의 되묻는 말(`맞아요?`·`네?`)을 뗀 답. 뗄 것이 없거나 애매하면 입력 그대로(S87).
+
+    그대로 돌려주면 판정은 옛 코드와 같다. 되묻는 말이 남은 입력은 옛 코드에서 늘 오답(읽을 수 없음)
+    이므로, 이 함수가 바꿀 수 있는 것은 「읽을 수 없음 → 답만 읽어 판정」 하나뿐이다.
+    """
+    s = clean(text, extra=_RANGE_MAP if kind == "range" else None)
+    match = None if s.isascii() else _CONFIRM_TAIL.search(s)
+    if match is None:
+        return text
+    rest = strip_affixes(s[: match.start()])
+    if not rest.isascii():  # 한글이 남았다 — 부정문(`8이 안 맞아요`)이거나 다른 말이 섞였다
+        return text
+    spaced = unicodedata.normalize("NFKC", text).translate(_SYMBOL_MAP)  # 공백이 남은 글
+    if _SPACED_ANSWERS[kind].search(spaced):
+        return text
+    if kind in ("number", "expression") and not _ONE_VALUE.match(rest):
+        return text
+    if kind == "pair" and "=" in unicodedata.normalize("NFKC", text):
+        # 이름을 하나만 쓴 `y=2, 3`은 접두 `y=`가 떨어져 `(2, 3)`으로 읽힌다 — 둘 다 썼을 때만 뗀다
+        if not _PAIR_NAMED.match(rest):
+            return text
+    return rest
+
+
 def is_correct(spec: UnitSpec, problem: Mapping[str, Any], student_text: str) -> bool:
     """학생 답이 정답인지. 읽지 못하면(`UNREADABLE_ERRORS`) 오답(False)이고 예외 타입명을 남긴다.
 
@@ -375,7 +427,9 @@ def is_correct(spec: UnitSpec, problem: Mapping[str, Any], student_text: str) ->
         raise ValueError(f"답 유형 {kind!r}가 단원 답 유형 {spec.answer_types}에 없다")
     letters = formula_letters(problem)  # 문항 데이터 오류는 학생 오답으로 삼키지 않는다(try 밖)
     try:
-        return COMPARATORS[kind](student_text, problem["answer"], letters)
+        return COMPARATORS[kind](
+            _without_confirm_tail(kind, student_text), problem["answer"], letters
+        )
     except UNREADABLE_ERRORS as exc:  # 읽을 수 없는 답은 오답. 침묵 실패 금지라 타입명을 남긴다
         logger.info(
             "golden.core.grade 파싱 실패 → 오답 처리 problem_id=%s 예외=%s",
