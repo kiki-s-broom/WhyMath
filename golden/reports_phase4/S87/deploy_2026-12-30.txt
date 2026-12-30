@@ -1,0 +1,19 @@
+# S87 런북 블록 실행 결과(2026-12-30 11:49 서울 무렵 · Kiki PC에서 실행 · 발송 세션이 전한 값 그대로 · 건수만)
+HAS_S87_RULE=True
+unit=counting_cases persona=P2 wrong=2 now_right=0
+unit=counting_cases persona=P3 wrong=10 now_right=0
+unit=counting_cases persona=P4 wrong=3 now_right=0
+unit=linear_fn persona=P3 wrong=10 now_right=0
+unit=linear_fn persona=P4 wrong=1 now_right=0
+unit=linear_ineq persona=P2 wrong=1 now_right=0
+unit=poly_muldiv persona=P4 wrong=3 now_right=0
+unit=sys_eq persona=P2 wrong=5 now_right=0
+unit=sys_eq persona=P3 wrong=5 now_right=0
+unit=sys_eq persona=P4 wrong=10 now_right=0
+REGRADE graded=100 wrong=50 now_right=0 right_to_wrong=0
+REGRADE_EXIT=0
+OLD_TAG=9ee8d677 NEW_TAG=2aa90b04
+HEALTH_NEW_VERSION=yes want=2aa90b04
+GRADE_RIGHT=True GRADE_WRONG=False
+S87_DEPLOY_OK=True tag=2aa90b04
+SSH_EXIT=0
