@@ -18,7 +18,7 @@
 > **문서번호 정정(2026-10-08)**: 이 문서의 번호는 **04e → 04g**로 바뀌었다. `04e`는 먼저 쓰인(2026-08-03)
 > `04e_misconception_remediation_design.md`가 갖고, `04f`는 `04f_pedagogy_module_boundaries.md`가 점유한다. 코드·테스트·코퍼스·인접 문서 2건의
 > `04e §N` 약칭 중 이 문서를 뜻하던 118곳을 `04g §N`으로 갱신했다. **역사 기록**(MEMORY·`backlog/`·`docs/reviews/`)은 당시 번호 그대로
-> 두므로, 거기서 `04e_pedagogy_strategy_catalog`를 만나면 이 문서다. 같은 날 확인한 다른 중복 접두는 `03c` 하나(별건 — §11).
+> 두므로, 거기서 `04e_pedagogy_strategy_catalog`를 만나면 이 문서다. 같은 날 확인한 다른 중복 접두는 `03c` 하나였다(ARCH-72가 해소 — §11).
 >
 > **한 줄**: 전략은 카탈로그로 서술하고 선택은 규칙·게이트가 하며, 설명방식은 별도 축이 아니다 — 외부 4기능을
 > 기존 3축(전략·슬롯/자산·L5 시각화)으로 분해 흡수한다.
@@ -388,8 +388,8 @@ L4 supply()/발주서 ──"이 개념·이 슬롯이 필요"──▶ l3/pedag
   | gdmwhk REND-05 | 미구현 어댑터 5종 | `REND-05` (같은 번호로 승계) |
 
   동반 사실: 문서번호 접두 중복은 `04e`(이번에 해소)와 `03c`(`03c_cloud_tier_transition_v2.md`↔`03c_content_strategy_cache.md`)
-  두 건이었다. `03c`는 이 문서의 범위가 아니라 **미해소로 남기며**, 재발·잔존은 `tests/infra/test_architecture_doc_numbers.py`가
-  감시한다(03c는 만료일 있는 유예 — 그 테스트 참조).
+  두 건이었다. `03c`는 2027-01-02에 ARCH-72가 클라우드 티어 문서를 `03e_cloud_tier_transition_v2.md`로 옮겨 **해소했고**,
+  재발은 `tests/infra/test_architecture_doc_numbers.py`가 감시한다(남은 유예 0건).
 - 교차링크: `04d`(선택·학습 메커니즘 — 상위 정본)·`03c`(전략 enum·렌더·select-vs-generate)·`04a §11`(전략
   레퍼토리·예측 도구)·`04c`(오개념 reactive)·`docs/data/strategy_graph_v1.md` §4(축 구분)·
   `docs/standards/superhuman_verification_standard.md`(결함주입 강등전 규격).

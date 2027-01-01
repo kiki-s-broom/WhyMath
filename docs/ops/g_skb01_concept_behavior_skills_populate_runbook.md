@@ -156,16 +156,27 @@ $Py = "src\backend\.venv\Scripts\python.exe"
 
 ```powershell
 # [Windows PowerShell · Phaiakes9] 같은 창
-"===== 3. 사전 확인 (읽기 전용) ====="
-$Before = docker exec -i whymath-pg psql -U whymath -d whymath -t -A -c "SELECT count(*) FROM concept WHERE behavior_skills <> '{}';"
-"BEFORE_NONEMPTY=$($Before.Trim())"
-"===== 4. 적재 (여기서만 DB에 쓴다) ====="
-& $Py -m whymath_backend.l1.concept_atom_crosswalk.populate
-"POPULATE_EXIT=$LASTEXITCODE"
-"===== 5. 사후 확인 (읽기 전용) ====="
-$After = docker exec -i whymath-pg psql -U whymath -d whymath -t -A -c "SELECT count(*) FROM concept WHERE behavior_skills <> '{}';"
-"AFTER_NONEMPTY=$($After.Trim())"
-git log --oneline -1
+# 쓰기 전에 선행 판정을 이 블록이 스스로 다시 잰다 — 하나라도 False면 쓰지 않는다(HARN-106).
+$PyOk = [bool]$Py -and (Test-Path $Py)
+$DbOk = "$env:WHYMATH_DATABASE_URL" -like "*@127.0.0.1:5433/whymath*"
+$ReachOk = $false
+if ($PyOk -and $DbOk) { & $Py -m whymath_backend.ops.db_host_reachability; $ReachOk = ($LASTEXITCODE -eq 0) } else { "REACH_SKIPPED=True -- PY_OK=$PyOk DB_OK=$DbOk" }
+git diff --quiet origin/main -- "src/backend/whymath_backend/l1/concept_atom_crosswalk"
+$PathsOk = ($LASTEXITCODE -eq 0)
+if ($PyOk -and $DbOk -and $ReachOk -and $PathsOk) {
+  "===== 3. 사전 확인 (읽기 전용) ====="
+  $Before = docker exec -i whymath-pg psql -U whymath -d whymath -t -A -c "SELECT count(*) FROM concept WHERE behavior_skills <> '{}';"
+  "BEFORE_NONEMPTY=$($Before.Trim())"
+  "===== 4. 적재 (여기서만 DB에 쓴다) ====="
+  & $Py -m whymath_backend.l1.concept_atom_crosswalk.populate
+  "POPULATE_EXIT=$LASTEXITCODE"
+  "===== 5. 사후 확인 (읽기 전용) ====="
+  $After = docker exec -i whymath-pg psql -U whymath -d whymath -t -A -c "SELECT count(*) FROM concept WHERE behavior_skills <> '{}';"
+  "AFTER_NONEMPTY=$($After.Trim())"
+  git log --oneline -1
+} else {
+  "WRITE_REFUSED=True -- PY_OK=$PyOk DB_OK=$DbOk REACH_OK=$ReachOk PATHS_MATCH_MAIN=$PathsOk — False인 항목을 [1단계]·[2단계]에서 해소한 뒤 다시 붙여넣는다"
+}
 ```
 
 **성공 판정**: `BEFORE_NONEMPTY=0` · `POPULATE_EXIT=0` · `AFTER_NONEMPTY`가 0보다 크고, CLI가

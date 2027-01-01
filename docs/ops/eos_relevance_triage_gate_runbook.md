@@ -302,7 +302,17 @@ Write-Host "EXIT=$LASTEXITCODE"
 
 ```powershell
 cd C:\Users\kiki\Desktop\__AI\WhyMath
-python scripts/harness/backlog.py gates clear G-eos-verification-relevance-triage --as kiki --evidence "2026-09-__ Kiki 판정. ①관여도 분류: 비종결 190건 전건 eos_priority 부여 완료(판정표 171 + 신규 19). 게이트 제목의 '151건(S3 68·S4 83)'은 8/31 수치이며 현행은 190건. ②이월 표시: N 판정분을 P2/P3로 부여(폐기 아님 — 선언 §6-5). ③CUR-11·CUR-12 착수 판정: 두 태스크 모두 그 사이 done(CUR-11 PR #920) — 판정 대상 소멸. 근거 문서 docs/reviews/eos_verification_relevance_triage_2026-08-31.md(제안본) + 매핑 규칙은 docs/ops/eos_relevance_triage_gate_runbook.md §2 결정②."
+# 쓰기 전에 6-2b(미분류 0건)와 게이트 상태를 이 블록이 스스로 다시 잰다(HARN-106).
+python -c "import sys, pathlib; sys.path.insert(0, 'scripts/harness'); import store; b, _ = store.load_backlog(pathlib.Path('.')); sys.exit(1 if [t.id for t in b.tasks.values() if t.status not in ('done', 'cancelled') and t.eos_priority is None] else 0)"
+$MissOk = ($LASTEXITCODE -eq 0)
+$GateOpen = [bool](python scripts/harness/backlog.py gates list | Select-String "G-eos-verification-relevance-triage \(pending\)")
+if ($MissOk -and $GateOpen) {
+  python scripts/harness/backlog.py gates clear G-eos-verification-relevance-triage --as kiki --evidence "2026-09-__ Kiki 판정. ①관여도 분류: 비종결 190건 전건 eos_priority 부여 완료(판정표 171 + 신규 19). 게이트 제목의 '151건(S3 68·S4 83)'은 8/31 수치이며 현행은 190건. ②이월 표시: N 판정분을 P2/P3로 부여(폐기 아님 — 선언 §6-5). ③CUR-11·CUR-12 착수 판정: 두 태스크 모두 그 사이 done(CUR-11 PR #920) — 판정 대상 소멸. 근거 문서 docs/reviews/eos_verification_relevance_triage_2026-08-31.md(제안본) + 매핑 규칙은 docs/ops/eos_relevance_triage_gate_runbook.md §2 결정②."
+  "EXIT=$LASTEXITCODE"
+  python scripts/harness/backlog.py gates list | Select-String "G-eos-verification-relevance-triage"
+} else {
+  "WRITE_REFUSED=True -- MISS_OK=$MissOk GATE_OPEN=$GateOpen — 미분류가 남았거나 게이트가 대기 상태가 아니다"
+}
 ```
 
 **6-4. 사후 자가검증 — 이것이 진짜 판정이다**
@@ -318,10 +328,20 @@ python scripts/harness/backlog.py validate
 
 ```powershell
 cd C:\Users\kiki\Desktop\__AI\WhyMath
-git add backlog/
-git commit -m "gates: G-eos-verification-relevance-triage clear - 관여도 트리아지 확정"
-git checkout -b gates/relevance-triage-clear
-git push -u origin gates/relevance-triage-clear
+# 쓰기 전에 6-4(validate)와 clear 반영 여부, backlog/ 밖 스테이징을 스스로 다시 잰다(HARN-106).
+python scripts/harness/backlog.py validate
+$ValidOk = ($LASTEXITCODE -eq 0)
+$GateShut = [bool](python scripts/harness/backlog.py gates list | Select-String "G-eos-verification-relevance-triage \(cleared\)")
+$StagedOk = -not (git diff --cached --name-only | Where-Object { $_ -notlike "backlog/*" })
+if ($ValidOk -and $GateShut -and $StagedOk) {
+  git add backlog/
+  git commit -m "gates: G-eos-verification-relevance-triage clear - 관여도 트리아지 확정"
+  git checkout -b gates/relevance-triage-clear
+  git push -u origin gates/relevance-triage-clear
+  git log --oneline -1
+} else {
+  "WRITE_REFUSED=True -- VALID_OK=$ValidOk GATE_SHUT=$GateShut STAGED_OK=$StagedOk"
+}
 ```
 
 그 다음 **PR을 연다**(세션에 알리면 세션이 연다). CI green 후 머지한다.
@@ -402,9 +422,17 @@ git status --short
 ```powershell
 cd C:\Users\kiki\Desktop\__AI\WhyMath
 git log --oneline -1
-git revert --no-edit HEAD
-git checkout -b gates/relevance-triage-clear-revert
-git push -u origin gates/relevance-triage-clear-revert
+# 되돌릴 커밋이 clear 커밋이고 추적 파일에 미커밋 변경이 없을 때만 되돌린다(HARN-106).
+$IsClear = "$(git log -1 --format=%s)" -like "gates: G-eos-verification-relevance-triage clear*"
+$TreeOk = -not (git status --porcelain --untracked-files=no)
+if ($IsClear -and $TreeOk) {
+  git revert --no-edit HEAD
+  git checkout -b gates/relevance-triage-clear-revert
+  git push -u origin gates/relevance-triage-clear-revert
+  git log --oneline -2
+} else {
+  "WRITE_REFUSED=True -- IS_CLEAR_COMMIT=$IsClear TREE_OK=$TreeOk"
+}
 ```
 
 그 다음 **PR을 열어 머지한다**. `git push origin main`은 여기서도 `GH013`으로 거부된다 —

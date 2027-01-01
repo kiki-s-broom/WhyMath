@@ -1,0 +1,22 @@
+# 빌드 하네스 태스크 — 상태 변경은 scripts/harness/backlog.py CLI 사용 권장
+id: HARN-402
+title: "런북 쓰기 가드 유예 6건 만료(2026-12-31) — 연장하지 않고 런북을 고쳐 유예를 비운다"
+track: infra-debt
+stage: S3
+subject: cross
+layer: infra
+status: cancelled
+priority: 1
+eos_priority: P1
+owner: claude
+depends_on: []
+requires_gates: []
+acceptance:
+  - "① 2026-12-31에 끝난 유예 6건을 날짜 연장 없이 해소한다 — 런북 6개의 쓰기 블록에 자가거부 가드를 넣고 유예 목록을 비운다 ② 정상 조건에서는 쓰기가 나가고 나쁜 조건에서는 쓰기 0건으로 거부하는 것을 실제 PowerShell로 확인한다 ③ check_runbook_blocks.py 종료 코드 0"
+artifacts: []
+paths:
+  - "docs/ops/*runbook*.md"
+  - scripts/ops/check_runbook_blocks.py
+session: null
+notes: "[취소 2027-01-01] 중복 등재 — 같은 일의 소유 태스크는 OPS-159(2026-11-01 등재)다. 그쪽으로 진행한다"
+updated: 2027-01-01
