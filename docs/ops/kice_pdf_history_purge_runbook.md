@@ -51,9 +51,10 @@ git push origin --delete merge/human-bottleneck-6dszy0
 ```powershell
 cd C:\Users\kiki\Desktop\__AI
 $Blobs = "^(35cb705abfef4f7fbee7b2e6b77d68a6c25f272d|7e1d471e69b2d4135310cd53c4eca98d1b32b5a1) "
-Remove-Item -Recurse -Force .\wm-verify -ErrorAction SilentlyContinue
-git clone https://github.com/kiki-s-broom/WhyMath.git wm-verify
-$objs = git -C wm-verify rev-list --objects --all
+# 매번 새 이름의 폴더에 받는다 — 지난 회차 폴더를 지울 필요가 없어 삭제 명령이 아예 없다.
+$Dir = "wm-verify-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+git clone https://github.com/kiki-s-broom/WhyMath.git $Dir
+$objs = git -C $Dir rev-list --objects --all
 $rc = $LASTEXITCODE
 $n = ($objs | Select-String -Pattern $Blobs).Count
 Write-Host "rev-list exit=$rc · KICE blob=$n 건   (exit 0 이고 0건이어야 성공)"

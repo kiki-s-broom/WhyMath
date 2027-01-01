@@ -228,17 +228,9 @@ class Waiver:
 # 실측 결과 이미 위반 0건이다(전자는 실제 쓰기가 `if ($KeyOk) {` 안에 있고, 후자는 `gates
 # clear`가 증거 판정 변수를 재검사하는 가드 안에 있다). 초판이 후자를 유예에 넣었다가
 # unmatched 규칙에 걸려 지웠다 — 유예 기계의 변별력 실증 1건이다.
-RUNBOOK_WAIVERS: tuple[Waiver, ...] = (
-    Waiver(path="docs/ops/eos63_skill_event_reach_sample_runbook.md", until=date(2026, 12, 31)),
-    Waiver(path="docs/ops/eos_relevance_triage_gate_runbook.md", until=date(2026, 12, 31)),
-    Waiver(
-        path="docs/ops/g_skb01_concept_behavior_skills_populate_runbook.md",
-        until=date(2026, 12, 31),
-    ),
-    Waiver(path="docs/ops/g_skb01_skill_node_populate_runbook.md", until=date(2026, 12, 31)),
-    Waiver(path="docs/ops/kice_pdf_history_purge_runbook.md", until=date(2026, 12, 31)),
-    Waiver(path="docs/ops/skb04_concept_content_populate_runbook.md", until=date(2026, 12, 31)),
-)
+# 2027-01-02 — 만료(2026-12-31)가 도래해 재확인했다. 날짜를 늘리지 않고 6건 전부에 가드를
+# 넣어 목록을 비웠다. 이후 위반은 유예 없이 바로 실패한다.
+RUNBOOK_WAIVERS: tuple[Waiver, ...] = ()
 
 
 def parse_waiver(text: str) -> Waiver:

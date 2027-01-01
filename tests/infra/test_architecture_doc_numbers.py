@@ -26,14 +26,8 @@ ARCH = ROOT / "docs" / "architecture"
 _PREFIX = re.compile(r"^(\d+[a-z]?)_")
 
 # 접두 → (소유 태스크, 만료일, 사유). 해소하면 이 항목을 지운다 — 지우지 않으면 아래 테스트가 실패한다.
-_KNOWN_DUPLICATES: dict[str, tuple[str, date, str]] = {
-    "03c": (
-        "ARCH-72-architecture-doc-prefix-03c-dedup",
-        date(2026, 12, 31),
-        "03c_cloud_tier_transition_v2.md ↔ 03c_content_strategy_cache.md — PED-26 범위 밖(클라우드 티어 "
-        "문서는 ARCH-66 일시중단 부기로 활발히 개정 중이라 병렬 충돌을 피해 별건으로 분리)",
-    ),
-}
+# 2027-01-02 ARCH-72: 03c(클라우드 티어 문서를 03e로 이동)를 해소해 지금은 비어 있다.
+_KNOWN_DUPLICATES: dict[str, tuple[str, date, str]] = {}
 
 
 def _by_prefix() -> dict[str, list[str]]:

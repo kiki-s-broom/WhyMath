@@ -163,10 +163,21 @@ upsert라 안전하지만, 값이 27과 다르게 나오면 그 자체가 정보
 
 ```powershell
 # [Windows PowerShell · Phaiakes9] 같은 창
-cd C:\Users\kiki\Desktop\__AI\WhyMath\src\backend
-& .\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
-"EXIT=$LASTEXITCODE"
 cd C:\Users\kiki\Desktop\__AI\WhyMath
+# 쓰기 전에 선행 판정을 이 블록이 스스로 다시 잰다 — 하나라도 False면 쓰지 않는다(HARN-106).
+$PyOk = [bool]$Py -and (Test-Path $Py)
+$DbOk = "$env:WHYMATH_DATABASE_URL" -like "*@127.0.0.1:5433/whymath*"
+$ReachOk = $false
+if ($PyOk -and $DbOk) { & $Py -m whymath_backend.ops.db_host_reachability; $ReachOk = ($LASTEXITCODE -eq 0) } else { "REACH_SKIPPED=True -- PY_OK=$PyOk DB_OK=$DbOk" }
+if ($PyOk -and $DbOk -and $ReachOk) {
+  cd C:\Users\kiki\Desktop\__AI\WhyMath\src\backend
+  & .\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
+  "EXIT=$LASTEXITCODE"
+  & .\.venv\Scripts\python.exe -m alembic -c alembic.ini current
+  cd C:\Users\kiki\Desktop\__AI\WhyMath
+} else {
+  "WRITE_REFUSED=True -- PY_OK=$PyOk DB_OK=$DbOk REACH_OK=$ReachOk — False인 항목을 [2단계]에서 해소한 뒤 다시 붙여넣는다"
+}
 ```
 
 `EXIT=0`을 확인한 뒤 [3~5단계] 블록부터 재개한다.

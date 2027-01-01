@@ -477,7 +477,7 @@ Kiki 판단: *"우리는 일단 개발과정에 사용할건데 byok까지 할 �
 >   동시 컷오버). 같은 판정이 `ARCH-56`의 acceptance를 "차단 판정"에서 "운영 지표 기준선"으로
 >   재정의했다 — 이 조항의 이유였던 (d) 지연·가용성 보류는 더 이상 기본값 전환의 차단 사유가 아니다.
 > - **근거 ③ 선행 착지** — `ARCH-62`(단가표 좌석 축) done. 이게 없으면 MID 원가가 24.4배 과대
->   계상돼 예산 가드가 불필요한 LOCAL 강등을 낸다(설계 `docs/architecture/03c_cloud_tier_transition_v2.md` §2).
+>   계상돼 예산 가드가 불필요한 LOCAL 강등을 낸다(설계 `docs/architecture/03e_cloud_tier_transition_v2.md` §2).
 > - **가용성 처분(2026-09-28 Kiki 결정 · ARCH-66 기간)** — 이 조항이 막으려던 위험(공유 풀 429)의
 >   구조적 해소 수단은 `ARCH-63` 좌석 failover인데, 그 2차 좌석이 Anthropic이라 API 중단
 >   (`anthropic_api_enabled=False` · 2026-09-24~12-31) 동안은 붙일 수 없다. 그래서 이 기간에는

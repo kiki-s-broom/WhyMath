@@ -156,8 +156,19 @@ $Py = "src\backend\.venv\Scripts\python.exe"
 
 ```powershell
 # [Windows PowerShell · Phaiakes9] 같은 창
-& $Py -m whymath_backend.l1.concept_content.populate
-"POPULATE_EXIT=$LASTEXITCODE"
+# 쓰기 전에 선행 판정을 이 블록이 스스로 다시 잰다 — 하나라도 False면 쓰지 않는다(HARN-106).
+$PyOk = [bool]$Py -and (Test-Path $Py)
+$DbOk = "$env:WHYMATH_DATABASE_URL" -like "*@127.0.0.1:5433/whymath*"
+$ReachOk = $false
+if ($PyOk -and $DbOk) { & $Py -m whymath_backend.ops.db_host_reachability; $ReachOk = ($LASTEXITCODE -eq 0) } else { "REACH_SKIPPED=True -- PY_OK=$PyOk DB_OK=$DbOk" }
+git diff --quiet origin/main -- "src/backend/whymath_backend/l1/concept_content" "data/corpus/concept_content_v1/content.json" "data/corpus/concept_content_university_v1/content.json"
+$PathsOk = ($LASTEXITCODE -eq 0)
+if ($PyOk -and $DbOk -and $ReachOk -and $PathsOk) {
+  & $Py -m whymath_backend.l1.concept_content.populate
+  "POPULATE_EXIT=$LASTEXITCODE"
+} else {
+  "WRITE_REFUSED=True -- PY_OK=$PyOk DB_OK=$DbOk REACH_OK=$ReachOk PATHS_MATCH_MAIN=$PathsOk — False인 항목을 [B]·[C]에서 해소한 뒤 다시 붙여넣는다"
+}
 ```
 
 **확인**: `POPULATE_EXIT=0`, 그리고 stdout 세 줄(`콘텐츠 적재: …` 2줄 + `콘텐츠 적재 완료: 총 …`).

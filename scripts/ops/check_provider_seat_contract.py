@@ -103,24 +103,31 @@ class Waiver:
 # 않는다*. dense↔MoE 정확도 비교·결함 주입 검출률·결정론 재생성처럼 "모델을 고정한 채 다른
 # 변수를 재는" 도구는 티어를 손으로 박는 것이 계약이다(강등전 방법론 —
 # `docs/standards/superhuman_verification_standard.md` §3.1-3.2).
-# 만료일은 S4 게이트 판정 지평(2026-12-31 내부 검증)에 맞춘다 — 그때 이 목록을 재확인한다.
+#
+# [OPS-158 · 2027-01-02 처분] 처음 기한(2026-12-31)이 지나 4건을 재확인하고 의식적으로 연장했다.
+#   · 전환하지 않는 이유 — 넷 다 여전히 모델을 고정해야 성립하는 측정 도구다(위 공통 사유).
+#     라우터 경유로 바꾸면 재는 대상이 달라지고, 바뀐 결과가 맞는지 확인할 라이브 실행
+#     (Phaiakes9 로컬 모델 · ARCH-66으로 중단된 Anthropic 좌석)이 이 환경에서 불가능하다.
+#   · 지우지 않는 이유 — 과거 측정값을 같은 도구로 재현하는 유일한 경로다.
+#   새 날짜는 OPS-157(스키마 유예)과 같은 2027-03-31 이다. 재확인 지점 = 이 날짜와
+#   게이트 `G-arch66-anthropic-api-pause-review`.
 # `residue_gate_demotion_battle.py`는 이 목록에 **없다** — 프로바이더를 조립해
 # `cross_verify`에 주입할 뿐 자신은 `.generate(`를 부르지 않는 FACTORY다(2026-09-16 실측:
 # 초판이 그것을 유예에 넣었고 unmatched 규칙이 잡아냈다 — 유예 기계의 변별력 실증 1건).
 PROVIDER_DIRECT_WAIVERS: tuple[Waiver, ...] = (
     Waiver(
         path="src/backend/whymath_backend/harness/concept_content_review_batch.py",
-        until=date(2026, 12, 31),
+        until=date(2027, 3, 31),
     ),
     Waiver(
         path="src/backend/whymath_backend/harness/quality_tier_moe_accuracy_battle.py",
-        until=date(2026, 12, 31),
+        until=date(2027, 3, 31),
     ),
     Waiver(
         path="src/backend/whymath_backend/harness/generation_seed_replay_probe.py",
-        until=date(2026, 12, 31),
+        until=date(2027, 3, 31),
     ),
-    Waiver(path="scripts/demo/wh1_primary_probe.py", until=date(2026, 12, 31)),
+    Waiver(path="scripts/demo/wh1_primary_probe.py", until=date(2027, 3, 31)),
 )
 
 

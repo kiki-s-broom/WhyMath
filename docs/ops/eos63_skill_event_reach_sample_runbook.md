@@ -201,33 +201,42 @@ New-Item -ItemType Directory -Force -Path work\eos63 | Out-Null
 
 ```powershell
 # [Windows PowerShell · Phaiakes9] 같은 창
-# 이전 회차 잔재를 먼저 지운다 — 안 지우면 옛 파일이 이번 결과인 척한다
-# (CLAUDE.md 「지금 보는 것이 이번 실행 것인가」).
-Remove-Item work\eos63\probe.json, work\eos63\report.json -ErrorAction SilentlyContinue
-"===== 3. 사전 관측 (읽기 전용) ====="
-& $Py -m whymath_backend.harness.attempt_skill_event_reach_report --json work\eos63\before.json
-"BEFORE_EXIT=$LASTEXITCODE"
-"===== 4. 표본 생성 20건 (여기서만 DB에 쓴다) ====="
-& $Py -m whymath_backend.harness.attempt_skill_reach_probe --count 20 --json work\eos63\probe.json
-"PROBE_EXIT=$LASTEXITCODE"
-if (Test-Path work\eos63\probe.json) {
-  "===== 5. 사후 측정 ====="
-  $Since = (Get-Content work\eos63\probe.json -Raw | ConvertFrom-Json).started_at
-  "SINCE=$Since"
-  & $Py -m whymath_backend.harness.attempt_skill_event_reach_report --since $Since --json work\eos63\report.json
-  "REPORT_EXIT=$LASTEXITCODE"
-  if (Test-Path work\eos63\report.json) {
-    $R = Get-Content work\eos63\report.json -Raw | ConvertFrom-Json
-    $P = Get-Content work\eos63\probe.json  -Raw | ConvertFrom-Json
-    "===== 6. 게이트 증적 ====="
-    "WINDOW=$($R.since)"
-    "ATTEMPTS=$($R.attempts_total)  EVENTS=$($R.events_total)"
-    "EMPTY=$($R.events_empty_skill_ids)  NONEMPTY=$($R.events_nonempty_skill_ids)  NULL=$($R.events_null_skill_ids)"
-    "WRITER_REACH=$($R.writer_reach_rate)  RESOLUTION=$($R.resolution_rate)  E2E=$($R.end_to_end_rate)"
-    "PROBE_ACCEPTED=$($P.accepted)  PROBE_FAILED=$($P.failed)"
-    git log --oneline -1
-  } else { "REPORT_JSON_MISSING=True -- 사후 측정 실패. 화면의 오류 줄을 세션에 전달한다" }
-} else { "PROBE_JSON_MISSING=True -- 표본 생성 실패. 위 PROBE_EXIT 숫자를 세션에 전달한다" }
+# 쓰기 전에 선행 판정을 이 블록이 스스로 다시 잰다 — 하나라도 False면 쓰지 않는다(HARN-106).
+$PyOk = [bool]$Py -and (Test-Path $Py)
+$DbOk = "$env:WHYMATH_DATABASE_URL" -like "*@127.0.0.1:5433/whymath*"
+$ReachOk = $false
+if ($PyOk -and $DbOk) { & $Py -m whymath_backend.ops.db_host_reachability; $ReachOk = ($LASTEXITCODE -eq 0) } else { "REACH_SKIPPED=True -- PY_OK=$PyOk DB_OK=$DbOk" }
+if ($PyOk -and $DbOk -and $ReachOk) {
+  # 이전 회차 잔재를 먼저 지운다 — 안 지우면 옛 파일이 이번 결과인 척한다
+  # (CLAUDE.md 「지금 보는 것이 이번 실행 것인가」).
+  Remove-Item work\eos63\probe.json, work\eos63\report.json -ErrorAction SilentlyContinue
+  "===== 3. 사전 관측 (읽기 전용) ====="
+  & $Py -m whymath_backend.harness.attempt_skill_event_reach_report --json work\eos63\before.json
+  "BEFORE_EXIT=$LASTEXITCODE"
+  "===== 4. 표본 생성 20건 (여기서만 DB에 쓴다) ====="
+  & $Py -m whymath_backend.harness.attempt_skill_reach_probe --count 20 --json work\eos63\probe.json
+  "PROBE_EXIT=$LASTEXITCODE"
+  if (Test-Path work\eos63\probe.json) {
+    "===== 5. 사후 측정 ====="
+    $Since = (Get-Content work\eos63\probe.json -Raw | ConvertFrom-Json).started_at
+    "SINCE=$Since"
+    & $Py -m whymath_backend.harness.attempt_skill_event_reach_report --since $Since --json work\eos63\report.json
+    "REPORT_EXIT=$LASTEXITCODE"
+    if (Test-Path work\eos63\report.json) {
+      $R = Get-Content work\eos63\report.json -Raw | ConvertFrom-Json
+      $P = Get-Content work\eos63\probe.json  -Raw | ConvertFrom-Json
+      "===== 6. 게이트 증적 ====="
+      "WINDOW=$($R.since)"
+      "ATTEMPTS=$($R.attempts_total)  EVENTS=$($R.events_total)"
+      "EMPTY=$($R.events_empty_skill_ids)  NONEMPTY=$($R.events_nonempty_skill_ids)  NULL=$($R.events_null_skill_ids)"
+      "WRITER_REACH=$($R.writer_reach_rate)  RESOLUTION=$($R.resolution_rate)  E2E=$($R.end_to_end_rate)"
+      "PROBE_ACCEPTED=$($P.accepted)  PROBE_FAILED=$($P.failed)"
+      git log --oneline -1
+    } else { "REPORT_JSON_MISSING=True -- 사후 측정 실패. 화면의 오류 줄을 세션에 전달한다" }
+  } else { "PROBE_JSON_MISSING=True -- 표본 생성 실패. 위 PROBE_EXIT 숫자를 세션에 전달한다" }
+} else {
+  "WRITE_REFUSED=True -- PY_OK=$PyOk DB_OK=$DbOk REACH_OK=$ReachOk — False인 항목을 [2단계]에서 해소한 뒤 다시 붙여넣는다"
+}
 ```
 
 **왜 한 블록인가**: 3~6단계를 따로 두었더니 회차 하나가 **4단계를 통째로 건너뛴 채 5단계로
@@ -253,10 +262,21 @@ if (Test-Path work\eos63\probe.json) {
 
 ```powershell
 # [Windows PowerShell · Phaiakes9] 같은 창
-cd C:\Users\kiki\Desktop\__AI\WhyMath\src\backend
-& .\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
-"EXIT=$LASTEXITCODE"
 cd C:\Users\kiki\Desktop\__AI\WhyMath
+# 쓰기 전에 선행 판정을 이 블록이 스스로 다시 잰다 — 하나라도 False면 쓰지 않는다(HARN-106).
+$PyOk = [bool]$Py -and (Test-Path $Py)
+$DbOk = "$env:WHYMATH_DATABASE_URL" -like "*@127.0.0.1:5433/whymath*"
+$ReachOk = $false
+if ($PyOk -and $DbOk) { & $Py -m whymath_backend.ops.db_host_reachability; $ReachOk = ($LASTEXITCODE -eq 0) } else { "REACH_SKIPPED=True -- PY_OK=$PyOk DB_OK=$DbOk" }
+if ($PyOk -and $DbOk -and $ReachOk) {
+  cd C:\Users\kiki\Desktop\__AI\WhyMath\src\backend
+  & .\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
+  "EXIT=$LASTEXITCODE"
+  & .\.venv\Scripts\python.exe -m alembic -c alembic.ini current
+  cd C:\Users\kiki\Desktop\__AI\WhyMath
+} else {
+  "WRITE_REFUSED=True -- PY_OK=$PyOk DB_OK=$DbOk REACH_OK=$ReachOk — False인 항목을 [2단계]에서 해소한 뒤 다시 붙여넣는다"
+}
 ```
 
 `EXIT=0`을 확인한 뒤 [4단계]부터 재개한다.
@@ -319,8 +339,20 @@ acceptance ④)이며, 그때 기대값은 "해소율이 0%를 벗어나는가"�
 ```powershell
 # [Windows PowerShell · Phaiakes9] 같은 창
 $U = "c5de83b3-9143-58e8-a7a8-cf378801c065"
-docker exec -i whymath-pg psql -U whymath -d whymath -v ON_ERROR_STOP=1 -c "DELETE FROM attempt_event WHERE user_id='$U'; DELETE FROM skill_mastery_history WHERE user_id='$U'; DELETE FROM concept_mastery_history WHERE user_id='$U'; DELETE FROM problem_attempt WHERE user_id='$U'; DELETE FROM user_profile WHERE user_id='$U';"
-"EXIT=$LASTEXITCODE"
+# 지우기 전에 이 블록이 스스로 확인한다 — 측정 결과 파일이 남아 있고 지울 행이 실제로 있을 때만 지운다.
+$ReportOk = Test-Path work\eos63\report.json
+$Count = "SELECT count(*) FROM problem_attempt WHERE user_id='$U';"
+$Rows = docker exec -i whymath-pg psql -U whymath -d whymath -t -A -c $Count
+$RowsOk = ($LASTEXITCODE -eq 0) -and ("$Rows".Trim() -match "^[1-9][0-9]*$")
+"BEFORE_ROWS=$Rows"
+if ($ReportOk -and $RowsOk) {
+  docker exec -i whymath-pg psql -U whymath -d whymath -v ON_ERROR_STOP=1 -c "DELETE FROM attempt_event WHERE user_id='$U'; DELETE FROM skill_mastery_history WHERE user_id='$U'; DELETE FROM concept_mastery_history WHERE user_id='$U'; DELETE FROM problem_attempt WHERE user_id='$U'; DELETE FROM user_profile WHERE user_id='$U';"
+  "EXIT=$LASTEXITCODE"
+  $Left = docker exec -i whymath-pg psql -U whymath -d whymath -t -A -c $Count
+  "AFTER_ROWS=$Left"
+} else {
+  "WRITE_REFUSED=True -- REPORT_OK=$ReportOk ROWS_OK=$RowsOk — 측정 결과 파일이 없거나 지울 표본이 없다"
+}
 ```
 
 ---

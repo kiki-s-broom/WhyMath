@@ -5,7 +5,7 @@ track: math-completion
 stage: S4
 subject: math
 layer: infra
-status: todo
+status: review
 priority: 4
 eos_priority: P1
 owner: claude
@@ -20,11 +20,11 @@ artifacts: []
 paths:
   - "docs/architecture/03c_*.md"
   - tests/infra/test_architecture_doc_numbers.py
-session: null
+session: claude/runbook-guard-expired-waivers
 notes: |-
   PED-26 세션에서 04e 접두 중복을 해소하며 같은 검사에서 발견된 두 번째 중복. 클라우드 티어 문서는 ARCH-66 일시중단 부기로 활발히 개정 중이라(2026-10-05) 병렬 충돌을 피해 PED-26에서 분리했다. 기계 감시는 PED-26이 이미 착지(만료일 있는 유예).
 
   [복원 2026-10-12 stray-code 17회차] 이 태스크는 claude/nice-cray-mbg1mq(dbe2e79c)에만 등재돼 있어 main에서 번호 충돌을 볼 수 없었다. 원 번호로 CLI 재등재했다(번호 충돌 0 실측: main·원격 reservations 부재). 원문 = 그 브랜치의 backlog/tasks/ARCH-72-architecture-doc-prefix-03c-dedup.yaml. PED-45(브랜치 회수)를 선행으로 부착 — 문서 04g·접두 중복 차단 테스트가 main에 있어야 착수할 수 있다.
 
   [정정 2026-11-01] eos_priority P2 → P1: D13 Kiki 결정
-updated: 2026-11-01
+updated: 2027-01-01
